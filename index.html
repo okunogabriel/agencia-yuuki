@@ -184,7 +184,8 @@
     (function () {
       const p = new URLSearchParams(location.search).get('theme');
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const shouldDark = p === 'dark' || (p !== 'light' && prefersDark);
+      const isMobile = window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+      const shouldDark = p === 'dark' || (p !== 'light' && prefersDark && isMobile);
       document.documentElement.classList.toggle('dark', shouldDark);
     })();
   </script>
@@ -373,9 +374,10 @@
       }
     }
 
-    /* ==================== MODO ESCURO NATIVO (LARANJA CALIBRADO SEM TOM AVERMELHADO) ==================== */
-    :root { color-scheme: light dark; }
+    /* ==================== MODO ESCURO NATIVO MOBILE (LARANJA CALIBRADO SEM TOM AVERMELHADO) ==================== */
+    html:not(.dark) { color-scheme: light; }
     html.dark {
+      color-scheme: dark;
       --yuuki-orange: #FF9429;
       --yuuki-orange-hover: #FFA647;
       --yuuki-orange-soft: rgba(255, 148, 41, 0.14);
@@ -1417,6 +1419,7 @@
     ];
 
     const darkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const mobileThemeQuery = window.matchMedia('(max-width: 767px)');
     const isDarkMode = () => document.documentElement.classList.contains('dark');
 
     let activeServiceIndex = 0;
@@ -2096,17 +2099,20 @@
       }
     }
 
-    darkModeQuery.addEventListener('change', (e) => {
+    function syncThemeMode() {
       const p = new URLSearchParams(location.search).get('theme');
       if (p !== 'dark' && p !== 'light') {
-        document.documentElement.classList.toggle('dark', e.matches);
+        document.documentElement.classList.toggle('dark', darkModeQuery.matches && mobileThemeQuery.matches);
       }
       renderServicesTabs();
       const activeBtn = document.querySelector(`.client-tab[data-client="${activeClientKey}"]`);
       if (activeBtn) setActiveTab(activeBtn);
       renderReels(activeClientKey);
       if (typeof calcularPayback === 'function') calcularPayback();
-    });
+    }
+
+    darkModeQuery.addEventListener('change', syncThemeMode);
+    mobileThemeQuery.addEventListener('change', syncThemeMode);
 
     clientTabs.forEach(btn => {
       btn.addEventListener('click', () => {

@@ -14,6 +14,15 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#FF7314" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)" />
+
+  <!-- Google Analytics 4 (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Y1YLM261PG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-Y1YLM261PG');
+  </script>
   <meta name="geo.region" content="BR-SP" />
   <meta name="geo.placename" content="Guarulhos, São Paulo" />
 
@@ -2441,6 +2450,60 @@
       }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
       revealTargets.forEach(el => revealObs.observe(el));
+
+      // 5. Eventos de conversão para o Google Analytics 4 (GA4)
+      function trackEvent(name, params) {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', name, params || {});
+        }
+      }
+
+      document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
+        link.addEventListener('click', () => {
+          const area = link.closest('header') ? 'header' : link.closest('#contato') ? 'contato' : 'flutuante';
+          trackEvent('whatsapp_click', { location: area });
+        });
+      });
+
+      document.querySelectorAll('a[href*="instagram.com/agencia.yuuki"]').forEach(link => {
+        link.addEventListener('click', () => trackEvent('instagram_click'));
+      });
+
+      document.querySelectorAll('a[href^="mailto:"]').forEach(link => {
+        link.addEventListener('click', () => trackEvent('email_click'));
+      });
+
+      const simBtn = document.getElementById('btn-aplicar-simulacao');
+      if (simBtn) {
+        simBtn.addEventListener('click', () => trackEvent('simulator_apply'));
+      }
+
+      if (servicesTabsEl) {
+        servicesTabsEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-idx]');
+          if (btn && servicesData[Number(btn.dataset.idx)]) {
+            trackEvent('service_select', { service_name: servicesData[Number(btn.dataset.idx)].shortName });
+          }
+        });
+      }
+
+      if (reelsCarousel) {
+        reelsCarousel.addEventListener('click', (e) => {
+          const frame = e.target.closest('.reel-media-frame');
+          const slide = frame && frame.closest('.reel-slide');
+          if (slide && Number(slide.dataset.idx) === activeReelIndex) {
+            trackEvent('reel_play', { client: activeClientKey, reel_id: slide.dataset.id });
+          }
+        });
+      }
+
+      if (contactForm) {
+        contactForm.addEventListener('submit', () => {
+          if (formFeedback.dataset.state === 'success') {
+            trackEvent('lead_form_submit', { method: 'whatsapp' });
+          }
+        });
+      }
     })();
   </script>
 </body>

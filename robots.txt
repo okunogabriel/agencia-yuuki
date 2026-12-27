@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yuukimarketing.com/sitemap.xml
+Sitemap: https://okunogabriel.github.io/agencia-yuuki/sitemap.xml

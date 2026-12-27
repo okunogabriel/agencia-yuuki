@@ -13,7 +13,7 @@
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#FF7314" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0B1120" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)" />
   <meta name="geo.region" content="BR-SP" />
   <meta name="geo.placename" content="Guarulhos, São Paulo" />
 
@@ -374,7 +374,7 @@
       }
     }
 
-    /* ==================== MODO ESCURO NATIVO MOBILE (LARANJA CALIBRADO SEM TOM AVERMELHADO) ==================== */
+    /* ==================== MODO ESCURO NATIVO MOBILE (GRAFITE NEUTRO + LARANJA CALIBRADO) ==================== */
     html:not(.dark) { color-scheme: light; }
     html.dark {
       color-scheme: dark;
@@ -382,22 +382,22 @@
       --yuuki-orange-hover: #FFA647;
       --yuuki-orange-soft: rgba(255, 148, 41, 0.14);
       --yuuki-orange-border: rgba(255, 148, 41, 0.34);
-      background-color: #0B1120 !important;
-      color: #F8FAFC !important;
+      background-color: #0D0D0F !important;
+      color: #FAFAFA !important;
     }
     html.dark body {
-      background-color: #0B1120 !important;
-      color: #F8FAFC !important;
+      background-color: #0D0D0F !important;
+      color: #FAFAFA !important;
     }
 
     /* Header e menu mobile */
     html.dark #site-header {
-      background-color: rgba(11, 17, 32, 0.88) !important;
-      border-color: #1E293B !important;
+      background-color: rgba(13, 13, 15, 0.88) !important;
+      border-color: #26262C !important;
     }
     html.dark #mobile-menu {
-      background-color: #0F172A !important;
-      border-color: #1E293B !important;
+      background-color: #131316 !important;
+      border-color: #26262C !important;
     }
     html.dark #scroll-progress {
       background: linear-gradient(90deg, #FF9933 0%, #FFB057 100%) !important;
@@ -409,44 +409,44 @@
     html.dark section#sobre,
     html.dark section#duvidas,
     html.dark footer {
-      background-color: #0B1120 !important;
-      border-color: #1E293B !important;
+      background-color: #0D0D0F !important;
+      border-color: #24242A !important;
     }
     html.dark section#servicos,
     html.dark section#simulador,
     html.dark section#contato {
-      background-color: #0F172A !important;
-      border-color: #1E293B !important;
+      background-color: #131316 !important;
+      border-color: #24242A !important;
     }
 
     /* Cards elevados e superfícies claras */
     html.dark .bg-white:not(.preserve-light):not(.tab-avatar):not(.client-logo-light):not(.reel-play-btn) {
-      background-color: #151F32 !important;
+      background-color: #1B1B1F !important;
     }
     html.dark .bg-white\/95:not(.preserve-light):not(.reel-play-btn),
     html.dark .bg-white\/90:not(.preserve-light):not(.reel-play-btn),
     html.dark .bg-white\/85:not(.preserve-light):not(.reel-play-btn) {
-      background-color: rgba(21, 31, 50, 0.94) !important;
+      background-color: rgba(27, 27, 31, 0.94) !important;
     }
     html.dark .bg-\[\#F8FAFC\] {
-      background-color: #0E1626 !important;
+      background-color: #141418 !important;
     }
 
-    /* Superfícies suaves laranja (substituem o pêssego claro por âmbar translúcido elegante) */
+    /* Superfícies suaves laranja (âmbar translúcido sobre grafite) */
     html.dark .bg-\[\#FFF5EE\],
     html.dark .bg-\[\#FFF5EE\]\/75 {
-      background-color: rgba(255, 148, 41, 0.12) !important;
+      background-color: rgba(255, 148, 41, 0.11) !important;
     }
     html.dark .hero-orb {
-      background-color: rgba(255, 148, 41, 0.16) !important;
+      background-color: rgba(255, 148, 41, 0.14) !important;
     }
     html.dark .founder-backdrop {
-      background: linear-gradient(135deg, #2B1A0D 0%, #3E2411 55%, #26160B 100%) !important;
+      background: linear-gradient(135deg, #241911 0%, #332215 55%, #1D150F 100%) !important;
       border-color: rgba(255, 148, 41, 0.42) !important;
-      box-shadow: 0 22px 44px -16px rgba(255, 148, 41, 0.25) !important;
+      box-shadow: 0 22px 44px -16px rgba(255, 148, 41, 0.24) !important;
     }
 
-    /* Laranja calibrado (#FF9429 / #FF9933) — puro, luminoso e zero avermelhado */
+    /* Laranja calibrado (#FF9429 / #FF8C24) — puro, luminoso e zero avermelhado */
     html.dark .text-\[\#FF7314\],
     html.dark .hover\:text-\[\#FF7314\]:hover,
     html.dark .group:hover .group-hover\:text-\[\#FF7314\],
@@ -467,11 +467,11 @@
       background: #FF8C24 !important;
     }
 
-    /* Bordas */
+    /* Bordas neutras grafite */
     html.dark .border-\[\#E2E8F0\],
     html.dark .border-slate-200,
     html.dark .border-slate-200\/80 {
-      border-color: #24324A !important;
+      border-color: #2B2B32 !important;
     }
     html.dark .border-\[\#FFD7BA\],
     html.dark .hover\:border-\[\#FFD7BA\]:hover {
@@ -481,30 +481,30 @@
       border-color: #FF9429 !important;
     }
 
-    /* Textos com alto contraste */
+    /* Textos neutros com alto contraste */
     html.dark .text-\[\#0F172A\] {
-      color: #F8FAFC !important;
+      color: #FAFAFA !important;
     }
     html.dark .text-\[\#334155\] {
-      color: #E2E8F0 !important;
+      color: #E4E4E7 !important;
     }
     html.dark .text-\[\#475569\] {
-      color: #CBD5E1 !important;
+      color: #D4D4D8 !important;
     }
     html.dark .text-slate-400 {
-      color: #94A3B8 !important;
+      color: #A1A1AA !important;
     }
 
     /* Hover suave em cards e botões secundários */
     html.dark .hover\:bg-\[\#FFF5EE\]:hover {
-      background-color: rgba(255, 148, 41, 0.18) !important;
+      background-color: rgba(255, 148, 41, 0.16) !important;
     }
 
     /* FAQ aberto em laranja âmbar suave */
     html.dark .faq-item[open] {
-      background: rgba(255, 148, 41, 0.14) !important;
+      background: rgba(255, 148, 41, 0.13) !important;
       border-color: #FF9429 !important;
-      box-shadow: 0 14px 30px -12px rgba(255, 148, 41, 0.25) !important;
+      box-shadow: 0 14px 30px -12px rgba(255, 148, 41, 0.24) !important;
     }
     html.dark .faq-item[open] summary {
       color: #FFA647 !important;
@@ -512,24 +512,24 @@
 
     /* Sliders e inputs do Simulador e Formulário */
     html.dark input[type="range"] {
-      background: #24324A !important;
+      background: #2B2B32 !important;
     }
     html.dark input[type="range"]::-webkit-slider-thumb {
       background: #FF9429 !important;
-      border-color: #0B1120 !important;
+      border-color: #0D0D0F !important;
       box-shadow: 0 2px 10px rgba(255, 148, 41, 0.55) !important;
     }
     html.dark input[type="range"]::-moz-range-thumb {
       background: #FF9429 !important;
-      border-color: #0B1120 !important;
+      border-color: #0D0D0F !important;
     }
     html.dark input,
     html.dark textarea {
-      color: #F8FAFC !important;
+      color: #FAFAFA !important;
     }
     html.dark input:focus,
     html.dark textarea:focus {
-      background-color: #151F32 !important;
+      background-color: #1B1B1F !important;
       border-color: #FF9429 !important;
     }
     html.dark #num-mensalidade,
@@ -2035,10 +2035,10 @@
       clientTabs.forEach(b => {
         const bc = getTabColor(b.dataset.client);
         b.setAttribute('aria-selected', 'false');
-        b.style.background = dark ? 'rgba(21, 31, 50, 0.96)' : 'rgba(255, 255, 255, 0.94)';
+        b.style.background = dark ? 'rgba(27, 27, 31, 0.96)' : 'rgba(255, 255, 255, 0.94)';
         b.style.borderColor = bc.borderSoft;
-        b.style.color = dark ? '#F8FAFC' : '#0F172A';
-        b.style.boxShadow = dark ? '0 6px 18px -6px rgba(0, 0, 0, 0.45)' : '0 4px 14px -4px rgba(15, 23, 42, 0.08)';
+        b.style.color = dark ? '#FAFAFA' : '#0F172A';
+        b.style.boxShadow = dark ? '0 6px 18px -6px rgba(0, 0, 0, 0.55)' : '0 4px 14px -4px rgba(15, 23, 42, 0.08)';
         b.style.transform = '';
 
         const avatar = b.querySelector('.tab-avatar');
@@ -2086,10 +2086,10 @@
 
       // Fundo e badge da seção acompanham a cor do cliente
       const section = document.getElementById('vitrine-reels');
-      section.style.backgroundColor = dark ? '#0D1526' : c.soft;
-      section.style.borderColor = dark ? '#1E293B' : c.soft;
+      section.style.backgroundColor = dark ? '#131316' : c.soft;
+      section.style.borderColor = dark ? '#24242A' : c.soft;
       document.getElementById('reels-title').style.color = c.title;
-      document.getElementById('reels-sub').style.color = dark ? '#CBD5E1' : '#334155';
+      document.getElementById('reels-sub').style.color = dark ? '#D4D4D8' : '#334155';
 
       const badge = document.getElementById('reels-badge');
       if (badge) {

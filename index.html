@@ -624,10 +624,10 @@
 
               <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <label for="num-matriculas" class="text-sm font-bold text-[#0F172A]">Meta de novas matrículas por mês</label>
+                  <label for="num-matriculas" class="text-sm font-bold text-[#0F172A]">Novas matrículas conquistadas</label>
                   <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
                     <input id="num-matriculas" type="number" min="1" max="50" step="1" value="5" class="w-14 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
-                    <span class="text-xs font-semibold text-[#475569] ml-1">alunos</span>
+                    <span id="unit-matriculas" class="text-xs font-semibold text-[#475569] ml-1">alunos</span>
                   </div>
                 </div>
                 <input id="range-matriculas" type="range" min="1" max="50" step="1" value="5" />
@@ -639,7 +639,7 @@
               <div class="p-6 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA]">
                 <p class="text-xs font-bold uppercase tracking-wider text-[#FF7314]">Payback em Matrículas</p>
                 <p id="res-payback-frase" class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] leading-snug"></p>
-                <p class="mt-1.5 text-xs text-[#475569]">Baseado na mensalidade média frente ao investimento mensal em marketing de <strong class="text-[#0F172A]">R$ 1.500</strong>.</p>
+                <p id="res-payback-sub" class="mt-1.5 text-xs text-[#475569]"></p>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
@@ -654,14 +654,17 @@
                 </div>
               </div>
               <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">ROI Estimado no Ciclo (LTV)</p>
-                  <span id="res-roi" class="font-display text-2xl font-extrabold text-[#FF7314]"></span>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">ROI Líquido no Ciclo (12 meses)</p>
+                  <div class="flex items-center gap-2">
+                    <span id="res-roas" class="px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-extrabold text-[#FF7314]"></span>
+                    <span id="res-roi" class="font-display text-2xl font-extrabold text-[#FF7314]"></span>
+                  </div>
                 </div>
                 <div class="w-full h-3 bg-[#FFF5EE] rounded-full overflow-hidden border border-[#FFD7BA]">
                   <div id="roi-bar" class="h-full bg-[#FF7314] rounded-full transition-all duration-300" style="width: 12%;"></div>
                 </div>
-                <p class="mt-2 text-xs text-[#475569]">Projeção considerando o retorno acumulado dos alunos durante todo o tempo de permanência.</p>
+                <p id="res-roi-sub" class="mt-2 text-xs text-[#475569]"></p>
               </div>
               <button id="btn-aplicar-simulacao" type="button" class="btn-shine w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 Quero esse resultado na minha escola
@@ -1552,10 +1555,14 @@
     ];
 
     const resPaybackFrase = document.getElementById('res-payback-frase');
+    const resPaybackSub = document.getElementById('res-payback-sub');
+    const unitMatriculas = document.getElementById('unit-matriculas');
     const resMensal = document.getElementById('res-mensal');
     const resLtv = document.getElementById('res-ltv');
     const resLtvSub = document.getElementById('res-ltv-sub');
     const resRoi = document.getElementById('res-roi');
+    const resRoas = document.getElementById('res-roas');
+    const resRoiSub = document.getElementById('res-roi-sub');
     const roiBar = document.getElementById('roi-bar');
 
     const formatBRL = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -1569,37 +1576,66 @@
 
     function calcularPayback() {
       const mensalidade = clampControlValue(controls[0].num.value, controls[0].min, controls[0].max, controls[0].fallback);
-      const investimento = 1500; // investimento base fixo da Yuuki
-      const permanencia = 12; // LTV base: 1 ano
+      const investimentoMensal = 1500; // investimento base mensal da Yuuki
+      const permanencia = 12; // ciclo base: 12 meses
+      const investimentoCiclo = investimentoMensal * permanencia; // R$ 18.000 em 12 meses
       const matriculas = Math.round(clampControlValue(controls[1].num.value, controls[1].min, controls[1].max, controls[1].fallback));
 
-      const paybackAlunos = investimento / mensalidade;
+      if (unitMatriculas) {
+        unitMatriculas.textContent = matriculas === 1 ? 'aluno' : 'alunos';
+      }
+
+      const paybackExato = investimentoMensal / mensalidade;
+      const paybackFormatado = paybackExato.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const paybackInteiro = Math.ceil(paybackExato);
+      const sobraMensalPayback = (paybackInteiro * mensalidade) - investimentoMensal;
       const faturamentoMensal = mensalidade * matriculas;
       const retornoLtv = faturamentoMensal * permanencia;
-      const roi = ((retornoLtv - investimento) / investimento) * 100;
+      const lucroCiclo = retornoLtv - investimentoCiclo;
+      const roi = (lucroCiclo / investimentoCiclo) * 100;
+      const multiplicador = retornoLtv / investimentoCiclo;
 
-      let textoAlunos;
-      if (paybackAlunos < 1) {
-        textoAlunos = '1 matrícula (com folga)';
-        resPaybackFrase.innerHTML = 'Com apenas <span class="text-[#FF7314]">1 matrícula</span> seu investimento já se paga com folga.';
+      const textoAlunos = `${paybackFormatado} ${paybackExato <= 1 ? 'matrícula' : 'matrículas'}`;
+      const textoInteiro = `${paybackInteiro} ${paybackInteiro === 1 ? 'matrícula' : 'matrículas'}`;
+      const verboGerar = paybackInteiro === 1 ? 'já gera' : 'já geram';
+
+      resPaybackFrase.innerHTML = `Com apenas <span class="text-[#FF7314]">${textoAlunos}</span> seu investimento já se paga.`;
+      if (sobraMensalPayback > 0) {
+        resPaybackSub.innerHTML = `Frente ao investimento de <strong class="text-[#0F172A]">${formatBRL(investimentoMensal)}/mês</strong> — na prática, ${textoInteiro} ${verboGerar} <strong class="text-[#0F172A]">${formatBRL(paybackInteiro * mensalidade)}/mês</strong> (+${formatBRL(sobraMensalPayback)} de saldo).`;
       } else {
-        const paybackFormatado = paybackAlunos.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-        textoAlunos = `${paybackFormatado} ${paybackAlunos === 1 ? 'matrícula' : 'matrículas'}`;
-        resPaybackFrase.innerHTML = `Com apenas <span class="text-[#FF7314]">${textoAlunos}</span> seu investimento já se paga.`;
+        resPaybackSub.innerHTML = `Baseado na mensalidade média de <strong class="text-[#0F172A]">${formatBRL(mensalidade)}</strong> frente ao investimento de <strong class="text-[#0F172A]">${formatBRL(investimentoMensal)}/mês</strong>.`;
       }
 
       resMensal.textContent = formatBRL(faturamentoMensal);
       resLtv.textContent = formatBRL(retornoLtv);
-      resLtvSub.textContent = `Em ${permanencia} meses de permanência`;
-      resRoi.textContent = `${Math.round(roi).toLocaleString('pt-BR')}%`;
+      resLtvSub.textContent = `Em ${permanencia} meses de permanência (${matriculas} ${matriculas === 1 ? 'aluno' : 'alunos'})`;
 
-      // Escala logarítmica suave para a barra de ROI responder bem de 300% até 200.000%
-      const minLog = Math.log10(300);
-      const maxLog = Math.log10(150000);
-      const pct = ((Math.log10(Math.max(300, roi)) - minLog) / (maxLog - minLog)) * 86 + 14;
-      roiBar.style.width = `${Math.min(100, Math.max(14, Math.round(pct)))}%`;
+      const multTexto = `${multiplicador.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}x`;
+      if (roi >= 0) {
+        resRoi.textContent = `+${Math.round(roi).toLocaleString('pt-BR')}%`;
+        resRoi.style.color = '#FF7314';
+        if (resRoas) {
+          resRoas.textContent = `${multTexto} o investido`;
+          resRoas.className = 'px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-extrabold text-[#FF7314]';
+        }
+        resRoiSub.textContent = `Receita de ${formatBRL(retornoLtv)} frente a ${formatBRL(investimentoCiclo)} investidos em ${permanencia} meses (${formatBRL(investimentoMensal)}/mês) — saldo líquido de ${formatBRL(lucroCiclo)}.`;
+        roiBar.style.backgroundColor = '#FF7314';
+        // Escala logarítmica suave para ROI positivo (de 0% até ~5.000%)
+        const pct = roi === 0 ? 15 : 15 + (Math.log10(1 + roi / 25) / Math.log10(1 + 5000 / 25)) * 85;
+        roiBar.style.width = `${Math.min(100, Math.max(15, Math.round(pct)))}%`;
+      } else {
+        resRoi.textContent = `${Math.round(roi).toLocaleString('pt-BR')}%`;
+        resRoi.style.color = '#64748B';
+        if (resRoas) {
+          resRoas.textContent = 'Abaixo do payback';
+          resRoas.className = 'px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-600';
+        }
+        resRoiSub.textContent = `Com ${matriculas} ${matriculas === 1 ? 'aluno' : 'alunos'} (${formatBRL(faturamentoMensal)}/mês), a meta ainda está abaixo do investimento de ${formatBRL(investimentoMensal)}/mês. A partir de ${textoAlunos}, o retorno passa a ser positivo.`;
+        roiBar.style.backgroundColor = '#94A3B8';
+        roiBar.style.width = `${Math.max(8, Math.round(multiplicador * 20))}%`;
+      }
 
-      ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Investimento mensal: ${formatBRL(investimento)}\n- Permanência média (LTV): ${permanencia} meses\n- Meta de novas matrículas/mês: ${matriculas} alunos\n- Payback estimado: ${textoAlunos}\n- Retorno total (LTV): ${formatBRL(retornoLtv)} (ROI estimado: ${Math.round(roi).toLocaleString('pt-BR')}%)`;
+      ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Investimento mensal: ${formatBRL(investimentoMensal)} (${formatBRL(investimentoCiclo)} em ${permanencia} meses)\n- Novas matrículas conquistadas: ${matriculas} ${matriculas === 1 ? 'aluno' : 'alunos'}\n- Payback mínimo: ${textoAlunos}\n- Faturamento no ciclo (${permanencia}m): ${formatBRL(retornoLtv)}\n- ROI líquido no ciclo: ${roi >= 0 ? '+' : ''}${Math.round(roi).toLocaleString('pt-BR')}% (${multTexto} o investido)`;
     }
 
     controls.forEach(({ range, num, min, max, fallback }) => {

@@ -26,7 +26,7 @@
   </script>
 
   <style>
-    html, body { overflow-x: clip; max-width: 100%; }
+    html, body { overflow-x: clip; max-width: 100%; -webkit-tap-highlight-color: transparent; }
     h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
     input, select, textarea { font-size: 16px !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -36,13 +36,16 @@
       border-radius: 9999px; background: #E2E8F0; outline: none; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+      -webkit-appearance: none; appearance: none; width: 26px; height: 26px;
       border-radius: 50%; background: #FF7314; border: 3px solid #FFFFFF;
       box-shadow: 0 2px 8px rgba(255, 115, 20, 0.4); transition: transform 0.15s ease;
     }
+    @media (min-width: 640px) {
+      input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
+    }
     input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); background: #E55F06; }
     input[type="range"]::-moz-range-thumb {
-      width: 22px; height: 22px; border-radius: 50%; background: #FF7314;
+      width: 24px; height: 24px; border-radius: 50%; background: #FF7314;
       border: 3px solid #FFFFFF; box-shadow: 0 2px 8px rgba(255, 115, 20, 0.4);
     }
     @keyframes subtleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
@@ -54,6 +57,7 @@
       overflow: hidden;
       padding: 18px 0 22px;
       user-select: none;
+      touch-action: pan-y;
     }
     .reel-slide {
       position: absolute;
@@ -151,9 +155,11 @@
     .card-lift {
       transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.28s ease;
     }
-    .card-lift:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 20px 36px -14px rgba(255, 115, 20, 0.20), 0 8px 16px -8px rgba(15, 23, 42, 0.08);
+    @media (hover: hover) {
+      .card-lift:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 36px -14px rgba(255, 115, 20, 0.20), 0 8px 16px -8px rgba(15, 23, 42, 0.08);
+      }
     }
 
     .nav-link-active {
@@ -194,12 +200,12 @@
       <div id="scroll-progress" class="h-full bg-gradient-to-r from-[#FF7314] to-[#FB923C] transition-[width] duration-100 ease-out" style="width: 0%;"></div>
     </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-20">
-        <a href="#topo" class="flex items-center gap-3 group">
-          <img src="logo-yuuki.png" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105" />
-          <div class="hidden sm:flex flex-col leading-none pl-3 border-l border-slate-200">
-            <span class="font-display text-sm font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
-            <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#475569] mt-1">Marketing Educacional</span>
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <a href="#topo" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+          <img src="logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-11 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105" />
+          <div class="flex flex-col leading-none pl-2.5 sm:pl-3 border-l border-slate-200 min-w-0">
+            <span class="font-display text-xs sm:text-sm font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
+            <span class="text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.11em] sm:tracking-[0.14em] text-[#475569] mt-0.5 sm:mt-1 truncate">Marketing Educacional</span>
           </div>
         </a>
 
@@ -225,15 +231,22 @@
           </a>
         </div>
 
-        <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false"
-                class="lg:hidden p-2.5 rounded-xl text-[#0F172A] border border-transparent hover:border-slate-200 transition-colors">
-          <svg id="mobile-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-          <svg id="mobile-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <div class="flex items-center gap-2 lg:hidden shrink-0">
+          <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20melhor%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
+             class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-[#FF7314] active:scale-95 shadow-sm transition-transform">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+            <span>Falar</span>
+          </a>
+          <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false"
+                  class="p-2.5 rounded-xl text-[#0F172A] border border-slate-200/80 bg-[#F8FAFC] active:scale-95 transition-all">
+            <svg id="mobile-icon-open" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <svg id="mobile-icon-close" class="w-5 h-5 sm:w-6 sm:h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -262,144 +275,144 @@
   <main id="topo">
 
     <!-- HERO -->
-    <section class="relative overflow-hidden bg-white pt-16 pb-20 lg:pt-24 lg:pb-28">
+    <section class="relative overflow-hidden bg-white pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-28">
       <div class="hero-orb absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-[#FFF5EE] rounded-full blur-3xl opacity-80 pointer-events-none"></div>
       <!-- Marcas d'água sutis da logo Yuuki no fundo do Hero -->
-      <img src="logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async"
            class="hidden lg:block pointer-events-none select-none absolute -left-10 top-16 w-52 opacity-[0.055] -rotate-12" />
-      <img src="logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async"
            class="hidden lg:block pointer-events-none select-none absolute -right-8 bottom-12 w-60 opacity-[0.06] rotate-12" />
       <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div class="hero-anim hero-d1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs sm:text-sm font-semibold mb-7">
-          <span class="relative flex h-2.5 w-2.5">
+        <div class="hero-anim hero-d1 inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] sm:text-sm font-semibold mb-5 sm:mb-7">
+          <span class="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF7314] opacity-70"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF7314]"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-[#FF7314]"></span>
           </span>
-          Especialista em Marketing Educacional &bull; Atuação desde 2022
+          <span>Marketing Educacional &bull; Desde 2022</span>
         </div>
-        <h1 class="hero-anim hero-d2 font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
+        <h1 class="hero-anim hero-d2 font-display text-[1.95rem] leading-[1.15] sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F172A] sm:leading-[1.12]">
           Transformamos a presença da sua escola em <span class="text-[#FF7314]">matrículas previsíveis</span> o ano inteiro.
         </h1>
-        <p class="hero-anim hero-d3 mt-6 max-w-2xl mx-auto text-base sm:text-lg lg:text-xl text-[#475569] leading-relaxed">
+        <p class="hero-anim hero-d3 mt-4 sm:mt-6 max-w-2xl mx-auto text-[15px] sm:text-lg lg:text-xl text-[#475569] leading-relaxed">
           Unimos produção audiovisual cinematográfica, branding, inbound marketing e tráfego pago para posicionar sua instituição como referência absoluta na sua região.
         </p>
-        <div class="hero-anim hero-d4 mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="#simulador" class="btn-shine w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">Simular Retorno em Alunos</a>
-          <a href="#contato" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] hover:-translate-y-0.5 shadow-sm transition-all">Solicitar Diagnóstico Gratuito</a>
+        <div class="hero-anim hero-d4 mt-7 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <a href="#simulador" class="btn-shine w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] active:scale-[0.98] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">Simular Retorno em Alunos</a>
+          <a href="#contato" class="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] active:scale-[0.98] hover:-translate-y-0.5 shadow-sm transition-all">Solicitar Diagnóstico Gratuito</a>
         </div>
 
-        <div class="hero-anim hero-d5 mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 max-w-5xl mx-auto text-left">
-          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="200" data-count-prefix="+" data-count-suffix="%">+200%</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Em matrículas (case real)</p>
+        <div class="hero-anim hero-d5 mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 max-w-5xl mx-auto text-left">
+          <div class="card-lift p-4 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-2xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="200" data-count-prefix="+" data-count-suffix="%">+200%</div>
+            <p class="text-[11px] sm:text-sm font-medium text-[#475569]">Em matrículas (case real)</p>
           </div>
-          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="4" data-count-prefix="+" data-count-suffix=" anos">+4 anos</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Vivência no setor escolar</p>
+          <div class="card-lift p-4 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="4" data-count-prefix="+" data-count-suffix=" anos">+4 anos</div>
+            <p class="text-[11px] sm:text-sm font-medium text-[#475569]">Vivência no setor escolar</p>
           </div>
-          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="360" data-count-suffix="°">360°</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Estratégia Online &amp; Offline</p>
+          <div class="card-lift p-4 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="360" data-count-suffix="°">360°</div>
+            <p class="text-[11px] sm:text-sm font-medium text-[#475569]">Estratégia Online &amp; Offline</p>
           </div>
-          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="4" data-count-suffix="K">4K</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Audiovisual &amp; Cor Cinema</p>
+          <div class="card-lift p-4 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-2xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="4" data-count-suffix="K">4K</div>
+            <p class="text-[11px] sm:text-sm font-medium text-[#475569]">Audiovisual &amp; Cor Cinema</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- SERVIÇOS -->
-    <section id="servicos" class="scroll-mt-20 relative overflow-hidden bg-[#F8FAFC] border-y border-[#E2E8F0] py-20 sm:py-24">
+    <section id="servicos" class="scroll-mt-16 sm:scroll-mt-20 relative overflow-hidden bg-[#F8FAFC] border-y border-[#E2E8F0] py-14 sm:py-24">
       <div class="absolute -top-24 right-0 w-[460px] h-[460px] bg-[#FFF5EE] rounded-full blur-3xl opacity-70 pointer-events-none"></div>
       <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10">
           <div class="max-w-2xl">
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-3">
               <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
               Soluções sob medida
             </span>
-            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
               Tudo o que sua escola precisa para se destacar e <span class="text-[#FF7314]">matricular mais</span>
             </h2>
             <p class="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">
-              Selecione uma frente de atuação abaixo para ver entregas, processo e impacto. Contrate serviços isolados ou combine tudo em uma operação 360°.
+              Toque em um serviço abaixo para ver entregas, processo e impacto. Contrate serviços isolados ou combine tudo em uma operação 360°.
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-bold text-[#FF7314]">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[11px] sm:text-xs font-bold text-[#FF7314]">
               <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
               Presencial: SP &amp; Guarulhos
             </span>
-            <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-[#475569]">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] text-[11px] sm:text-xs font-bold text-[#475569]">
               <span class="w-2 h-2 rounded-full bg-[#0F172A]"></span>
               Remoto: Brasil inteiro
             </span>
           </div>
         </div>
 
-        <!-- Grade interativa de 6 serviços -->
-        <div id="services-tabs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5 pt-2 mb-8" role="tablist" aria-label="Serviços da Yuuki"></div>
+        <!-- Grade interativa de 6 serviços (2 colunas compactas no celular, 3 no desktop) -->
+        <div id="services-tabs" class="grid grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5 pt-2 mb-6 sm:mb-8" role="tablist" aria-label="Serviços da Yuuki"></div>
 
         <!-- Painel de detalhes em destaque -->
-        <div id="service-detail-panel" class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 lg:p-10"></div>
+        <div id="service-detail-panel" class="scroll-mt-20 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-8 lg:p-10"></div>
       </div>
     </section>
 
     <!-- CLIENTES -->
-    <section id="clientes" class="scroll-mt-20 py-20 bg-white">
+    <section id="clientes" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-14">
+        <div class="text-center max-w-2xl mx-auto mb-9 sm:mb-14">
           <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Parceiros na Educação</span>
-          <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Clientes</h2>
-          <p class="mt-3 text-[#475569] text-base sm:text-lg">Instituições de ensino e educadores que constroem autoridade e captação com a Yuuki.</p>
+          <h2 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Clientes</h2>
+          <p class="mt-2.5 sm:mt-3 text-[#475569] text-sm sm:text-lg">Instituições de ensino e educadores que constroem autoridade e captação com a Yuuki.</p>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-14 h-14 rounded-full object-contain p-0.5 bg-white border border-[#FFD7BA] mb-5" />
-            <h3 class="font-display text-xl font-bold text-[#0F172A]">Colégio Canadá</h3>
-            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Marketing Digital, Branding &amp; Audiovisual</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Case de +200% em matrículas, campanha da certificação Great Place to Study (GPTS), cobertura de eventos e projeto internacional na World Mathematics Cup (Macau).</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div class="bg-white rounded-3xl p-5 sm:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain p-0.5 bg-white border border-[#FFD7BA] mb-4 sm:mb-5" />
+            <h3 class="font-display text-lg sm:text-xl font-bold text-[#0F172A]">Colégio Canadá</h3>
+            <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold text-[#FF7314]">Marketing Digital, Branding &amp; Audiovisual</p>
+            <p class="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#475569] leading-relaxed">Case de +200% em matrículas, campanha da certificação Great Place to Study (GPTS), cobertura de eventos e projeto internacional na World Mathematics Cup (Macau).</p>
           </div>
-          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-14 h-14 rounded-full object-contain p-1 bg-white border border-slate-200 mb-5" />
-            <h3 class="font-display text-xl font-bold text-[#0F172A]">Curso Poliedro Guarulhos</h3>
-            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Campanhas de Matrícula, Reels &amp; Ativações</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Produção de Reels, campanhas de captação e planejamento completo de estande e ativação presencial na Feira do Estudante de Guarulhos.</p>
+          <div class="bg-white rounded-3xl p-5 sm:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-contain p-1 bg-white border border-slate-200 mb-4 sm:mb-5" />
+            <h3 class="font-display text-lg sm:text-xl font-bold text-[#0F172A]">Curso Poliedro Guarulhos</h3>
+            <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold text-[#FF7314]">Campanhas de Matrícula, Reels &amp; Ativações</p>
+            <p class="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#475569] leading-relaxed">Produção de Reels, campanhas de captação e planejamento completo de estande e ativação presencial na Feira do Estudante de Guarulhos.</p>
           </div>
-          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="logo-poliedro-sistema.png" alt="Logo Poliedro Sistema de Ensino" onerror="this.onerror=null;this.src='https://placehold.co/56x56/06B6D4/FFFFFF?text=PS';" class="w-14 h-14 rounded-2xl object-contain p-1.5 bg-white border border-slate-200 mb-5" />
-            <h3 class="font-display text-xl font-bold text-[#0F172A]">Poliedro Sistema de Ensino</h3>
-            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Estratégia &amp; Conteúdo Educacional</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Sistema de ensino reconhecido nacionalmente, com mais de 30 anos de história, material didático e plataforma digital para mais de 220 mil estudantes.</p>
+          <div class="bg-white rounded-3xl p-5 sm:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="logo-poliedro-sistema.png" alt="Logo Poliedro Sistema de Ensino" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/06B6D4/FFFFFF?text=PS';" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain p-1.5 bg-white border border-slate-200 mb-4 sm:mb-5" />
+            <h3 class="font-display text-lg sm:text-xl font-bold text-[#0F172A]">Poliedro Sistema de Ensino</h3>
+            <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold text-[#FF7314]">Estratégia &amp; Conteúdo Educacional</p>
+            <p class="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#475569] leading-relaxed">Sistema de ensino reconhecido nacionalmente, com mais de 30 anos de história, material didático e plataforma digital para mais de 220 mil estudantes.</p>
           </div>
-          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
-            <h3 class="font-display text-xl font-bold text-[#0F172A]">Prof. Almir Vieira</h3>
-            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Química &bull; Edição de Reels &amp; Estratégia</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Professor de Química com forte presença digital, construindo autoridade e alcance com Reels educacionais planejados e editados pela Yuuki.</p>
+          <div class="bg-white rounded-3xl p-5 sm:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover bg-white border border-slate-200 mb-4 sm:mb-5" />
+            <h3 class="font-display text-lg sm:text-xl font-bold text-[#0F172A]">Prof. Almir Vieira</h3>
+            <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold text-[#FF7314]">Química &bull; Edição de Reels &amp; Estratégia</p>
+            <p class="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#475569] leading-relaxed">Professor de Química com forte presença digital, construindo autoridade e alcance com Reels educacionais planejados e editados pela Yuuki.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- VITRINE DE REELS (INSTAGRAM REAL) -->
-    <section id="vitrine-reels" class="scroll-mt-20 py-20 bg-[#F8FAFC] border-y border-[#E2E8F0]" style="transition: background-color 0.5s ease;">
+    <section id="vitrine-reels" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-[#F8FAFC] border-y border-[#E2E8F0]" style="transition: background-color 0.5s ease;">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl">
           <span id="reels-badge" class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider transition-colors duration-500">Portfólio</span>
-          <h2 id="reels-title" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight transition-colors duration-500">Vitrine de Reels</h2>
-          <p id="reels-sub" class="mt-3 text-[#475569] text-base sm:text-lg transition-colors duration-500">Produções reais feitas para nossos clientes. Escolha um cliente abaixo e toque no vídeo para assistir.</p>
+          <h2 id="reels-title" class="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight transition-colors duration-500">Vitrine de Reels</h2>
+          <p id="reels-sub" class="mt-2.5 sm:mt-3 text-[#475569] text-sm sm:text-lg transition-colors duration-500">Produções reais feitas para nossos clientes. Escolha um cliente abaixo e toque no vídeo para assistir.</p>
         </div>
 
-        <div id="client-tabs" class="mt-10 mb-10 grid grid-cols-1 md:grid-cols-3 gap-4" role="tablist" aria-label="Selecionar cliente da Vitrine de Reels">
+        <div id="client-tabs" class="mt-7 mb-7 sm:mt-10 sm:mb-10 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4" role="tablist" aria-label="Selecionar cliente da Vitrine de Reels">
           <button type="button" role="tab" data-client="colegio-canada"
-                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';"
-                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-3.5 py-3.5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 focus:outline-none">
+            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';"
+                 class="tab-avatar w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
-              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Colégio Canadá</span>
-              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+              <span class="tab-label block font-display text-[15px] sm:text-[17px] font-extrabold leading-snug">Colégio Canadá</span>
+              <span class="tab-meta mt-1.5 sm:mt-2 flex flex-wrap items-center gap-1.5 leading-none">
                 <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
                   <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
                   <span class="tab-count">14 Reels</span>
@@ -413,12 +426,12 @@
           </button>
 
           <button type="button" role="tab" data-client="poliedro"
-                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';"
-                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-3.5 py-3.5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 focus:outline-none">
+            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';"
+                 class="tab-avatar w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
-              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Curso Poliedro Guarulhos</span>
-              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+              <span class="tab-label block font-display text-[15px] sm:text-[17px] font-extrabold leading-snug">Curso Poliedro Guarulhos</span>
+              <span class="tab-meta mt-1.5 sm:mt-2 flex flex-wrap items-center gap-1.5 leading-none">
                 <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
                   <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
                   <span class="tab-count">16 Reels</span>
@@ -432,12 +445,12 @@
           </button>
 
           <button type="button" role="tab" data-client="professores"
-                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';"
-                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-3.5 py-3.5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 focus:outline-none">
+            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';"
+                 class="tab-avatar w-11 h-11 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
-              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Prof. Almir Vieira</span>
-              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+              <span class="tab-label block font-display text-[15px] sm:text-[17px] font-extrabold leading-snug">Prof. Almir Vieira</span>
+              <span class="tab-meta mt-1.5 sm:mt-2 flex flex-wrap items-center gap-1.5 leading-none">
                 <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
                   <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
                   <span class="tab-count">23 Reels</span>
@@ -453,37 +466,37 @@
 
         <!-- CARROSSEL DE REELS (DESTAQUE CENTRAL) -->
         <div class="relative">
-          <!-- Setas laterais flutuantes -->
+          <!-- Setas laterais flutuantes (desktop/tablet; no mobile o card ocupa largura cheia e usa os botões abaixo) -->
           <button id="reels-prev-side" type="button" aria-label="Reel anterior"
-                  class="flex items-center justify-center absolute left-1 sm:left-3 lg:left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
+                  class="hidden sm:flex items-center justify-center absolute sm:left-3 lg:left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
             </svg>
           </button>
 
           <button id="reels-next-side" type="button" aria-label="Próximo reel"
-                  class="flex items-center justify-center absolute right-1 sm:right-3 lg:right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
+                  class="hidden sm:flex items-center justify-center absolute sm:right-3 lg:right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
             </svg>
           </button>
 
-          <!-- Palco do carrossel (principal maior no centro, vizinhos menores nas laterais) -->
-          <div id="reels-carousel" class="reels-stage" style="height: 615px;"></div>
+          <!-- Palco do carrossel (principal maior no centro, vizinhos menores nas laterais no desktop e no mobile) -->
+          <div id="reels-carousel" class="reels-stage -mx-4 sm:mx-0" style="width: auto; height: 520px;"></div>
 
-          <!-- Controles discretos embaixo (Anterior/Próximo, contador e bolinhas) -->
+          <!-- Controles de toque amplos embaixo (Anterior/Próximo, contador e bolinhas) -->
           <div class="mt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <div class="flex items-center gap-2.5">
               <button id="reels-prev" type="button" aria-label="Reel anterior"
-                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 cursor-pointer">
+                      class="inline-flex items-center gap-1.5 min-h-[44px] px-4 sm:px-5 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 hover:-translate-y-0.5 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                 </svg>
                 <span>Anterior</span>
               </button>
-              <span id="reels-counter" class="px-3.5 py-2 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-[#334155] tabular-nums shadow-sm">1 de 13</span>
+              <span id="reels-counter" class="px-3.5 py-2.5 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-[#334155] tabular-nums shadow-sm">1 de 13</span>
               <button id="reels-next" type="button" aria-label="Próximo reel"
-                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 cursor-pointer">
+                      class="inline-flex items-center gap-1.5 min-h-[44px] px-4 sm:px-5 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 hover:-translate-y-0.5 cursor-pointer">
                 <span>Próximo</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
@@ -498,43 +511,43 @@
     </section>
 
     <!-- SOBRE O FUNDADOR -->
-    <section id="sobre" class="scroll-mt-20 py-20 bg-white border-b border-[#E2E8F0]">
+    <section id="sobre" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white border-b border-[#E2E8F0]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
           <!-- Foto do fundador (efeito pop-out sem teto com logo Yuuki estilizada ao fundo) -->
           <div class="lg:col-span-5">
-            <div class="group relative max-w-[440px] mx-auto lg:max-w-none pt-10 sm:pt-12">
+            <div class="group relative max-w-[340px] sm:max-w-[440px] mx-auto lg:max-w-none pt-8 sm:pt-12">
               <!-- Card colorido ao fundo com logo estilizada branca em profundidade atrás da silhueta -->
-              <div class="absolute inset-x-0 bottom-0 top-20 sm:top-24 rounded-3xl bg-gradient-to-br from-[#FFE8D6] via-[#FFDCC2] to-[#FFC79E] border-2 border-[#FDBA74] shadow-xl shadow-[#FF7314]/15 overflow-hidden">
+              <div class="absolute inset-x-0 bottom-0 top-16 sm:top-24 rounded-3xl bg-gradient-to-br from-[#FFE8D6] via-[#FFDCC2] to-[#FFC79E] border-2 border-[#FDBA74] shadow-xl shadow-[#FF7314]/15 overflow-hidden">
                 <!-- Luzes suaves nas cores oficiais da marca (laranja + ciano do ²) -->
                 <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
                 <div class="absolute -top-8 -right-8 w-44 h-44 rounded-full bg-[#00B4DF]/15 blur-2xl pointer-events-none"></div>
 
                 <!-- Logo Yuuki grande estilizada em branco suave atrás dos ombros -->
-                <img src="logo-yuuki.png" alt="" aria-hidden="true"
+                <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async"
                      class="logo-float-slow pointer-events-none select-none absolute top-4 left-1/2 -ml-[46%] w-[92%] brightness-0 invert opacity-35 transition-all duration-500 group-hover:opacity-50" />
 
                 <!-- Mini selo da logo no canto superior esquerdo do card -->
-                <div class="absolute top-4 left-4 w-10 h-10 rounded-xl bg-white/85 backdrop-blur-sm border border-[#FFD7BA] shadow-sm flex items-center justify-center p-1.5 pointer-events-none">
-                  <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-full h-full object-contain" />
+                <div class="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/85 backdrop-blur-sm border border-[#FFD7BA] shadow-sm flex items-center justify-center p-1.5 pointer-events-none">
+                  <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async" class="w-full h-full object-contain" />
                 </div>
               </div>
 
               <!-- Recorte transparente ampliado saindo pelo topo (sem teto) e alinhado na base -->
               <div class="relative z-10 rounded-b-3xl overflow-hidden px-1 pt-10 -mt-10">
-                <img src="foto-gabriel.png" alt="Gabriel Yuuki Okuno — Fundador da Yuuki Marketing Educacional"
+                <img src="foto-gabriel.png" alt="Gabriel Yuuki Okuno — Fundador da Yuuki Marketing Educacional" loading="lazy" decoding="async"
                      class="block w-full h-auto mx-auto scale-[1.04] origin-bottom transition-transform duration-500 group-hover:scale-[1.07] drop-shadow-[0_18px_28px_rgba(15,23,42,0.22)]" />
               </div>
 
               <!-- Selo flutuante no rodapé da foto -->
-              <div class="absolute z-20 bottom-4 left-4 right-4 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-[#FFD7BA] shadow-lg flex items-center justify-between gap-3 text-left">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-9 h-9 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] flex items-center justify-center p-1.5 shrink-0">
-                    <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-full h-full object-contain" />
+              <div class="absolute z-20 bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-[#FFD7BA] shadow-lg flex items-center justify-between gap-2.5 sm:gap-3 text-left">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] flex items-center justify-center p-1.5 shrink-0">
+                    <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async" class="w-full h-full object-contain" />
                   </div>
                   <div class="min-w-0">
-                    <p class="font-display text-sm font-extrabold text-[#0F172A] truncate">Gabriel Yuuki Okuno</p>
-                    <p class="text-[11px] font-semibold text-[#FF7314] truncate">Fundador &bull; Estrategista &amp; Videomaker</p>
+                    <p class="font-display text-xs sm:text-sm font-extrabold text-[#0F172A] truncate">Gabriel Yuuki Okuno</p>
+                    <p class="text-[10px] sm:text-[11px] font-semibold text-[#FF7314] truncate">Fundador &bull; Estrategista &amp; Videomaker</p>
                   </div>
                 </div>
                 <span class="shrink-0 relative flex h-2.5 w-2.5">
@@ -546,12 +559,12 @@
           </div>
 
           <!-- Texto Sobre Mim -->
-          <div class="lg:col-span-7 space-y-5">
+          <div class="lg:col-span-7 space-y-4 sm:space-y-5">
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
               <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
               Quem está por trás da Yuuki
             </span>
-            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
               Gabriel Yuuki Okuno — estratégia, publicidade e audiovisual <span class="text-[#FF7314]">nascidos dentro da escola</span>
             </h2>
             <p class="text-sm sm:text-base text-[#475569] leading-relaxed">
@@ -570,21 +583,21 @@
         </div>
 
         <!-- Faixa de Estrutura & Padrão Técnico -->
-        <div class="mt-12 p-6 sm:p-8 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="mt-9 sm:mt-12 p-4 sm:p-8 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
+          <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-4 sm:mb-5">
             <span class="inline-block px-3.5 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Estrutura &amp; Padrão Técnico</span>
             <span class="text-xs font-semibold text-[#475569]">Equipamento próprio &amp; fluxo cinematográfico</span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
               <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Captação Profissional em 4K</h3>
               <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Câmeras Sony ZV-E10 e Canon EOS, estabilizador gimbal FeiyuTech Scorp 2 e microfone sem fio Hollyland Lark M2 para som e imagem de cinema.</p>
             </div>
-            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
               <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Pós-Produção &amp; Cor Cinematográfica</h3>
               <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Fluxo profissional no Adobe Premiere Pro, After Effects, Gyroflow (S-Log2 para Rec.709), Photoshop e Illustrator.</p>
             </div>
-            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+            <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
               <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Atendimento Presencial &amp; Nacional</h3>
               <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Captação presencial em São Paulo (Capital), Guarulhos e região — e estratégia, edição, design e tráfego pago para todo o Brasil.</p>
             </div>
@@ -594,39 +607,39 @@
     </section>
 
     <!-- SIMULADOR -->
-    <section id="simulador" class="scroll-mt-20 py-20 bg-[#F8FAFC]">
+    <section id="simulador" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-[#F8FAFC]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="relative overflow-hidden bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 lg:p-12">
-          <img src="logo-yuuki.png" alt="" aria-hidden="true"
+        <div class="relative overflow-hidden bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-4 sm:p-10 lg:p-12">
+          <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async"
                class="hidden sm:block pointer-events-none select-none absolute -top-6 -right-6 w-44 opacity-[0.045] rotate-12" />
-          <div class="relative text-center max-w-2xl mx-auto mb-10">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
-              <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-4 h-4 object-contain" />
+          <div class="relative text-center max-w-2xl mx-auto mb-7 sm:mb-10">
+            <div class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+              <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async" class="w-4 h-4 object-contain" />
               <span>Simulador de Payback Educacional</span>
             </div>
-            <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Em quantos alunos a Yuuki se paga?</h2>
-            <p class="mt-3 text-[#475569] text-base">Ajuste os valores da sua escola ou curso e veja em tempo real quantas matrículas pagam o marketing e qual o retorno total no ciclo (LTV).</p>
+            <h2 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Em quantos alunos a Yuuki se paga?</h2>
+            <p class="mt-2.5 sm:mt-3 text-[#475569] text-sm sm:text-base">Ajuste os valores da sua escola ou curso e veja em tempo real quantas matrículas pagam o marketing e qual o retorno total no ciclo (LTV).</p>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            <div class="lg:col-span-6 space-y-6">
-              <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
+            <div class="lg:col-span-6 space-y-4 sm:space-y-6">
+              <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <label for="num-mensalidade" class="text-sm font-bold text-[#0F172A]">Mensalidade média (R$)</label>
                   <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
                     <span class="text-xs font-bold text-[#475569] mr-1">R$</span>
-                    <input id="num-mensalidade" type="number" min="500" max="5000" step="50" value="1200" class="w-24 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                    <input id="num-mensalidade" type="number" inputmode="numeric" min="500" max="5000" step="50" value="1200" class="w-24 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
                   </div>
                 </div>
                 <input id="range-mensalidade" type="range" min="500" max="5000" step="50" value="1200" />
                 <div class="flex justify-between text-xs text-[#475569] mt-2"><span>R$ 500</span><span>R$ 5.000</span></div>
               </div>
 
-              <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <div class="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <label for="num-matriculas" class="text-sm font-bold text-[#0F172A]">Novas matrículas conquistadas</label>
                   <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
-                    <input id="num-matriculas" type="number" min="1" max="50" step="1" value="5" class="w-14 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                    <input id="num-matriculas" type="number" inputmode="numeric" min="1" max="50" step="1" value="5" class="w-14 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
                     <span id="unit-matriculas" class="text-xs font-semibold text-[#475569] ml-1">alunos</span>
                   </div>
                 </div>
@@ -635,30 +648,30 @@
               </div>
             </div>
 
-            <div class="lg:col-span-6 space-y-4">
-              <div class="p-6 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA]">
+            <div class="lg:col-span-6 space-y-3.5 sm:space-y-4">
+              <div class="p-4 sm:p-6 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA]">
                 <p class="text-xs font-bold uppercase tracking-wider text-[#FF7314]">Payback em Matrículas</p>
-                <p id="res-payback-frase" class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] leading-snug"></p>
+                <p id="res-payback-frase" class="mt-2 font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] leading-snug"></p>
                 <p id="res-payback-sub" class="mt-1.5 text-xs text-[#475569]"></p>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
                   <p class="text-xs font-semibold text-[#475569]">Faturamento mensal recorrente</p>
                   <p id="res-mensal" class="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] break-words"></p>
                   <p class="text-xs text-[#475569] mt-1">Gerado pelas novas matrículas</p>
                 </div>
-                <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
                   <p class="text-xs font-semibold text-[#475569]">Retorno total no ciclo (LTV)</p>
                   <p id="res-ltv" class="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#FF7314] break-words"></p>
                   <p id="res-ltv-sub" class="text-xs text-[#475569] mt-1"></p>
                 </div>
               </div>
-              <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">ROI Líquido no Ciclo (12 meses)</p>
                   <div class="flex items-center gap-2">
                     <span id="res-roas" class="px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-extrabold text-[#FF7314]"></span>
-                    <span id="res-roi" class="font-display text-2xl font-extrabold text-[#FF7314]"></span>
+                    <span id="res-roi" class="font-display text-xl sm:text-2xl font-extrabold text-[#FF7314]"></span>
                   </div>
                 </div>
                 <div class="w-full h-3 bg-[#FFF5EE] rounded-full overflow-hidden border border-[#FFD7BA]">
@@ -666,7 +679,7 @@
                 </div>
                 <p id="res-roi-sub" class="mt-2 text-xs text-[#475569]"></p>
               </div>
-              <button id="btn-aplicar-simulacao" type="button" class="btn-shine w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
+              <button id="btn-aplicar-simulacao" type="button" class="btn-shine w-full inline-flex items-center justify-center min-h-[52px] px-6 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] active:scale-[0.98] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 Quero esse resultado na minha escola
               </button>
             </div>
@@ -676,69 +689,69 @@
     </section>
 
     <!-- CONTATO -->
-    <section id="contato" class="scroll-mt-20 py-20 bg-white border-t border-[#E2E8F0]">
+    <section id="contato" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-white border-t border-[#E2E8F0]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div class="lg:col-span-5 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 items-start">
+          <div class="lg:col-span-5 space-y-5 sm:space-y-6">
             <div>
               <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Diagnóstico Gratuito</span>
-              <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Solicite seu Diagnóstico Gratuito</h2>
-              <p class="mt-4 text-[#475569] text-base leading-relaxed">Preencha o formulário ao lado para enviar seu diagnóstico direto para o nosso WhatsApp ou fale conosco pelos canais abaixo.</p>
+              <h2 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Solicite seu Diagnóstico Gratuito</h2>
+              <p class="mt-3 sm:mt-4 text-[#475569] text-sm sm:text-base leading-relaxed">Preencha o formulário ao lado para enviar seu diagnóstico direto para o nosso WhatsApp ou fale conosco pelos canais abaixo.</p>
             </div>
-            <div class="space-y-3 pt-2">
+            <div class="space-y-2.5 sm:space-y-3 pt-1 sm:pt-2">
               <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
-                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
-                <div class="w-12 h-12 rounded-xl bg-[#FF7314] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#FF7314]/25">
-                  <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+                 class="flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] active:scale-[0.99] transition-all group">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#FF7314] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#FF7314]/25">
+                  <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
                 </div>
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">WhatsApp Comercial</p>
-                  <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">(11) 98959-4217</p>
+                <div class="min-w-0">
+                  <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#475569]">WhatsApp Comercial</p>
+                  <p class="text-sm sm:text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">(11) 98959-4217</p>
                 </div>
               </a>
               <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
-                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
-                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                 class="flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] active:scale-[0.99] transition-all group">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
                 </div>
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Instagram Oficial</p>
-                  <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">@agencia.yuuki</p>
+                <div class="min-w-0">
+                  <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#475569]">Instagram Oficial</p>
+                  <p class="text-sm sm:text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">@agencia.yuuki</p>
                 </div>
               </a>
               <a href="mailto:gabriel.yuuki.okuno@gmail.com?subject=Diagn%C3%B3stico%20de%20Marketing%20Educacional%20-%20Yuuki"
-                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
-                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
+                 class="flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] active:scale-[0.99] transition-all group">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
                 </div>
                 <div class="min-w-0">
-                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">E-mail Profissional</p>
-                  <p class="text-sm sm:text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors truncate">gabriel.yuuki.okuno@gmail.com</p>
+                  <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#475569]">E-mail Profissional</p>
+                  <p class="text-xs sm:text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors truncate">gabriel.yuuki.okuno@gmail.com</p>
                 </div>
               </a>
             </div>
           </div>
 
-          <div class="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 lg:p-10">
-            <form id="contact-form" class="space-y-5" novalidate>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-8 lg:p-10">
+            <form id="contact-form" class="space-y-4 sm:space-y-5" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div>
                   <label for="form-nome" class="block text-sm font-bold text-[#0F172A] mb-1.5">Nome completo *</label>
-                  <input id="form-nome" type="text" required placeholder="Ex: Mariana Silva" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                  <input id="form-nome" type="text" autocomplete="name" required placeholder="Ex: Mariana Silva" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
                 </div>
                 <div>
                   <label for="form-instituicao" class="block text-sm font-bold text-[#0F172A] mb-1.5">Nome da Instituição de Ensino *</label>
-                  <input id="form-instituicao" type="text" required placeholder="Ex: Colégio Horizonte" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                  <input id="form-instituicao" type="text" autocomplete="organization" required placeholder="Ex: Colégio Horizonte" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div>
                   <label for="form-whatsapp" class="block text-sm font-bold text-[#0F172A] mb-1.5">WhatsApp *</label>
-                  <input id="form-whatsapp" type="tel" required placeholder="(11) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                  <input id="form-whatsapp" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(11) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
                 </div>
                 <div>
                   <label for="form-instagram" class="block text-sm font-bold text-[#0F172A] mb-1.5">Instagram da escola <span class="text-xs font-normal text-[#475569]">(opcional)</span></label>
-                  <input id="form-instagram" type="text" placeholder="@sua.escola" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                  <input id="form-instagram" type="text" autocapitalize="none" placeholder="@sua.escola" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
                 </div>
               </div>
               <div>
@@ -746,7 +759,7 @@
                 <textarea id="form-mensagem" rows="4" required placeholder="Conte um pouco sobre seus objetivos de captação, campanhas ou produção de Reels..." class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors resize-y"></textarea>
               </div>
               <div id="form-feedback" class="hidden p-4 rounded-xl text-sm font-medium"></div>
-              <button type="submit" class="btn-shine w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
+              <button type="submit" class="btn-shine w-full inline-flex items-center justify-center min-h-[52px] px-6 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] active:scale-[0.98] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 Enviar diagnóstico pelo WhatsApp
               </button>
             </form>
@@ -757,17 +770,17 @@
   </main>
 
   <!-- FOOTER -->
-  <footer class="bg-white border-t border-[#E2E8F0] pt-14 pb-24 sm:pb-10">
+  <footer class="bg-white border-t border-[#E2E8F0] pt-10 sm:pt-14 pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-[#E2E8F0]">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 pb-6 sm:pb-8 border-b border-[#E2E8F0]">
         <div class="flex items-center gap-3.5 text-center md:text-left">
-          <img src="logo-yuuki.png" alt="Logo Yuuki" class="h-11 w-auto object-contain" />
+          <img src="logo-yuuki.png" alt="Logo Yuuki" loading="lazy" decoding="async" class="h-10 sm:h-11 w-auto object-contain" />
           <div class="pl-3.5 border-l border-slate-200 text-left">
             <span class="font-display text-lg font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mt-0.5">Marketing Educacional</p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-[#475569]">
+        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:gap-6 text-xs sm:text-sm font-semibold text-[#475569]">
           <a href="#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
           <a href="#clientes" class="hover:text-[#FF7314] transition-colors">Clientes</a>
           <a href="#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
@@ -784,9 +797,9 @@
   </footer>
 
   <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
-     class="whatsapp-float whatsapp-ping fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7314] hover:bg-[#E55F06] text-white flex items-center justify-center shadow-lg shadow-[#FF7314]/35 hover:scale-110 transition-all"
+     class="whatsapp-float whatsapp-ping hidden md:flex fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#FF7314] hover:bg-[#E55F06] text-white items-center justify-center shadow-lg shadow-[#FF7314]/35 hover:scale-110 transition-all"
      aria-label="Falar no WhatsApp">
-    <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
   </a>
 
   <script>
@@ -810,6 +823,14 @@
       setMobileMenuOpen(mobileMenu.classList.contains('hidden'));
     });
     mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMobileMenuOpen(false)));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !mobileMenu.classList.contains('hidden')) setMobileMenuOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (!mobileMenu.classList.contains('hidden') && !mobileMenu.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        setMobileMenuOpen(false);
+      }
+    });
 
     // ==================== SERVIÇOS (GRADE INTERATIVA + PAINEL EM DESTAQUE) ====================
     const servicesData = [
@@ -998,32 +1019,32 @@
           : 'bg-white text-[#0F172A] border-[#E2E8F0] shadow-sm hover:border-[#FFD7BA] hover:shadow-md hover:-translate-y-0.5';
         const inlineBg = active ? 'style="background: linear-gradient(135deg, #FF7314 0%, #EA580C 100%);"' : '';
         const bestSellerBadge = srv.bestSeller
-          ? `<span class="absolute -top-3 left-5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-tight shadow-sm border ${
+          ? `<span class="absolute -top-2.5 left-3 sm:-top-3 sm:left-5 inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold tracking-tight shadow-sm border ${
               active
                 ? 'bg-white text-[#FF7314] border-[#FFD7BA]'
                 : 'bg-[#FF7314] text-white border-[#FF7314]'
             }">
-              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
+              <svg class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
               Mais Vendidos
             </span>`
           : '';
 
         return `
           <button type="button" role="tab" aria-selected="${active}" data-idx="${idx}" ${inlineBg}
-                  class="group relative text-left p-5 pt-6 rounded-2xl border-2 transition-all duration-300 cursor-pointer flex flex-col justify-between gap-4 focus:outline-none ${cardStyle}">
+                  class="group relative text-left p-3.5 pt-5 sm:p-5 sm:pt-6 rounded-2xl border-2 transition-all duration-300 cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-2.5 sm:gap-4 focus:outline-none ${cardStyle}">
             ${bestSellerBadge}
-            <div class="flex items-start justify-between gap-3 w-full">
-              <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-300 ${iconStyle}">
+            <div class="flex items-start justify-between gap-2 sm:gap-3 w-full">
+              <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-300 ${iconStyle}">
                 ${srv.iconSvg}
               </div>
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeStyle}">${srv.shortBadge}</span>
-                <span class="font-display text-xs font-extrabold ${active ? 'text-white/75' : 'text-slate-300'}">${srv.num}</span>
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <span class="hidden sm:inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeStyle}">${srv.shortBadge}</span>
+                <span class="font-display text-[11px] sm:text-xs font-extrabold ${active ? 'text-white/75' : 'text-slate-300'}">${srv.num}</span>
               </div>
             </div>
             <div>
-              <span class="block font-display text-base sm:text-lg font-extrabold leading-snug ${active ? 'text-white' : 'text-[#0F172A]'}">${srv.shortName}</span>
-              <p class="mt-1 text-xs sm:text-[13px] leading-relaxed ${active ? 'text-white/90' : 'text-[#475569]'}">${srv.teaser}</p>
+              <span class="block font-display text-[13px] sm:text-lg font-extrabold leading-snug ${active ? 'text-white' : 'text-[#0F172A]'}">${srv.shortName}</span>
+              <p class="hidden sm:block mt-1 text-xs sm:text-[13px] leading-relaxed ${active ? 'text-white/90' : 'text-[#475569]'}">${srv.teaser}</p>
             </div>
           </button>
         `;
@@ -1051,42 +1072,42 @@
         : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]';
 
       serviceDetailEl.innerHTML = `
-        <div class="${animate ? 'service-panel-enter' : ''} grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+        <div class="${animate ? 'service-panel-enter' : ''} grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
           <!-- Coluna Esquerda: Visão Geral + Como Funciona + CTAs -->
           <div class="lg:col-span-7 flex flex-col justify-between">
             <div>
-              <div class="flex flex-wrap items-center gap-3 mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 sm:mb-5">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
                   ${srv.iconSvg}
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${badgeClasses}">
-                  <span class="w-1.5 h-1.5 rounded-full ${srv.regional ? 'bg-[#FF7314]' : 'bg-[#0F172A]'}"></span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold border ${badgeClasses}">
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${srv.regional ? 'bg-[#FF7314]' : 'bg-[#0F172A]'}"></span>
                   ${srv.badge}
                 </span>
                 ${srv.bestSeller ? `
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25">
-                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25">
+                    <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
                     Mais Vendidos
                   </span>
                 ` : ''}
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Serviço ${srv.num}</span>
+                <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">Serviço ${srv.num}</span>
               </div>
 
-              <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">${srv.name}</h3>
-              <p class="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">${srv.description}</p>
+              <h3 class="font-display text-xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight leading-snug">${srv.name}</h3>
+              <p class="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">${srv.description}</p>
 
-              <div class="mt-5 inline-flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A]">
+              <div class="mt-4 sm:mt-5 inline-flex items-start gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A]">
                 <span class="font-extrabold text-[#FF7314] shrink-0">Ideal para:</span>
                 <span class="text-[#334155] font-medium">${srv.idealFor}.</span>
               </div>
 
               <!-- Fluxo em 3 passos -->
-              <div class="mt-7">
-                <span class="block text-xs font-bold uppercase tracking-wider text-[#475569] mb-3">Como funciona na prática</span>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="mt-5 sm:mt-7">
+                <span class="block text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5 sm:mb-3">Como funciona na prática</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   ${srv.steps.map((st, sIdx) => `
-                    <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                      <div class="flex items-center gap-2 mb-1.5">
+                    <div class="p-3.5 sm:p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div class="flex items-center gap-2 mb-1">
                         <span class="w-5 h-5 rounded-full bg-[#FF7314] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">${sIdx + 1}</span>
                         <span class="font-display text-xs font-extrabold text-[#0F172A]">${st.title}</span>
                       </div>
@@ -1097,26 +1118,26 @@
               </div>
             </div>
 
-            <div class="mt-8 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div class="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
               <button type="button" id="btn-solicitar-servico"
-                      class="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-sm font-bold shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
+                      class="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 <span>Solicitar este serviço</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
               </button>
               <button type="button" id="btn-solicitar-360"
-                      class="inline-flex items-center justify-center min-h-[50px] px-5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-slate-200 hover:border-[#FFD7BA] text-[#0F172A] hover:text-[#FF7314] text-sm font-bold shadow-sm transition-all cursor-pointer">
+                      class="inline-flex items-center justify-center min-h-[50px] px-5 rounded-2xl bg-white hover:bg-[#FFF5EE] active:scale-[0.98] border border-slate-200 hover:border-[#FFD7BA] text-[#0F172A] hover:text-[#FF7314] text-sm font-bold shadow-sm transition-all cursor-pointer">
                 Quero a operação completa 360°
               </button>
             </div>
           </div>
 
           <!-- Coluna Direita: Entregáveis na paleta clara e laranja suave da Yuuki -->
-          <div class="lg:col-span-5 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <div class="lg:col-span-5 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] p-4 sm:p-7 flex flex-col justify-between gap-5 sm:gap-6">
             <div>
-              <span class="inline-block px-3 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-5">O que está incluso</span>
-              <ul class="space-y-3.5">
+              <span class="inline-block px-3 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-4 sm:mb-5">O que está incluso</span>
+              <ul class="space-y-3 sm:space-y-3.5">
                 ${srv.deliverables.map(item => `
-                  <li class="flex items-start gap-3 text-sm font-medium text-[#0F172A] leading-relaxed">
+                  <li class="flex items-start gap-2.5 sm:gap-3 text-xs sm:text-sm font-medium text-[#0F172A] leading-relaxed">
                     <span class="mt-0.5 w-5 h-5 rounded-full bg-[#FF7314] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#FF7314]/25">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
                     </span>
@@ -1126,9 +1147,9 @@
               </ul>
             </div>
 
-            <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
               <span class="block text-[11px] font-bold uppercase tracking-wider text-[#FF7314] mb-1">${srv.impactLabel}</span>
-              <p class="font-display text-sm font-bold text-[#0F172A] leading-snug">${srv.impactValue}</p>
+              <p class="font-display text-xs sm:text-sm font-bold text-[#0F172A] leading-snug">${srv.impactValue}</p>
             </div>
           </div>
         </div>
@@ -1155,7 +1176,7 @@
     const reelsByClient = {
       'colegio-canada': [
         'DgsyXufSNJP','Dg--J93Nnjd','DgQk561vtTn','Ddr2KCYvtZq','DdXDSe-vCoz','DdKYorOvt-5','DdFMTxET-nH',
-        'DOt_8odkhbu','DQNNlIhkllM','DQ7tEckEvBG','DJcuElbvNLE','DWhl0mBgM-N','DUozeqoAO0v'
+        'DOt_8odkhbu','DPmqnucknv2','DQNNlIhkllM','DQ7tEckEvBG','DJcuElbvNLE','DWhl0mBgM-N','DUozeqoAO0v'
       ],
       'poliedro': [
         'Dg_Cp5HsyT1','Dgf-DNQS1Ra','DgOPHbnhdbU','DgOM13NBXkW','DgIjPO2MHDf','DgF-VNGhLNp',
@@ -1170,8 +1191,12 @@
       ]
     };
 
-    // Reels cujo embed do Instagram adiciona faixas pretas laterais (9:16 dentro de 4:5)
+    // Reels cujo embed do Instagram adiciona faixas pretas laterais (usado no player inline desktop)
     const letterboxedReels = new Set(['DgsyXufSNJP', 'DOt_8odkhbu']);
+    // Reels gravados originalmente em horizontal (16:9) — exibem fundo desfocado ambiente sem cortar o quadro
+    const landscapeReels = new Set(['Ddr2KCYvtZq', 'Dgf-DNQS1Ra', 'DWhl0mBgM-N']);
+    // Reels cujo player inline do Instagram é bloqueado pela própria plataforma — abrem direto no Instagram ao clicar
+    const externalOnlyReels = new Set(['DPmqnucknv2']);
 
     const reelsCarousel = document.getElementById('reels-carousel');
     const reelsDots = document.getElementById('reels-dots');
@@ -1233,20 +1258,32 @@
     function getStageLayout() {
       const stageW = reelsCarousel.clientWidth || window.innerWidth;
       if (stageW >= 1024) {
-        return { centerW: 325, sideW: 266, sideOffset: 325, farW: 230, farOffset: 600, sideOpacity: 0.72, showSides: true };
+        return { centerW: 308, sideW: 248, sideOffset: 310, farW: 212, farOffset: 575, sideTop: 62, sideOpacity: 0.72, showSides: true };
       }
       if (stageW >= 640) {
-        return { centerW: 310, sideW: 248, sideOffset: 270, farW: 215, farOffset: 510, sideOpacity: 0.72, showSides: true };
+        return { centerW: 282, sideW: 224, sideOffset: 258, farW: 192, farOffset: 485, sideTop: 58, sideOpacity: 0.72, showSides: true };
       }
-      const centerW = Math.max(270, Math.min(325, stageW - 56));
-      return { centerW, sideW: Math.round(centerW * 0.85), sideOffset: Math.round(stageW * 0.95), farW: Math.round(centerW * 0.75), farOffset: Math.round(stageW * 1.6), sideOpacity: 0, showSides: false };
+      // No mobile: card principal vertical 9:16 compacto no centro com vizinhos menores nas laterais (igual ao desktop)
+      const centerW = Math.round(Math.max(198, Math.min(234, stageW * 0.58)));
+      const sideW = Math.round(centerW * 0.78);
+      const sideOffset = Math.round(centerW * 0.96);
+      const farW = Math.round(centerW * 0.66);
+      const farOffset = Math.round(centerW * 1.75);
+      const sideTop = Math.round(18 + (centerW - sideW) * 0.85);
+      return { centerW, sideW, sideOffset, farW, farOffset, sideTop, sideOpacity: 0.74, showSides: true };
     }
 
-    function syncStageHeight() {
-      const centerCard = reelsCarousel.querySelector(`.reel-slide[data-idx="${activeReelIndex}"]`);
-      if (centerCard && centerCard.offsetHeight > 200) {
-        reelsCarousel.style.height = `${centerCard.offsetHeight + 44}px`;
-      }
+    function syncStageHeight(layout) {
+      const l = layout || getStageLayout();
+      const stageW = reelsCarousel.clientWidth || window.innerWidth;
+      const inset = stageW < 640 ? 22 : 26;
+      const innerW = l.centerW - inset;
+      const expectedCardH = Math.round(innerW * (16 / 9) + (stageW < 640 ? 74 : 84));
+      reelsCarousel.style.height = `${expectedCardH + 46}px`;
+    }
+
+    function stopAllInlinePlayers() {
+      reelsCarousel.querySelectorAll('.reel-inline-player').forEach(el => el.remove());
     }
 
     function styleCarouselControls(clientKey) {
@@ -1278,17 +1315,15 @@
         }
 
         const shield = slide.querySelector('.reel-click-shield');
-        const iframe = slide.querySelector('iframe');
         const badge = slide.querySelector('.reel-featured-tag');
+        const playOverlay = slide.querySelector('.reel-play-overlay');
 
-        // Pré-carrega o vídeo central e os vizinhos próximos
-        const preloadRadius = layout.showSides ? 2 : 1;
-        if (Math.abs(offset) <= preloadRadius && iframe && iframe.dataset.src) {
-          iframe.src = iframe.dataset.src;
-          iframe.removeAttribute('data-src');
+        // Fecha player inline se o card saiu do centro
+        if (offset !== 0) {
+          const activePlayer = slide.querySelector('.reel-inline-player');
+          if (activePlayer) activePlayer.remove();
         }
 
-        // Posicionamento sem CSS transform (evita bug de escala 50% de iframes no modo mobile)
         slide.style.transform = 'none';
 
         if (offset === 0) {
@@ -1303,11 +1338,12 @@
           slide.style.boxShadow = c.cardGlow;
           if (shield) shield.style.display = 'none';
           if (badge) badge.style.opacity = '1';
+          if (playOverlay) playOverlay.style.opacity = '1';
         } else if (offset === -1 || offset === 1) {
           const centerOffset = offset * layout.sideOffset;
           slide.style.width = `${layout.sideW}px`;
           slide.style.marginLeft = `${centerOffset - layout.sideW / 2}px`;
-          slide.style.top = '58px';
+          slide.style.top = `${layout.sideTop}px`;
           slide.style.opacity = String(layout.sideOpacity);
           slide.style.zIndex = '10';
           slide.style.visibility = layout.showSides ? 'visible' : 'hidden';
@@ -1316,11 +1352,12 @@
           slide.style.boxShadow = '0 10px 24px -10px rgba(15, 23, 42, 0.14)';
           if (shield) shield.style.display = 'block';
           if (badge) badge.style.opacity = '0';
+          if (playOverlay) playOverlay.style.opacity = '0.55';
         } else if (offset === -2 || offset === 2) {
           const centerOffset = Math.sign(offset) * layout.farOffset;
           slide.style.width = `${layout.farW}px`;
           slide.style.marginLeft = `${centerOffset - layout.farW / 2}px`;
-          slide.style.top = '82px';
+          slide.style.top = `${layout.sideTop + 22}px`;
           slide.style.opacity = '0';
           slide.style.zIndex = '5';
           slide.style.visibility = layout.showSides ? 'visible' : 'hidden';
@@ -1329,17 +1366,19 @@
           slide.style.boxShadow = 'none';
           if (shield) shield.style.display = 'block';
           if (badge) badge.style.opacity = '0';
+          if (playOverlay) playOverlay.style.opacity = '0';
         } else {
           const centerOffset = Math.sign(offset || 1) * layout.farOffset;
           slide.style.width = `${layout.farW}px`;
           slide.style.marginLeft = `${centerOffset - layout.farW / 2}px`;
-          slide.style.top = '82px';
+          slide.style.top = `${layout.sideTop + 22}px`;
           slide.style.opacity = '0';
           slide.style.zIndex = '1';
           slide.style.visibility = 'hidden';
           slide.style.pointerEvents = 'none';
           if (shield) shield.style.display = 'block';
           if (badge) badge.style.opacity = '0';
+          if (playOverlay) playOverlay.style.opacity = '0';
         }
 
         slide.dataset.offset = String(offset);
@@ -1361,7 +1400,48 @@
         dot.style.backgroundColor = isActive ? c.accent : 'rgba(100, 116, 139, 0.30)';
       });
 
-      requestAnimationFrame(syncStageHeight);
+      syncStageHeight(layout);
+    }
+
+    function openReelPlayer(slide, id) {
+      // No mobile (< 768px) ou em Reels com restrição de embed, abre direto no app/site do Instagram
+      if (window.innerWidth < 768 || externalOnlyReels.has(id)) {
+        window.open(`https://www.instagram.com/reel/${id}/`, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      stopAllInlinePlayers();
+      const frame = slide.querySelector('.reel-media-frame');
+      if (!frame) return;
+
+      const isLetterboxed = letterboxedReels.has(id);
+      const iframeStyle = isLetterboxed
+        ? 'position: absolute; top: -94px; left: -21.5%; width: 143%; height: calc(100% + 300px);'
+        : 'position: absolute; top: -54px; left: -14.5%; width: 129%; height: calc(100% + 260px);';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'reel-inline-player absolute inset-0 z-20 bg-[#0F172A] overflow-hidden';
+      wrap.innerHTML = `
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/75 text-xs font-semibold pointer-events-none">
+          <span class="w-6 h-6 rounded-full border-2 border-white/25 border-t-[#FF7314] animate-spin"></span>
+          <span>Abrindo player...</span>
+        </div>
+        <iframe src="https://www.instagram.com/reel/${id}/embed/"
+                class="border-0 block"
+                style="${iframeStyle}"
+                scrolling="no" allowtransparency="true"
+                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                title="Player do Reel"></iframe>
+        <button type="button" aria-label="Fechar player"
+                class="reel-close-player absolute top-2.5 right-2.5 z-30 w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center shadow-lg backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      `;
+      wrap.querySelector('.reel-close-player').addEventListener('click', (e) => {
+        e.stopPropagation();
+        wrap.remove();
+      });
+      frame.appendChild(wrap);
     }
 
     function goToReel(index) {
@@ -1378,31 +1458,42 @@
       const c = tabColors[clientKey];
 
       reelsCarousel.innerHTML = ids.map((id, idx) => {
-        const isLetterboxed = letterboxedReels.has(id);
-        const iframeStyle = isLetterboxed
-          ? 'position: absolute; top: -96px; left: -21.5%; width: 143%; height: calc(100% + 300px);'
-          : 'position: absolute; top: -54px; left: -14.5%; width: 129%; height: calc(100% + 260px);';
+        const isLandscape = landscapeReels.has(id);
+        const mediaHtml = isLandscape
+          ? `
+            <img src="thumbs/${id}.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                 class="absolute inset-0 w-full h-full object-cover scale-125 blur-xl brightness-50 pointer-events-none select-none" />
+            <img src="thumbs/${id}.jpg" alt="Capa do Reel #${idx + 1}" loading="lazy" decoding="async"
+                 class="relative z-[1] w-full h-auto max-h-full object-contain shadow-2xl" />
+          `
+          : `
+            <img src="thumbs/${id}.jpg" alt="Capa do Reel #${idx + 1}" loading="lazy" decoding="async"
+                 class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover/play:scale-[1.03]" />
+          `;
+
         return `
-        <div class="reel-slide rounded-3xl p-2.5 bg-white border-2 flex flex-col" data-idx="${idx}" style="border-color: ${c.softBadgeBorder};">
+        <div class="reel-slide rounded-3xl p-2 sm:p-2.5 bg-white border-2 flex flex-col" data-idx="${idx}" data-id="${id}" style="border-color: ${c.softBadgeBorder};">
           <div class="reel-click-shield" data-target="${idx}" title="Trazer Reel #${idx + 1} para o destaque"></div>
-          <div class="flex items-center justify-between px-2 pb-2 text-xs font-bold" style="color: ${c.accent};">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${c.accent};"></span>
+          <div class="flex items-center justify-between gap-1 px-1.5 sm:px-2 pb-1.5 sm:pb-2 text-[11px] sm:text-xs font-bold" style="color: ${c.accent};">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${c.accent};"></span>
               Reel #${idx + 1}
             </span>
-            <span class="reel-featured-tag px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider transition-opacity duration-300" style="background-color: ${c.softBadgeBg}; color: ${c.accent};">Em destaque</span>
+            <span class="reel-featured-tag px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap transition-opacity duration-300" style="background-color: ${c.softBadgeBg}; color: ${c.accent};">Em destaque</span>
           </div>
-          <div class="relative w-full rounded-2xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0]" style="aspect-ratio: 100 / 160;">
-            <iframe data-src="https://www.instagram.com/reel/${id}/embed/"
-                    class="border-0 block"
-                    style="${iframeStyle}"
-                    scrolling="no" allowtransparency="true"
-                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                    title="Reel ${idx + 1}"></iframe>
+          <div class="reel-media-frame group/play relative w-full rounded-2xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0] flex items-center justify-center cursor-pointer" style="aspect-ratio: 9 / 16;">
+            ${mediaHtml}
+            <div class="reel-play-overlay absolute inset-0 z-10 flex items-center justify-center bg-gradient-to-t from-black/35 via-transparent to-black/15 transition-opacity duration-300">
+              <button type="button" aria-label="Assistir Reel #${idx + 1}"
+                      class="reel-play-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/92 backdrop-blur-md flex items-center justify-center shadow-2xl border-2 border-white/80 transition-transform duration-300 group-hover/play:scale-110 active:scale-95 cursor-pointer"
+                      style="color: ${c.accent};">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="pt-2.5 px-1.5 flex items-center justify-between">
-            <span class="text-[11px] font-medium text-[#475569]">Produção Yuuki</span>
-            <a href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold transition-colors hover:underline" style="color: ${c.accent};">Abrir no Instagram ↗</a>
+          <div class="pt-2 sm:pt-2.5 px-1 sm:px-1.5 flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-[11px] font-medium text-[#475569] whitespace-nowrap">Produção Yuuki</span>
+            <a href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener noreferrer" class="text-[10px] sm:text-xs font-bold whitespace-nowrap transition-colors hover:underline" style="color: ${c.accent};">Abrir no Instagram ↗</a>
           </div>
         </div>
       `;
@@ -1410,6 +1501,19 @@
 
       reelsCarousel.querySelectorAll('.reel-click-shield').forEach(shield => {
         shield.addEventListener('click', () => goToReel(Number(shield.dataset.target)));
+      });
+
+      reelsCarousel.querySelectorAll('.reel-media-frame').forEach(frame => {
+        frame.addEventListener('click', () => {
+          const slide = frame.closest('.reel-slide');
+          if (!slide) return;
+          const idx = Number(slide.dataset.idx);
+          if (idx !== activeReelIndex) {
+            goToReel(idx);
+            return;
+          }
+          openReelPlayer(slide, slide.dataset.id);
+        });
       });
 
       reelsDots.innerHTML = ids.map((_, idx) => `
@@ -1445,21 +1549,9 @@
       else goToReel(activeReelIndex - 1);
     }, { passive: true });
 
-    let lastDpr = window.devicePixelRatio || 1;
-    let resizeRefreshTimer = null;
     window.addEventListener('resize', () => {
+      stopAllInlinePlayers();
       updateSpotlightPositions(true);
-      const nowDpr = window.devicePixelRatio || 1;
-      if (nowDpr !== lastDpr) {
-        lastDpr = nowDpr;
-        clearTimeout(resizeRefreshTimer);
-        resizeRefreshTimer = setTimeout(() => {
-          reelsCarousel.querySelectorAll('iframe[src]').forEach(iframe => {
-            const currentSrc = iframe.getAttribute('src');
-            if (currentSrc) iframe.setAttribute('src', currentSrc);
-          });
-        }, 180);
-      }
     });
 
     // Atualiza a contagem dinâmica de Reels em cada botão
@@ -1545,7 +1637,6 @@
     });
 
     setActiveTab(document.querySelector('.client-tab[data-client="colegio-canada"]'));
-
     renderReels('colegio-canada');
 
     // ==================== SIMULADOR DE PAYBACK ====================

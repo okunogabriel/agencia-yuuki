@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yuuki | Marketing Educacional</title>
+  <link rel="icon" type="image/png" href="logo-yuuki.png" />
   <meta name="description" content="Agência especializada em Marketing Educacional: captação audiovisual em SP e Guarulhos e estratégia digital para escolas de todo o Brasil." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -91,6 +92,12 @@
       50% { transform: translateX(-50%) scale(1.09); opacity: 0.96; }
     }
     .hero-orb { animation: glowBreath 7s ease-in-out infinite; }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0) rotate(-6deg); }
+      50% { transform: translateY(-7px) rotate(-4deg); }
+    }
+    .logo-float-slow { animation: logoFloat 6.5s ease-in-out infinite; }
 
     @keyframes radarPing {
       0% { transform: scale(1); opacity: 0.55; }
@@ -188,9 +195,12 @@
     </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
-        <a href="#topo" class="flex flex-col leading-none">
-          <span class="font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
-          <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#475569] mt-1">Marketing Educacional</span>
+        <a href="#topo" class="flex items-center gap-3 group">
+          <img src="logo-yuuki.png" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105" />
+          <div class="hidden sm:flex flex-col leading-none pl-3 border-l border-slate-200">
+            <span class="font-display text-sm font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#475569] mt-1">Marketing Educacional</span>
+          </div>
         </a>
 
         <nav class="hidden lg:flex items-center gap-7">
@@ -254,6 +264,11 @@
     <!-- HERO -->
     <section class="relative overflow-hidden bg-white pt-16 pb-20 lg:pt-24 lg:pb-28">
       <div class="hero-orb absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-[#FFF5EE] rounded-full blur-3xl opacity-80 pointer-events-none"></div>
+      <!-- Marcas d'água sutis da logo Yuuki no fundo do Hero -->
+      <img src="logo-yuuki.png" alt="" aria-hidden="true"
+           class="hidden lg:block pointer-events-none select-none absolute -left-10 top-16 w-52 opacity-[0.055] -rotate-12" />
+      <img src="logo-yuuki.png" alt="" aria-hidden="true"
+           class="hidden lg:block pointer-events-none select-none absolute -right-8 bottom-12 w-60 opacity-[0.06] rotate-12" />
       <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div class="hero-anim hero-d1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs sm:text-sm font-semibold mb-7">
           <span class="relative flex h-2.5 w-2.5">
@@ -341,25 +356,25 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="LOGO INSTAGRAM.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-14 h-14 rounded-full object-cover bg-white border border-[#FFD7BA] mb-5" />
+            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-14 h-14 rounded-full object-contain p-0.5 bg-white border border-[#FFD7BA] mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Colégio Canadá</h3>
             <p class="mt-2 text-sm font-semibold text-[#FF7314]">Marketing Digital, Branding &amp; Audiovisual</p>
             <p class="mt-3 text-sm text-[#475569] leading-relaxed">Case de +200% em matrículas, campanha da certificação Great Place to Study (GPTS), cobertura de eventos e projeto internacional na World Mathematics Cup (Macau).</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="image_59da9a.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
+            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-14 h-14 rounded-full object-contain p-1 bg-white border border-slate-200 mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Curso Poliedro Guarulhos</h3>
             <p class="mt-2 text-sm font-semibold text-[#FF7314]">Campanhas de Matrícula, Reels &amp; Ativações</p>
             <p class="mt-3 text-sm text-[#475569] leading-relaxed">Produção de Reels, campanhas de captação e planejamento completo de estande e ativação presencial na Feira do Estudante de Guarulhos.</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <div class="w-14 h-14 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center font-display font-extrabold text-lg mb-5">PS</div>
-            <h3 class="font-display text-xl font-bold text-[#0F172A]">Poliedro Sistema</h3>
+            <img src="logo-poliedro-sistema.png" alt="Logo Poliedro Sistema de Ensino" onerror="this.onerror=null;this.src='https://placehold.co/56x56/06B6D4/FFFFFF?text=PS';" class="w-14 h-14 rounded-2xl object-contain p-1.5 bg-white border border-slate-200 mb-5" />
+            <h3 class="font-display text-xl font-bold text-[#0F172A]">Poliedro Sistema de Ensino</h3>
             <p class="mt-2 text-sm font-semibold text-[#FF7314]">Estratégia &amp; Conteúdo Educacional</p>
             <p class="mt-3 text-sm text-[#475569] leading-relaxed">Sistema de ensino reconhecido nacionalmente, com mais de 30 anos de história, material didático e plataforma digital para mais de 220 mil estudantes.</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
-            <img src="image_59da94.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
+            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Prof. Almir Vieira</h3>
             <p class="mt-2 text-sm font-semibold text-[#FF7314]">Química &bull; Edição de Reels &amp; Estratégia</p>
             <p class="mt-3 text-sm text-[#475569] leading-relaxed">Professor de Química com forte presença digital, construindo autoridade e alcance com Reels educacionais planejados e editados pela Yuuki.</p>
@@ -380,8 +395,8 @@
         <div id="client-tabs" class="mt-10 mb-10 grid grid-cols-1 md:grid-cols-3 gap-4" role="tablist" aria-label="Selecionar cliente da Vitrine de Reels">
           <button type="button" role="tab" data-client="colegio-canada"
                   class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="LOGO INSTAGRAM.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';"
-                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+            <img src="logo-colegio-canada.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';"
+                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
               <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Colégio Canadá</span>
               <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
@@ -399,8 +414,8 @@
 
           <button type="button" role="tab" data-client="poliedro"
                   class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="image_59da9a.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';"
-                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+            <img src="logo-poliedro-guarulhos.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';"
+                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-contain p-1 shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
               <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Curso Poliedro Guarulhos</span>
               <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
@@ -418,7 +433,7 @@
 
           <button type="button" role="tab" data-client="professores"
                   class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
-            <img src="image_59da94.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';"
+            <img src="foto-almir-vieira.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';"
                  class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
             <div class="min-w-0 flex-1">
               <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Prof. Almir Vieira</span>
@@ -486,6 +501,51 @@
     <section id="sobre" class="scroll-mt-20 py-20 bg-white border-b border-[#E2E8F0]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Foto do fundador (efeito pop-out sem teto com logo Yuuki estilizada ao fundo) -->
+          <div class="lg:col-span-5">
+            <div class="group relative max-w-[440px] mx-auto lg:max-w-none pt-10 sm:pt-12">
+              <!-- Card colorido ao fundo com logo estilizada branca em profundidade atrás da silhueta -->
+              <div class="absolute inset-x-0 bottom-0 top-20 sm:top-24 rounded-3xl bg-gradient-to-br from-[#FFE8D6] via-[#FFDCC2] to-[#FFC79E] border-2 border-[#FDBA74] shadow-xl shadow-[#FF7314]/15 overflow-hidden">
+                <!-- Luzes suaves nas cores oficiais da marca (laranja + ciano do ²) -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
+                <div class="absolute -top-8 -right-8 w-44 h-44 rounded-full bg-[#00B4DF]/15 blur-2xl pointer-events-none"></div>
+
+                <!-- Logo Yuuki grande estilizada em branco suave atrás dos ombros -->
+                <img src="logo-yuuki.png" alt="" aria-hidden="true"
+                     class="logo-float-slow pointer-events-none select-none absolute top-4 left-1/2 -ml-[46%] w-[92%] brightness-0 invert opacity-35 transition-all duration-500 group-hover:opacity-50" />
+
+                <!-- Mini selo da logo no canto superior esquerdo do card -->
+                <div class="absolute top-4 left-4 w-10 h-10 rounded-xl bg-white/85 backdrop-blur-sm border border-[#FFD7BA] shadow-sm flex items-center justify-center p-1.5 pointer-events-none">
+                  <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-full h-full object-contain" />
+                </div>
+              </div>
+
+              <!-- Recorte transparente ampliado saindo pelo topo (sem teto) e alinhado na base -->
+              <div class="relative z-10 rounded-b-3xl overflow-hidden px-1 pt-10 -mt-10">
+                <img src="foto-gabriel.png" alt="Gabriel Yuuki Okuno — Fundador da Yuuki Marketing Educacional"
+                     class="block w-full h-auto mx-auto scale-[1.04] origin-bottom transition-transform duration-500 group-hover:scale-[1.07] drop-shadow-[0_18px_28px_rgba(15,23,42,0.22)]" />
+              </div>
+
+              <!-- Selo flutuante no rodapé da foto -->
+              <div class="absolute z-20 bottom-4 left-4 right-4 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-[#FFD7BA] shadow-lg flex items-center justify-between gap-3 text-left">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] flex items-center justify-center p-1.5 shrink-0">
+                    <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-full h-full object-contain" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="font-display text-sm font-extrabold text-[#0F172A] truncate">Gabriel Yuuki Okuno</p>
+                    <p class="text-[11px] font-semibold text-[#FF7314] truncate">Fundador &bull; Estrategista &amp; Videomaker</p>
+                  </div>
+                </div>
+                <span class="shrink-0 relative flex h-2.5 w-2.5">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00B4DF] opacity-70"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#00B4DF]"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Texto Sobre Mim -->
           <div class="lg:col-span-7 space-y-5">
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
               <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
@@ -507,24 +567,26 @@
               <span class="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Experiência em Grandes Eventos &amp; Entretenimento</span>
             </div>
           </div>
+        </div>
 
-          <div class="lg:col-span-5 space-y-4">
-            <div class="p-6 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
-              <span class="inline-block px-3 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-4">Estrutura &amp; Padrão Técnico</span>
-              <div class="space-y-4">
-                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
-                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Captação Profissional em 4K</h3>
-                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Câmeras Sony ZV-E10 e Canon EOS, estabilizador gimbal FeiyuTech Scorp 2 e microfone sem fio Hollyland Lark M2 para som e imagem de cinema.</p>
-                </div>
-                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
-                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Pós-Produção &amp; Cor Cinematográfica</h3>
-                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Fluxo profissional no Adobe Premiere Pro, After Effects, Gyroflow (S-Log2 para Rec.709), Photoshop e Illustrator.</p>
-                </div>
-                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
-                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Atendimento Presencial &amp; Nacional</h3>
-                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Captação presencial em São Paulo (Capital), Guarulhos e região — e estratégia, edição, design e tráfego pago para todo o Brasil.</p>
-                </div>
-              </div>
+        <!-- Faixa de Estrutura & Padrão Técnico -->
+        <div class="mt-12 p-6 sm:p-8 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Estrutura &amp; Padrão Técnico</span>
+            <span class="text-xs font-semibold text-[#475569]">Equipamento próprio &amp; fluxo cinematográfico</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Captação Profissional em 4K</h3>
+              <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Câmeras Sony ZV-E10 e Canon EOS, estabilizador gimbal FeiyuTech Scorp 2 e microfone sem fio Hollyland Lark M2 para som e imagem de cinema.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Pós-Produção &amp; Cor Cinematográfica</h3>
+              <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Fluxo profissional no Adobe Premiere Pro, After Effects, Gyroflow (S-Log2 para Rec.709), Photoshop e Illustrator.</p>
+            </div>
+            <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Atendimento Presencial &amp; Nacional</h3>
+              <p class="mt-1.5 text-xs sm:text-sm text-[#475569] leading-relaxed">Captação presencial em São Paulo (Capital), Guarulhos e região — e estratégia, edição, design e tráfego pago para todo o Brasil.</p>
             </div>
           </div>
         </div>
@@ -534,9 +596,14 @@
     <!-- SIMULADOR -->
     <section id="simulador" class="scroll-mt-20 py-20 bg-[#F8FAFC]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 lg:p-12">
-          <div class="text-center max-w-2xl mx-auto mb-10">
-            <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Simulador de Payback Educacional</span>
+        <div class="relative overflow-hidden bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 lg:p-12">
+          <img src="logo-yuuki.png" alt="" aria-hidden="true"
+               class="hidden sm:block pointer-events-none select-none absolute -top-6 -right-6 w-44 opacity-[0.045] rotate-12" />
+          <div class="relative text-center max-w-2xl mx-auto mb-10">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
+              <img src="logo-yuuki.png" alt="" aria-hidden="true" class="w-4 h-4 object-contain" />
+              <span>Simulador de Payback Educacional</span>
+            </div>
             <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Em quantos alunos a Yuuki se paga?</h2>
             <p class="mt-3 text-[#475569] text-base">Ajuste os valores da sua escola ou curso e veja em tempo real quantas matrículas pagam o marketing e qual o retorno total no ciclo (LTV).</p>
           </div>
@@ -690,9 +757,12 @@
   <footer class="bg-white border-t border-[#E2E8F0] pt-14 pb-24 sm:pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-[#E2E8F0]">
-        <div class="text-center md:text-left">
-          <span class="font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
-          <p class="text-xs font-semibold uppercase tracking-wider text-[#475569] mt-1">Marketing Educacional</p>
+        <div class="flex items-center gap-3.5 text-center md:text-left">
+          <img src="logo-yuuki.png" alt="Logo Yuuki" class="h-11 w-auto object-contain" />
+          <div class="pl-3.5 border-l border-slate-200 text-left">
+            <span class="font-display text-lg font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#475569] mt-0.5">Marketing Educacional</p>
+          </div>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-[#475569]">
           <a href="#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
@@ -1703,13 +1773,13 @@
         ...document.querySelectorAll('#servicos .max-w-2xl, #service-detail-panel'),
         ...document.querySelectorAll('#clientes .text-center, #clientes .grid > div'),
         ...document.querySelectorAll('#vitrine-reels .max-w-2xl, #client-tabs'),
-        ...document.querySelectorAll('#sobre .lg\\:col-span-7, #sobre .lg\\:col-span-5'),
+        ...document.querySelectorAll('#sobre .lg\\:col-span-5, #sobre .lg\\:col-span-7, #sobre .mt-12'),
         ...document.querySelectorAll('#simulador .text-center, #simulador .lg\\:col-span-6'),
         ...document.querySelectorAll('#contato .lg\\:col-span-5, #contato .lg\\:col-span-7')
       ];
 
       // Adiciona lift suave nos cards de clientes e estrutura
-      document.querySelectorAll('#clientes .grid > div, #sobre .rounded-2xl').forEach(card => {
+      document.querySelectorAll('#clientes .grid > div, #sobre .mt-12 .rounded-2xl').forEach(card => {
         card.classList.add('card-lift');
       });
 

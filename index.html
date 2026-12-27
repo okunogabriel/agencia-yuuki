@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yuuki | Marketing Educacional</title>
+  <meta name="description" content="Agência especializada em Marketing Educacional: captação audiovisual em SP e Guarulhos e estratégia digital para escolas de todo o Brasil." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body { overflow-x: hidden; max-width: 100vw; }
+    h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    input, select, textarea { font-size: 16px !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .aspect-reel { aspect-ratio: 9 / 16; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 9999px; background: #E2E8F0; outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+      border-radius: 50%; background: #FF7314; border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(255, 115, 20, 0.4); transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); background: #E55F06; }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px; height: 22px; border-radius: 50%; background: #FF7314;
+      border: 3px solid #FFFFFF; box-shadow: 0 2px 8px rgba(255, 115, 20, 0.4);
+    }
+    @keyframes subtleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .whatsapp-float { animation: subtleFloat 3.5s ease-in-out infinite; }
+    /* Animações suaves de transição do carrossel de Reels e painel de Serviços */
+    @keyframes reelFadeFromRight { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes reelFadeFromLeft { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes panelFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .reel-enter-next { animation: reelFadeFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .reel-enter-prev { animation: reelFadeFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .service-panel-enter { animation: panelFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  </style>
+</head>
+<body class="bg-white text-[#0F172A] font-sans antialiased selection:bg-[#FF7314] selection:text-white">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <a href="#topo" class="flex flex-col leading-none">
+          <span class="font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
+          <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#475569] mt-1">Marketing Educacional</span>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-8">
+          <a href="#servicos" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Serviços</a>
+          <a href="#clientes" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Clientes</a>
+          <a href="#vitrine-reels" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
+          <a href="#simulador" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Simulador de Payback</a>
+          <a href="#contato" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Contato</a>
+        </nav>
+
+        <div class="hidden md:flex items-center gap-3">
+          <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-all">Instagram</a>
+          <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20melhor%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm transition-all">WhatsApp</a>
+        </div>
+
+        <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false"
+                class="lg:hidden p-2.5 rounded-xl text-[#0F172A] border border-transparent hover:border-slate-200 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-2 shadow-lg">
+      <a href="#servicos" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Serviços</a>
+      <a href="#clientes" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Clientes</a>
+      <a href="#vitrine-reels" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Vitrine de Reels</a>
+      <a href="#simulador" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Simulador de Payback</a>
+      <a href="#contato" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Contato</a>
+    </div>
+  </header>
+
+  <main id="topo">
+
+    <!-- HERO -->
+    <section class="relative overflow-hidden bg-white pt-16 pb-20 lg:pt-24 lg:pb-28">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-[#FFF5EE] rounded-full blur-3xl opacity-80 pointer-events-none"></div>
+      <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs sm:text-sm font-semibold mb-7">
+          <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
+          +3 anos de experiência em Marketing Educacional
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
+          Transformamos a presença da sua escola em <span class="text-[#FF7314]">matrículas previsíveis</span> o ano inteiro.
+        </h1>
+        <p class="mt-6 max-w-2xl mx-auto text-base sm:text-lg lg:text-xl text-[#475569] leading-relaxed">
+          Unimos produção audiovisual cinematográfica, conteúdo estratégico e tráfego pago focado em captação para posicionar sua instituição como referência absoluta na sua região.
+        </p>
+        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a href="#simulador" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">Simular Retorno em Alunos</a>
+          <a href="#contato" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] shadow-sm transition-all">Solicitar Diagnóstico Gratuito</a>
+        </div>
+
+        <div class="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 max-w-5xl mx-auto text-left">
+          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1">+200%</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Crescimento em matrículas</p>
+          </div>
+          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1">+3 anos</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Experiência no setor</p>
+          </div>
+          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1">360°</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Estratégia Online &amp; Offline</p>
+          </div>
+          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1">4K</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Produção Audiovisual</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SERVIÇOS -->
+    <section id="servicos" class="relative overflow-hidden bg-[#F8FAFC] border-y border-[#E2E8F0] py-20 sm:py-24">
+      <div class="absolute -top-24 right-0 w-[460px] h-[460px] bg-[#FFF5EE] rounded-full blur-3xl opacity-70 pointer-events-none"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-3">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+              Soluções sob medida
+            </span>
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+              Tudo o que sua escola precisa para se destacar e <span class="text-[#FF7314]">matricular mais</span>
+            </h2>
+            <p class="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">
+              Selecione uma frente de atuação abaixo para ver entregas, processo e impacto. Contrate serviços isolados ou combine tudo em uma operação 360°.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-bold text-[#FF7314]">
+              <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
+              Presencial: SP &amp; Guarulhos
+            </span>
+            <span class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-[#475569]">
+              <span class="w-2 h-2 rounded-full bg-[#0F172A]"></span>
+              Remoto: Brasil inteiro
+            </span>
+          </div>
+        </div>
+
+        <!-- Grade interativa de 6 serviços -->
+        <div id="services-tabs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-5 pt-2 mb-8" role="tablist" aria-label="Serviços da Yuuki"></div>
+
+        <!-- Painel de detalhes em destaque -->
+        <div id="service-detail-panel" class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 lg:p-10"></div>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="clientes" class="py-20 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Parceiros na Educação</span>
+          <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Clientes</h2>
+          <p class="mt-3 text-[#475569] text-base sm:text-lg">Instituições de ensino e educadores que constroem autoridade e captação com a Yuuki.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="LOGO INSTAGRAM.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-14 h-14 rounded-full object-cover bg-white border border-[#FFD7BA] mb-5" />
+            <h3 class="font-display text-xl font-bold text-[#0F172A]">Colégio Canadá</h3>
+            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Marketing Digital, Branding &amp; Audiovisual</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Escola particular de Guarulhos (bairro Gopouva), com laboratórios, biblioteca e quadras cobertas e descobertas. Fundada em 1988, segundo o próprio logo.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="image_59da9a.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
+            <h3 class="font-display text-xl font-bold text-[#0F172A]">Curso Poliedro Guarulhos</h3>
+            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Campanhas de Matrícula, Reels &amp; Ativações</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Curso preparatório para vestibulares e concursos em Guarulhos, unidade local da rede Poliedro.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <div class="w-14 h-14 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center font-display font-extrabold text-lg mb-5">PS</div>
+            <h3 class="font-display text-xl font-bold text-[#0F172A]">Poliedro Sistema</h3>
+            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Estratégia &amp; Conteúdo Educacional</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Sistema de ensino com material didático e plataforma digital para escolas parceiras. Segundo a própria empresa, atua há mais de 30 anos e atende cerca de 220 mil estudantes.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
+            <img src="image_59da94.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
+            <h3 class="font-display text-xl font-bold text-[#0F172A]">Prof. Almir Vieira</h3>
+            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Edição de Reels &amp; Estratégia Digital</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Professor com presença digital, cujos conteúdos educativos são produzidos e editados pela Yuuki.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VITRINE DE REELS (INSTAGRAM REAL) -->
+    <section id="vitrine-reels" class="py-20 bg-[#F8FAFC] border-y border-[#E2E8F0]" style="transition: background-color 0.5s ease;">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl">
+          <span id="reels-badge" class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider transition-colors duration-500">Portfólio</span>
+          <h2 id="reels-title" class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight transition-colors duration-500">Vitrine de Reels</h2>
+          <p id="reels-sub" class="mt-3 text-[#475569] text-base sm:text-lg transition-colors duration-500">Produções reais feitas para nossos clientes. Escolha um cliente abaixo e toque no vídeo para assistir.</p>
+        </div>
+
+        <div id="client-tabs" class="mt-10 mb-10 grid grid-cols-1 md:grid-cols-3 gap-4" role="tablist" aria-label="Selecionar cliente da Vitrine de Reels">
+          <button type="button" role="tab" data-client="colegio-canada"
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
+            <img src="LOGO INSTAGRAM.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';"
+                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+            <div class="min-w-0 flex-1">
+              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Colégio Canadá</span>
+              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+                <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
+                  <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
+                  <span class="tab-count">14 Reels</span>
+                </span>
+                <span class="tab-category text-xs font-semibold whitespace-nowrap">Escola Particular</span>
+              </span>
+            </div>
+            <span class="tab-play w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300" aria-hidden="true">
+              <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            </span>
+          </button>
+
+          <button type="button" role="tab" data-client="poliedro"
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
+            <img src="image_59da9a.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';"
+                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+            <div class="min-w-0 flex-1">
+              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Curso Poliedro Guarulhos</span>
+              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+                <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
+                  <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
+                  <span class="tab-count">16 Reels</span>
+                </span>
+                <span class="tab-category text-xs font-semibold whitespace-nowrap">Pré-Vestibular</span>
+              </span>
+            </div>
+            <span class="tab-play w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300" aria-hidden="true">
+              <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            </span>
+          </button>
+
+          <button type="button" role="tab" data-client="professores"
+                  class="client-tab group relative flex items-center gap-3.5 w-full text-left px-4 py-5 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all duration-300 cursor-pointer hover:-translate-y-0.5 focus:outline-none">
+            <img src="image_59da94.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';"
+                 class="tab-avatar w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0 bg-white border-2 transition-all duration-300 shadow-sm" />
+            <div class="min-w-0 flex-1">
+              <span class="tab-label block font-display text-base sm:text-[17px] font-extrabold leading-snug">Prof. Almir Vieira</span>
+              <span class="tab-meta mt-2 flex flex-wrap items-center gap-1.5 leading-none">
+                <span class="tab-pill inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors duration-300">
+                  <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
+                  <span class="tab-count">23 Reels</span>
+                </span>
+                <span class="tab-category text-xs font-semibold whitespace-nowrap">Educador Digital</span>
+              </span>
+            </div>
+            <span class="tab-play w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300" aria-hidden="true">
+              <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- CARROSSEL DE REELS -->
+        <div class="relative">
+          <div class="flex items-center gap-3 lg:gap-4">
+            <!-- Seta esquerda fora dos cards (sem sobreposição) -->
+            <button id="reels-prev-side" type="button" aria-label="Reel anterior"
+                    class="hidden sm:flex shrink-0 items-center justify-center w-12 h-12 rounded-full bg-white border-2 shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+
+            <!-- Janela do carrossel (renderiza somente os slides visíveis: 1 mobile / 2 tablet / 3 desktop) -->
+            <div class="flex-1 min-w-0">
+              <div id="reels-carousel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 py-2"></div>
+            </div>
+
+            <!-- Seta direita fora dos cards (sem sobreposição) -->
+            <button id="reels-next-side" type="button" aria-label="Próximo reel"
+                    class="hidden sm:flex shrink-0 items-center justify-center w-12 h-12 rounded-full bg-white border-2 shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Barra de controles do carrossel (setas, contador e indicadores) -->
+          <div class="mt-5 sm:px-16 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+              <button id="reels-prev" type="button" aria-label="Reel anterior"
+                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                </svg>
+                <span>Anterior</span>
+              </button>
+              <button id="reels-next" type="button" aria-label="Próximo reel"
+                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                <span>Próximo</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+              <span id="reels-counter" class="ml-1 px-3 py-1.5 rounded-xl bg-white/85 border border-slate-200 text-xs font-bold text-[#334155] tabular-nums">1 / 14</span>
+            </div>
+
+            <div id="reels-dots" class="flex items-center justify-center flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Indicadores do carrossel de Reels"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULADOR -->
+    <section id="simulador" class="py-20 bg-white">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 lg:p-12">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Simulador de Payback Educacional</span>
+            <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Em quantos alunos a Yuuki se paga?</h2>
+            <p class="mt-3 text-[#475569] text-base">Ajuste os valores da sua escola ou curso e veja em tempo real quantas matrículas pagam o marketing e qual o retorno total no ciclo (LTV).</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div class="lg:col-span-6 space-y-6">
+              <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <label for="num-mensalidade" class="text-sm font-bold text-[#0F172A]">Mensalidade média (R$)</label>
+                  <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
+                    <span class="text-xs font-bold text-[#475569] mr-1">R$</span>
+                    <input id="num-mensalidade" type="number" min="500" max="5000" step="50" value="1200" class="w-20 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                  </div>
+                </div>
+                <input id="range-mensalidade" type="range" min="500" max="5000" step="50" value="1200" />
+                <div class="flex justify-between text-xs text-[#475569] mt-2"><span>R$ 500</span><span>R$ 5.000</span></div>
+              </div>
+
+
+              <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <label for="num-matriculas" class="text-sm font-bold text-[#0F172A]">Meta de novas matrículas por mês</label>
+                  <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
+                    <input id="num-matriculas" type="number" min="1" max="50" step="1" value="5" class="w-12 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                    <span class="text-xs font-semibold text-[#475569] ml-1">alunos</span>
+                  </div>
+                </div>
+                <input id="range-matriculas" type="range" min="1" max="50" step="1" value="5" />
+                <div class="flex justify-between text-xs text-[#475569] mt-2"><span>1 aluno</span><span>50 alunos</span></div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-4">
+              <div class="p-6 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA]">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#FF7314]">Payback em Matrículas</p>
+                <p id="res-payback-frase" class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] leading-snug"></p>
+                <p class="mt-1.5 text-xs text-[#475569]">Baseado na mensalidade média frente ao investimento mensal em marketing de <strong class="text-[#0F172A]">R$ 1.500</strong>.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                  <p class="text-xs font-semibold text-[#475569]">Faturamento mensal recorrente</p>
+                  <p id="res-mensal" class="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A]"></p>
+                  <p class="text-xs text-[#475569] mt-1">Gerado pelas novas matrículas</p>
+                </div>
+                <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                  <p class="text-xs font-semibold text-[#475569]">Retorno total no ciclo (LTV)</p>
+                  <p id="res-ltv" class="mt-1.5 font-display text-2xl font-extrabold text-[#FF7314]"></p>
+                  <p id="res-ltv-sub" class="text-xs text-[#475569] mt-1"></p>
+                </div>
+              </div>
+              <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">ROI Estimado no Ciclo (LTV)</p>
+                  <span id="res-roi" class="font-display text-2xl font-extrabold text-[#FF7314]"></span>
+                </div>
+                <div class="w-full h-3 bg-[#FFF5EE] rounded-full overflow-hidden border border-[#FFD7BA]">
+                  <div id="roi-bar" class="h-full bg-[#FF7314] rounded-full transition-all duration-300" style="width: 12%;"></div>
+                </div>
+                <p class="mt-2 text-xs text-[#475569]">Projeção considerando o retorno acumulado dos alunos durante todo o tempo de permanência.</p>
+              </div>
+              <button id="btn-aplicar-simulacao" type="button" class="w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">
+                Quero esse resultado na minha escola
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTATO -->
+    <section id="contato" class="py-20 bg-[#F8FAFC] border-t border-[#E2E8F0]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div class="lg:col-span-5 space-y-6">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Diagnóstico Gratuito</span>
+              <h2 class="mt-3 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">Solicite seu Diagnóstico Gratuito</h2>
+              <p class="mt-4 text-[#475569] text-base leading-relaxed">Preencha o formulário ao lado para enviar seu diagnóstico direto para o nosso WhatsApp ou fale conosco pelos canais abaixo.</p>
+            </div>
+            <div class="space-y-3 pt-2">
+              <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
+                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-[#FF7314] text-white flex items-center justify-center shrink-0 font-bold">W</div>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">WhatsApp Comercial</p>
+                  <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">(11) 98959-4217</p>
+                </div>
+              </a>
+              <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
+                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-bold">@</div>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Instagram Oficial</p>
+                  <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">@agencia.yuuki</p>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 lg:p-10">
+            <form id="contact-form" class="space-y-5" novalidate>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label for="form-nome" class="block text-sm font-bold text-[#0F172A] mb-1.5">Nome completo *</label>
+                  <input id="form-nome" type="text" required placeholder="Ex: Mariana Silva" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                </div>
+                <div>
+                  <label for="form-instituicao" class="block text-sm font-bold text-[#0F172A] mb-1.5">Nome da Instituição de Ensino *</label>
+                  <input id="form-instituicao" type="text" required placeholder="Ex: Colégio Horizonte" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label for="form-whatsapp" class="block text-sm font-bold text-[#0F172A] mb-1.5">WhatsApp *</label>
+                  <input id="form-whatsapp" type="tel" required placeholder="(11) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                </div>
+                <div>
+                  <label for="form-instagram" class="block text-sm font-bold text-[#0F172A] mb-1.5">Instagram da escola <span class="text-xs font-normal text-[#475569]">(opcional)</span></label>
+                  <input id="form-instagram" type="text" placeholder="@sua.escola" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label for="form-mensagem" class="block text-sm font-bold text-[#0F172A] mb-1.5">Mensagem / Objetivo *</label>
+                <textarea id="form-mensagem" rows="4" required placeholder="Conte um pouco sobre seus objetivos de captação, campanhas ou produção de Reels..." class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors resize-y"></textarea>
+              </div>
+              <div id="form-feedback" class="hidden p-4 rounded-xl text-sm font-medium"></div>
+              <button type="submit" class="w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 transition-all">
+                Enviar diagnóstico pelo WhatsApp
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-[#E2E8F0] pt-14 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-[#E2E8F0]">
+        <div class="text-center md:text-left">
+          <span class="font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">YUUKI<span class="text-[#FF7314]">.</span></span>
+          <p class="text-xs font-semibold uppercase tracking-wider text-[#475569] mt-1">Marketing Educacional</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-[#475569]">
+          <a href="#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
+          <a href="#clientes" class="hover:text-[#FF7314] transition-colors">Clientes</a>
+          <a href="#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
+          <a href="#simulador" class="hover:text-[#FF7314] transition-colors">Simulador de Payback</a>
+          <a href="#contato" class="hover:text-[#FF7314] transition-colors">Contato</a>
+        </div>
+      </div>
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
+        <p>&copy; <span id="current-year"></span> Yuuki | Marketing Educacional. Todos os direitos reservados.</p>
+        <p>WhatsApp: (11) 98959-4217 &bull; Instagram: @agencia.yuuki</p>
+      </div>
+    </div>
+  </footer>
+
+  <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
+     class="whatsapp-float fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#FF7314] hover:bg-[#E55F06] text-white flex items-center justify-center shadow-lg shadow-[#FF7314]/35 font-bold transition-colors"
+     aria-label="Falar no WhatsApp">W</a>
+
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+
+    // Menu mobile
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('hidden') === false;
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    });
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+    // ==================== SERVIÇOS (GRADE INTERATIVA + PAINEL EM DESTAQUE) ====================
+    const servicesData = [
+      {
+        num: '01',
+        bestSeller: true,
+        shortName: 'Captação Audiovisual',
+        name: 'Captação de fotos e vídeos em eventos',
+        teaser: 'Cobertura em 4K de eventos, rotina e bastidores escolares.',
+        badge: 'Presencial: SP Capital, Guarulhos e região',
+        shortBadge: 'SP & Guarulhos',
+        regional: true,
+        idealFor: 'Escolas que querem mostrar estrutura e vivência real com padrão cinema',
+        impactLabel: 'Foco principal',
+        impactValue: 'Acervo visual de alto impacto para redes, site e anúncios',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/></svg>',
+        description: 'Cobertura audiovisual completa em 4K de eventos escolares, feiras culturais, formaturas, aulões e rotina pedagógica para gerar um acervo de alto impacto que conquista pais e alunos.',
+        steps: [
+          { title: 'Roteiro & Pauta', desc: 'Mapeamos os melhores momentos do evento.' },
+          { title: 'Captação 4K', desc: 'Câmeras de cinema, áudio limpo e estabilização.' },
+          { title: 'Acervo Pronto', desc: 'Material tratado e organizado na nuvem.' }
+        ],
+        deliverables: [
+          'Captação em 4K com equipamento de cinema e estabilização',
+          'Fotos tratadas em alta resolução para pais e redes sociais',
+          'Cobertura ágil de bastidores e depoimentos reais',
+          'Entrega organizada em nuvem pronta para publicação'
+        ]
+      },
+      {
+        num: '02',
+        bestSeller: true,
+        shortName: 'Edição de Vídeos',
+        name: 'Edição de vídeos (virais e cinematográficos)',
+        teaser: 'Reels dinâmicos, institucionais e criativos de alta retenção.',
+        badge: 'Atendimento: Brasil inteiro',
+        shortBadge: 'Brasil inteiro',
+        regional: false,
+        idealFor: 'Instituições e professores que gravam no dia a dia e querem padrão de agência',
+        impactLabel: 'Foco principal',
+        impactValue: 'Retenção nos primeiros 3 segundos e alcance orgânico real',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>',
+        description: 'Transformamos gravações brutas em Reels dinâmicos, vídeos institucionais cinematográficos e anúncios com ritmo, legendas modernas e retenção máxima nos primeiros 3 segundos.',
+        steps: [
+          { title: 'Envio dos Brutos', desc: 'Você sobe os vídeos direto pelo celular ou nuvem.' },
+          { title: 'Edição & Ritmo', desc: 'Cortes dinâmicos, color grading e sound design.' },
+          { title: 'Pronto p/ Postar', desc: 'Formatos ideais para Reels, Shorts e anúncios.' }
+        ],
+        deliverables: [
+          'Edição dinâmica com legendas modernas e sound design',
+          'Color grading profissional para visual premium',
+          'Cortes otimizados para Instagram Reels, TikTok e YouTube Shorts',
+          'Adaptação de vídeos para campanhas de tráfego pago'
+        ]
+      },
+      {
+        num: '03',
+        shortName: 'Artes & Social Media',
+        name: 'Artes para redes sociais',
+        teaser: 'Feed organizado, carrosséis didáticos e criativos de matrícula.',
+        badge: 'Atendimento: Brasil inteiro',
+        shortBadge: 'Brasil inteiro',
+        regional: false,
+        idealFor: 'Escolas que querem transmitir organização e credibilidade no primeiro olhar',
+        impactLabel: 'Foco principal',
+        impactValue: 'Identidade visual consistente no feed, stories e campanhas',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.395m3.42 3.42a15.995 15.995 0 0 0 4.764-4.648l3.876-5.814a1.151 1.151 0 0 0-1.597-1.597L14.146 6.32a15.996 15.996 0 0 0-4.649 4.763m3.42 3.42a6.776 6.776 0 0 0-3.42-3.42"/></svg>',
+        description: 'Identidade visual consistente no feed e nos stories para transmitir organização, credibilidade pedagógica e modernidade aos pais — do comunicado diário às campanhas de bolsas.',
+        steps: [
+          { title: 'Guia Visual', desc: 'Alinhamos tipografia, cores e tom da escola.' },
+          { title: 'Criação Semanal', desc: 'Carrosséis, stories e peças de campanha.' },
+          { title: 'Aprovação Ágil', desc: 'Revisão simples e entrega pronta no prazo.' }
+        ],
+        deliverables: [
+          'Carrosséis educativos e informativos de alta leitura',
+          'Criativos focados em campanhas de matrículas e bolsas',
+          'Templates de avisos e comunicados alinhados à marca',
+          'Padronização estética do perfil institucional'
+        ]
+      },
+      {
+        num: '04',
+        shortName: 'Tráfego Pago',
+        name: 'Tráfego Pago',
+        teaser: 'Anúncios locais no Instagram, Facebook e Google para gerar visitas.',
+        badge: 'Atendimento: Brasil inteiro',
+        shortBadge: 'Brasil inteiro',
+        regional: false,
+        idealFor: 'Escolas e cursinhos que precisam lotar a agenda de visitas da secretaria',
+        impactLabel: 'Foco principal',
+        impactValue: 'Leads qualificados da sua região direto no WhatsApp comercial',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941"/></svg>',
+        description: 'Anúncios hiper-segmentados por bairro e perfil de famílias no Meta Ads (Instagram/Facebook) e Google Ads para gerar fluxo constante de interessados direto para o atendimento da escola.',
+        steps: [
+          { title: 'Mapeamento Local', desc: 'Definimos raio geográfico e perfil das famílias.' },
+          { title: 'Campanhas Ativas', desc: 'Anúncios de vídeo e imagem direto pro WhatsApp.' },
+          { title: 'Otimização Real', desc: 'Ajustes semanais para reduzir custo por matrícula.' }
+        ],
+        deliverables: [
+          'Segmentação geográfica precisa no raio da sua escola',
+          'Campanhas de captação de leads direto para o WhatsApp',
+          'Otimização contínua de custo por lead (CPL) e matrículas',
+          'Relatórios claros de investimento e retorno'
+        ]
+      },
+      {
+        num: '05',
+        shortName: 'Estratégia de Conteúdo',
+        name: 'Estratégia de conteúdo',
+        teaser: 'Calendário editorial, roteiros e direção de professores.',
+        badge: 'Atendimento: Brasil inteiro',
+        shortBadge: 'Brasil inteiro',
+        regional: false,
+        idealFor: 'Equipes que precisam saber exatamente o que gravar e postar todo mês',
+        impactLabel: 'Foco principal',
+        impactValue: 'Autoridade pedagógica, rematrícula forte e marca desejada',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"/></svg>',
+        description: 'Planejamento editorial completo alinhado ao calendário escolar, unindo autoridade pedagógica, prova social e gatilhos de matrícula e rematrícula durante todo o ano letivo.',
+        steps: [
+          { title: 'Calendário Escolar', desc: 'Planejamos datas-chave e campanhas do mês.' },
+          { title: 'Roteiros Prontos', desc: 'Guias práticos para direção e professores gravarem.' },
+          { title: 'Análise & Evolução', desc: 'Replicamos os formatos que mais geram contato.' }
+        ],
+        deliverables: [
+          'Calendário mensal de pautas e roteiros prontos para gravar',
+          'Direcionamento de professores e coordenação frente às câmeras',
+          'Estratégia de retenção de alunos atuais (rematrícula)',
+          'Alinhamento entre comunicação online e ações offline'
+        ]
+      },
+      {
+        num: '06',
+        shortName: 'Consultoria de Marketing',
+        name: 'Consultoria de Marketing',
+        teaser: 'Acompanhamento estratégico de funil, processos e conversão.',
+        badge: 'Atendimento: Brasil inteiro',
+        shortBadge: 'Brasil inteiro',
+        regional: false,
+        idealFor: 'Diretores e equipes internas que querem estruturar um comercial previsível',
+        impactLabel: 'Foco principal',
+        impactValue: 'Mais visitas convertidas em matrículas na secretaria',
+        iconSvg: '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6"/></svg>',
+        description: 'Acompanhamento estratégico próximo para diretores e equipes internas estruturarem posicionamento, campanhas trimestrais e o funil de atendimento da secretaria até a matrícula.',
+        steps: [
+          { title: 'Raio-X Completo', desc: 'Auditamos redes, anúncios e atendimento comercial.' },
+          { title: 'Plano Trimestral', desc: 'Metas claras de captação, visitas e conversão.' },
+          { title: 'Acompanhamento', desc: 'Reuniões recorrentes e treino da secretaria.' }
+        ],
+        deliverables: [
+          'Diagnóstico completo dos canais digitais e atendimento',
+          'Plano de ação trimestral para campanhas de matrículas',
+          'Treinamento da equipe comercial/secretaria para conversão',
+          'Reuniões periódicas de acompanhamento de métricas'
+        ]
+      }
+    ];
+
+    let activeServiceIndex = 0;
+    const servicesTabsEl = document.getElementById('services-tabs');
+    const serviceDetailEl = document.getElementById('service-detail-panel');
+
+    function prefillServiceContact(text) {
+      const msgEl = document.getElementById('form-mensagem');
+      if (msgEl) msgEl.value = text;
+      const contatoEl = document.getElementById('contato');
+      if (contatoEl) contatoEl.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => {
+        const nomeEl = document.getElementById('form-nome');
+        if (nomeEl) nomeEl.focus();
+      }, 600);
+    }
+
+    function renderServicesTabs() {
+      servicesTabsEl.innerHTML = servicesData.map((srv, idx) => {
+        const active = idx === activeServiceIndex;
+        const badgeStyle = active
+          ? 'bg-white/20 text-white border-white/25'
+          : srv.regional
+            ? 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA]'
+            : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]';
+        const iconStyle = active
+          ? 'bg-white/20 text-white border-white/30'
+          : 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA] group-hover:bg-[#FF7314] group-hover:text-white';
+        const cardStyle = active
+          ? 'text-white border-[#FF7314] shadow-lg shadow-[#FF7314]/25 -translate-y-0.5'
+          : 'bg-white text-[#0F172A] border-[#E2E8F0] shadow-sm hover:border-[#FFD7BA] hover:shadow-md hover:-translate-y-0.5';
+        const inlineBg = active ? 'style="background: linear-gradient(135deg, #FF7314 0%, #EA580C 100%);"' : '';
+        const bestSellerBadge = srv.bestSeller
+          ? `<span class="absolute -top-3 left-5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-tight shadow-sm border ${
+              active
+                ? 'bg-white text-[#FF7314] border-[#FFD7BA]'
+                : 'bg-[#FF7314] text-white border-[#FF7314]'
+            }">
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
+              Mais Vendidos
+            </span>`
+          : '';
+
+        return `
+          <button type="button" role="tab" aria-selected="${active}" data-idx="${idx}" ${inlineBg}
+                  class="group relative text-left p-5 pt-6 rounded-2xl border-2 transition-all duration-300 cursor-pointer flex flex-col justify-between gap-4 focus:outline-none ${cardStyle}">
+            ${bestSellerBadge}
+            <div class="flex items-start justify-between gap-3 w-full">
+              <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-300 ${iconStyle}">
+                ${srv.iconSvg}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${badgeStyle}">${srv.shortBadge}</span>
+                <span class="font-display text-xs font-extrabold ${active ? 'text-white/75' : 'text-slate-300'}">${srv.num}</span>
+              </div>
+            </div>
+            <div>
+              <span class="block font-display text-base sm:text-lg font-extrabold leading-snug ${active ? 'text-white' : 'text-[#0F172A]'}">${srv.shortName}</span>
+              <p class="mt-1 text-xs sm:text-[13px] leading-relaxed ${active ? 'text-white/90' : 'text-[#475569]'}">${srv.teaser}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      servicesTabsEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextIdx = Number(btn.dataset.idx);
+          if (nextIdx === activeServiceIndex) return;
+          activeServiceIndex = nextIdx;
+          renderServicesTabs();
+          renderServiceDetail(true);
+        });
+      });
+    }
+
+    function renderServiceDetail(animate = false) {
+      const srv = servicesData[activeServiceIndex];
+      const badgeClasses = srv.regional
+        ? 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA]'
+        : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]';
+
+      serviceDetailEl.innerHTML = `
+        <div class="${animate ? 'service-panel-enter' : ''} grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <!-- Coluna Esquerda: Visão Geral + Como Funciona + CTAs -->
+          <div class="lg:col-span-7 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-3 mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+                  ${srv.iconSvg}
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${badgeClasses}">
+                  <span class="w-1.5 h-1.5 rounded-full ${srv.regional ? 'bg-[#FF7314]' : 'bg-[#0F172A]'}"></span>
+                  ${srv.badge}
+                </span>
+                ${srv.bestSeller ? `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.15l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z"/></svg>
+                    Mais Vendidos
+                  </span>
+                ` : ''}
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Serviço ${srv.num}</span>
+              </div>
+
+              <h3 class="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">${srv.name}</h3>
+              <p class="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed">${srv.description}</p>
+
+              <div class="mt-5 inline-flex items-start gap-2.5 px-4 py-3 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A]">
+                <span class="font-extrabold text-[#FF7314] shrink-0">Ideal para:</span>
+                <span class="text-[#334155] font-medium">${srv.idealFor}.</span>
+              </div>
+
+              <!-- Fluxo em 3 passos -->
+              <div class="mt-7">
+                <span class="block text-xs font-bold uppercase tracking-wider text-[#475569] mb-3">Como funciona na prática</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  ${srv.steps.map((st, sIdx) => `
+                    <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-5 h-5 rounded-full bg-[#FF7314] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">${sIdx + 1}</span>
+                        <span class="font-display text-xs font-extrabold text-[#0F172A]">${st.title}</span>
+                      </div>
+                      <p class="text-xs text-[#475569] leading-relaxed">${st.desc}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <button type="button" id="btn-solicitar-servico"
+                      class="inline-flex items-center justify-center gap-2 min-h-[50px] px-6 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-sm font-bold shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
+                <span>Solicitar este serviço</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+              </button>
+              <button type="button" id="btn-solicitar-360"
+                      class="inline-flex items-center justify-center min-h-[50px] px-5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-slate-200 hover:border-[#FFD7BA] text-[#0F172A] hover:text-[#FF7314] text-sm font-bold shadow-sm transition-all cursor-pointer">
+                Quero a operação completa 360°
+              </button>
+            </div>
+          </div>
+
+          <!-- Coluna Direita: Entregáveis na paleta clara e laranja suave da Yuuki -->
+          <div class="lg:col-span-5 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] p-6 sm:p-7 flex flex-col justify-between gap-6">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-5">O que está incluso</span>
+              <ul class="space-y-3.5">
+                ${srv.deliverables.map(item => `
+                  <li class="flex items-start gap-3 text-sm font-medium text-[#0F172A] leading-relaxed">
+                    <span class="mt-0.5 w-5 h-5 rounded-full bg-[#FF7314] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#FF7314]/25">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                    </span>
+                    <span>${item}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-[#FF7314] mb-1">${srv.impactLabel}</span>
+              <p class="font-display text-sm font-bold text-[#0F172A] leading-snug">${srv.impactValue}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const btnSrv = document.getElementById('btn-solicitar-servico');
+      if (btnSrv) {
+        btnSrv.addEventListener('click', () => {
+          prefillServiceContact(`Olá! Tenho interesse no serviço "${srv.name}" para a minha instituição. Gostaria de receber um diagnóstico e proposta.`);
+        });
+      }
+      const btn360 = document.getElementById('btn-solicitar-360');
+      if (btn360) {
+        btn360.addEventListener('click', () => {
+          prefillServiceContact('Olá! Quero conhecer a operação completa 360° da Yuuki (audiovisual, conteúdo, artes e tráfego pago) para a minha instituição.');
+        });
+      }
+    }
+
+    renderServicesTabs();
+    renderServiceDetail(false);
+
+    // ==================== VITRINE DE REELS (INSTAGRAM REAL) ====================
+    const reelsByClient = {
+      'colegio-canada': [
+        'DgsyXufSNJP','Dg--J93Nnjd','DgQk561vtTn','Ddr2KCYvtZq','DdXDSe-vCoz','DdKYorOvt-5','DdFMTxET-nH',
+        'DOt_8odkhbu','DPmqnucknv2','DQNNlIhkllM','DQ7tEckEvBG','DJcuElbvNLE','DWhl0mBgM-N','DUozeqoAO0v'
+      ],
+      'poliedro': [
+        'Dg_Cp5HsyT1','Dgf-DNQS1Ra','DgOPHbnhdbU','DgOM13NBXkW','DgIjPO2MHDf','DgF-VNGhLNp',
+        'Df3C5DsMMne','Deo3uywRKyu','DfXXav2DmSM','DeiG_ezxIYd','DeUCSSrkSSa','DdFZFV2AbbV',
+        'Da3PG4LjfLH','DagD8VMkZ50','DYqI0y_EUEX','DZYgQJ5lEeq'
+      ],
+      'professores': [
+        'Dgiul_xTIoN','DWSH5n3kekA','DWmzvBykQhk','DXP9uKAkW3K','DXcpt3vAGJF','DXur44jgAYg','DX73V3qgrdB',
+        'DYF-47tAS5P','DYX-xByg3g0','DYhL6G2ArvS','DYnZ7SKgc27','DYxwH3GgDAN','DY4w_B6Ahrb','DZI8AhKglAw',
+        'DZV33tKAx1n','Da6PwXZAsQ_','DcPVFndRZdM','Dcewem8AE1C','DczMjG-A1gV','DdIFMZIgahC','DdXlPgdgHhO',
+        'DeKujGmA0tj','Df-2bnQTdTe'
+      ]
+    };
+
+    const reelsCarousel = document.getElementById('reels-carousel');
+    const reelsDots = document.getElementById('reels-dots');
+    const reelsCounter = document.getElementById('reels-counter');
+    const prevBtns = [document.getElementById('reels-prev-side'), document.getElementById('reels-prev')];
+    const nextBtns = [document.getElementById('reels-next-side'), document.getElementById('reels-next')];
+    const clientTabs = document.querySelectorAll('.client-tab');
+
+    const tabColors = {
+      'colegio-canada': {
+        bg: 'linear-gradient(135deg, #FF7314 0%, #EA580C 100%)',
+        accent: '#FF7314',
+        border: '#FF7314',
+        borderSoft: '#FDBA74',
+        soft: 'rgba(255, 115, 20, 0.09)',
+        softBadgeBg: '#FFF5EE',
+        softBadgeBorder: '#FFD7BA',
+        title: '#C2410C',
+        glow: '0 16px 32px -10px rgba(255, 115, 20, 0.55)'
+      },
+      'poliedro': {
+        bg: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%)',
+        accent: '#1E3A8A',
+        border: '#1E3A8A',
+        borderSoft: '#93C5FD',
+        soft: 'rgba(30, 58, 138, 0.08)',
+        softBadgeBg: '#EFF6FF',
+        softBadgeBorder: '#BFDBFE',
+        title: '#1E3A8A',
+        glow: '0 16px 32px -10px rgba(30, 58, 138, 0.50)'
+      },
+      'professores': {
+        bg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)',
+        accent: '#0F766E',
+        border: '#14B8A6',
+        borderSoft: '#5EEAD4',
+        soft: 'rgba(20, 184, 166, 0.09)',
+        softBadgeBg: '#F0FDFA',
+        softBadgeBorder: '#99F6E4',
+        title: '#0F766E',
+        glow: '0 16px 32px -10px rgba(15, 118, 110, 0.48)'
+      }
+    };
+
+    let activeClientKey = 'colegio-canada';
+    let currentPage = 0;
+
+    function getPerView() {
+      if (window.innerWidth >= 1024) return 3;
+      if (window.innerWidth >= 640) return 2;
+      return 1;
+    }
+
+    function getTotalPages(clientKey) {
+      const total = (reelsByClient[clientKey] || []).length;
+      const perView = getPerView();
+      return Math.max(1, Math.ceil(total / perView));
+    }
+
+    function styleCarouselControls(clientKey) {
+      const c = tabColors[clientKey];
+      [...prevBtns, ...nextBtns].forEach(b => {
+        if (!b) return;
+        b.style.borderColor = c.borderSoft;
+        b.style.color = c.accent;
+      });
+    }
+
+    function renderReelsPage(direction = 'none') {
+      const ids = reelsByClient[activeClientKey] || [];
+      const total = ids.length;
+      const perView = getPerView();
+      const totalPages = Math.max(1, Math.ceil(total / perView));
+      currentPage = Math.min(totalPages - 1, Math.max(0, currentPage));
+
+      const startIdx = total <= perView
+        ? 0
+        : Math.min(currentPage * perView, total - perView);
+      const visibleIds = ids.slice(startIdx, startIdx + perView);
+      const c = tabColors[activeClientKey];
+      const animClass = direction === 'next'
+        ? 'reel-enter-next'
+        : direction === 'prev'
+          ? 'reel-enter-prev'
+          : '';
+
+      reelsCarousel.innerHTML = visibleIds.map((id, offset) => {
+        const num = startIdx + offset + 1;
+        return `
+          <div class="reel-slide min-w-0 rounded-3xl p-3 bg-white border-2 shadow-sm hover:shadow-md transition-shadow flex flex-col ${animClass}" style="border-color: ${c.softBadgeBorder};">
+            <div class="flex items-center justify-between px-1.5 pb-2.5 text-xs font-bold" style="color: ${c.accent};">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${c.accent};"></span>
+                Reel #${num}
+              </span>
+              <span class="text-[10px] font-mono text-slate-400">9:16</span>
+            </div>
+            <div class="relative w-full h-[560px] rounded-2xl overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0]">
+              <iframe src="https://www.instagram.com/reel/${id}/embed/" class="w-full h-full border-0" loading="lazy" scrolling="no" allowtransparency="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Reel ${num}"></iframe>
+            </div>
+            <div class="pt-2.5 px-1 flex items-center justify-between">
+              <span class="text-[11px] font-medium text-[#475569]">Produção Yuuki</span>
+              <a href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold transition-colors hover:underline" style="color: ${c.accent};">Abrir no Instagram ↗</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Atualiza botões Anterior/Próximo
+      const atStart = currentPage <= 0;
+      const atEnd = currentPage >= totalPages - 1;
+      prevBtns.forEach(b => { if (b) b.disabled = atStart; });
+      nextBtns.forEach(b => { if (b) b.disabled = atEnd; });
+
+      // Atualiza contador legível
+      if (reelsCounter) {
+        const firstNum = startIdx + 1;
+        const lastNum = Math.min(total, startIdx + visibleIds.length);
+        reelsCounter.textContent = firstNum === lastNum
+          ? `${firstNum} de ${total}`
+          : `${firstNum}–${lastNum} de ${total}`;
+      }
+
+      // Atualiza bolinhas de paginação por página
+      reelsDots.innerHTML = Array.from({ length: totalPages }, (_, idx) => `
+        <button type="button" role="tab" aria-label="Página ${idx + 1} de ${totalPages}" aria-selected="${idx === currentPage}" data-page="${idx}"
+                class="carousel-dot h-2.5 rounded-full transition-all duration-300 cursor-pointer hover:opacity-80"
+                style="width: ${idx === currentPage ? '28px' : '10px'}; background-color: ${idx === currentPage ? c.accent : 'rgba(100, 116, 139, 0.30)'};"></button>
+      `).join('');
+
+      reelsDots.querySelectorAll('.carousel-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          const targetPage = Number(dot.dataset.page);
+          if (targetPage === currentPage) return;
+          const dir = targetPage > currentPage ? 'next' : 'prev';
+          currentPage = targetPage;
+          renderReelsPage(dir);
+        });
+      });
+    }
+
+    function renderReels(clientKey) {
+      activeClientKey = clientKey;
+      currentPage = 0;
+      styleCarouselControls(clientKey);
+      renderReelsPage('none');
+    }
+
+    prevBtns.forEach(b => {
+      if (b) b.addEventListener('click', () => {
+        if (currentPage > 0) {
+          currentPage -= 1;
+          renderReelsPage('prev');
+        }
+      });
+    });
+
+    nextBtns.forEach(b => {
+      if (b) b.addEventListener('click', () => {
+        if (currentPage < getTotalPages(activeClientKey) - 1) {
+          currentPage += 1;
+          renderReelsPage('next');
+        }
+      });
+    });
+
+    // Suporte a deslizar (swipe) no mobile
+    let touchStartX = 0;
+    reelsCarousel.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    reelsCarousel.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) < 50) return;
+      if (dx < 0 && currentPage < getTotalPages(activeClientKey) - 1) {
+        currentPage += 1;
+        renderReelsPage('next');
+      } else if (dx > 0 && currentPage > 0) {
+        currentPage -= 1;
+        renderReelsPage('prev');
+      }
+    }, { passive: true });
+
+    let lastPerView = getPerView();
+    window.addEventListener('resize', () => {
+      const nowPerView = getPerView();
+      if (nowPerView !== lastPerView) {
+        lastPerView = nowPerView;
+        renderReelsPage('none');
+      }
+    });
+
+    // Atualiza a contagem dinâmica de Reels em cada botão
+    clientTabs.forEach(b => {
+      const count = (reelsByClient[b.dataset.client] || []).length;
+      const countEl = b.querySelector('.tab-count');
+      if (countEl) countEl.textContent = `${count} Reels`;
+    });
+
+    function setActiveTab(btn) {
+      clientTabs.forEach(b => {
+        const bc = tabColors[b.dataset.client];
+        b.setAttribute('aria-selected', 'false');
+        b.style.background = 'rgba(255, 255, 255, 0.94)';
+        b.style.borderColor = bc.borderSoft;
+        b.style.color = '#0F172A';
+        b.style.boxShadow = '0 4px 14px -4px rgba(15, 23, 42, 0.08)';
+        b.style.transform = '';
+
+        const avatar = b.querySelector('.tab-avatar');
+        const pill = b.querySelector('.tab-pill');
+        const dot = b.querySelector('.tab-dot');
+        const category = b.querySelector('.tab-category');
+        const play = b.querySelector('.tab-play');
+        if (avatar) avatar.style.borderColor = bc.borderSoft;
+        if (pill) {
+          pill.style.backgroundColor = bc.softBadgeBg;
+          pill.style.color = bc.accent;
+        }
+        if (dot) dot.style.backgroundColor = bc.accent;
+        if (category) category.style.color = '#64748B';
+        if (play) {
+          play.style.backgroundColor = bc.softBadgeBg;
+          play.style.color = bc.accent;
+        }
+      });
+
+      const c = tabColors[btn.dataset.client];
+      btn.setAttribute('aria-selected', 'true');
+      btn.style.background = c.bg;
+      btn.style.borderColor = c.border;
+      btn.style.color = '#FFFFFF';
+      btn.style.boxShadow = c.glow;
+      btn.style.transform = 'translateY(-3px)';
+
+      const avatar = btn.querySelector('.tab-avatar');
+      const pill = btn.querySelector('.tab-pill');
+      const dot = btn.querySelector('.tab-dot');
+      const category = btn.querySelector('.tab-category');
+      const play = btn.querySelector('.tab-play');
+      if (avatar) avatar.style.borderColor = 'rgba(255, 255, 255, 0.85)';
+      if (pill) {
+        pill.style.backgroundColor = 'rgba(255, 255, 255, 0.22)';
+        pill.style.color = '#FFFFFF';
+      }
+      if (dot) dot.style.backgroundColor = '#FFFFFF';
+      if (category) category.style.color = 'rgba(255, 255, 255, 0.9)';
+      if (play) {
+        play.style.backgroundColor = 'rgba(255, 255, 255, 0.22)';
+        play.style.color = '#FFFFFF';
+      }
+
+      // Fundo e badge da seção acompanham a cor do cliente
+      const section = document.getElementById('vitrine-reels');
+      section.style.backgroundColor = c.soft;
+      section.style.borderColor = c.soft;
+      document.getElementById('reels-title').style.color = c.title;
+      document.getElementById('reels-sub').style.color = '#334155';
+
+      const badge = document.getElementById('reels-badge');
+      if (badge) {
+        badge.style.backgroundColor = c.softBadgeBg;
+        badge.style.borderColor = c.softBadgeBorder;
+        badge.style.color = c.accent;
+      }
+    }
+
+    clientTabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActiveTab(btn);
+        renderReels(btn.dataset.client);
+      });
+    });
+
+    setActiveTab(document.querySelector('.client-tab[data-client="colegio-canada"]'));
+
+    renderReels('colegio-canada');
+
+    // ==================== SIMULADOR DE PAYBACK ====================
+    const controls = [
+      { range: document.getElementById('range-mensalidade'), num: document.getElementById('num-mensalidade') },
+      { range: document.getElementById('range-matriculas'), num: document.getElementById('num-matriculas') }
+    ];
+
+    const resPaybackFrase = document.getElementById('res-payback-frase');
+    const resMensal = document.getElementById('res-mensal');
+    const resLtv = document.getElementById('res-ltv');
+    const resLtvSub = document.getElementById('res-ltv-sub');
+    const resRoi = document.getElementById('res-roi');
+    const roiBar = document.getElementById('roi-bar');
+
+    const formatBRL = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+    let ultimaSimulacaoResumo = '';
+
+    function calcularPayback() {
+      const mensalidade = Math.max(500, Number(controls[0].num.value) || 1200);
+      const investimento = 1500; // investimento base fixo da Yuuki
+      const permanencia = 12; // LTV base: 1 ano
+      const matriculas = Math.max(1, Number(controls[1].num.value) || 5);
+
+      const paybackAlunos = investimento / mensalidade;
+      const paybackFormatado = paybackAlunos.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const faturamentoMensal = mensalidade * matriculas;
+      const retornoLtv = faturamentoMensal * permanencia;
+      const roi = ((retornoLtv - investimento) / investimento) * 100;
+
+      const textoAlunos = `${paybackFormatado} ${paybackAlunos <= 1 ? 'matrícula' : 'matrículas'}`;
+      resPaybackFrase.innerHTML = `Com apenas <span class="text-[#FF7314]">${textoAlunos}</span> seu investimento já se paga.`;
+      resMensal.textContent = formatBRL(faturamentoMensal);
+      resLtv.textContent = formatBRL(retornoLtv);
+      resLtvSub.textContent = `Em ${permanencia} meses de permanência`;
+      resRoi.textContent = `${Math.round(roi).toLocaleString('pt-BR')}%`;
+      roiBar.style.width = `${Math.min(100, Math.max(12, Math.round((roi / 2500) * 100)))}%`;
+
+      ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Investimento mensal: ${formatBRL(investimento)}\n- Permanência média (LTV): ${permanencia} meses\n- Meta de novas matrículas/mês: ${matriculas} alunos\n- Payback estimado: ${textoAlunos}\n- Retorno total (LTV): ${formatBRL(retornoLtv)} (ROI estimado: ${Math.round(roi).toLocaleString('pt-BR')}%)`;
+    }
+
+    controls.forEach(({ range, num }) => {
+      range.addEventListener('input', () => { num.value = range.value; calcularPayback(); });
+      num.addEventListener('input', () => { range.value = num.value; calcularPayback(); });
+    });
+    calcularPayback();
+
+    document.getElementById('btn-aplicar-simulacao').addEventListener('click', () => {
+      document.getElementById('form-mensagem').value = ultimaSimulacaoResumo;
+      document.getElementById('contato').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('form-nome').focus(), 600);
+    });
+
+    // ==================== FORMULÁRIO → WHATSAPP ====================
+    const contactForm = document.getElementById('contact-form');
+    const formFeedback = document.getElementById('form-feedback');
+
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('form-nome').value.trim();
+      const instituicao = document.getElementById('form-instituicao').value.trim();
+      const whatsapp = document.getElementById('form-whatsapp').value.trim();
+      const instagram = document.getElementById('form-instagram').value.trim();
+      const mensagem = document.getElementById('form-mensagem').value.trim();
+
+      if (!nome || !instituicao || !whatsapp || !mensagem) {
+        formFeedback.className = 'p-4 rounded-xl text-sm font-semibold bg-red-50 text-red-700 border border-red-200';
+        formFeedback.textContent = 'Preencha todos os campos obrigatórios (*) antes de enviar.';
+        return;
+      }
+
+      const texto = [
+        'Olá, equipe Yuuki! Gostaria de solicitar um diagnóstico de Marketing Educacional.',
+        '',
+        `*Nome:* ${nome}`,
+        `*Instituição:* ${instituicao}`,
+        `*WhatsApp:* ${whatsapp}`,
+        instagram ? `*Instagram:* ${instagram}` : null,
+        '',
+        '*Mensagem / Objetivo:*',
+        mensagem
+      ].filter(Boolean).join('\n');
+
+      const waUrl = `https://wa.me/5511989594217?text=${encodeURIComponent(texto)}`;
+      formFeedback.className = 'p-4 rounded-xl text-sm font-semibold bg-[#FFF5EE] text-[#0F172A] border border-[#FFD7BA]';
+      formFeedback.innerHTML = `Diagnóstico pronto! Caso o WhatsApp não abra, <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="text-[#FF7314] underline font-bold">clique aqui para enviar</a>.`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    });
+  </script>
+</body>
+</html>

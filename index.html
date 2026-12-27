@@ -25,12 +25,11 @@
   </script>
 
   <style>
-    html, body { overflow-x: hidden; max-width: 100vw; }
+    html, body { overflow-x: clip; max-width: 100%; }
     h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
     input, select, textarea { font-size: 16px !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .aspect-reel { aspect-ratio: 9 / 16; }
     input[type="range"] {
       -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
       border-radius: 9999px; background: #E2E8F0; outline: none; cursor: pointer;
@@ -47,19 +46,146 @@
     }
     @keyframes subtleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
     .whatsapp-float { animation: subtleFloat 3.5s ease-in-out infinite; }
-    /* Animações suaves de transição do carrossel de Reels e painel de Serviços */
-    @keyframes reelFadeFromRight { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes reelFadeFromLeft { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes panelFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .reel-enter-next { animation: reelFadeFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .reel-enter-prev { animation: reelFadeFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .service-panel-enter { animation: panelFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    /* Carrossel Coverflow / Destaque Central de Reels */
+    .reels-stage {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      padding: 18px 0 22px;
+      user-select: none;
+    }
+    .reel-slide {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      width: 325px;
+      transition: margin-left 0.48s cubic-bezier(0.22, 1, 0.36, 1), width 0.48s cubic-bezier(0.22, 1, 0.36, 1), top 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.40s ease, box-shadow 0.40s ease, border-color 0.35s ease;
+    }
+    .reel-slide.no-transition { transition: none !important; }
+    .reel-click-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      border-radius: 1.5rem;
+      background: transparent;
+      cursor: pointer;
+    }
+    /* Animação suave do painel de Serviços */
+    @keyframes panelFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .service-panel-enter { animation: panelFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* Animações globais de entrada, scroll reveal e micro-interações */
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-anim { opacity: 0; animation: heroFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .hero-d1 { animation-delay: 0.05s; }
+    .hero-d2 { animation-delay: 0.14s; }
+    .hero-d3 { animation-delay: 0.24s; }
+    .hero-d4 { animation-delay: 0.34s; }
+    .hero-d5 { animation-delay: 0.44s; }
+
+    @keyframes glowBreath {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.78; }
+      50% { transform: translateX(-50%) scale(1.09); opacity: 0.96; }
+    }
+    .hero-orb { animation: glowBreath 7s ease-in-out infinite; }
+
+    @keyframes radarPing {
+      0% { transform: scale(1); opacity: 0.55; }
+      75%, 100% { transform: scale(1.58); opacity: 0; }
+    }
+    .whatsapp-ping::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #FF7314;
+      z-index: -1;
+      animation: radarPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes shineSweep {
+      from { transform: translateX(-120%) skewX(-20deg); }
+      to { transform: translateX(260%) skewX(-20deg); }
+    }
+    .btn-shine { position: relative; overflow: hidden; }
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 42%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+      transform: translateX(-120%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .btn-shine:hover::after { animation: shineSweep 0.75s ease forwards; }
+
+    @keyframes numPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .sim-pop { animation: numPop 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1), transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-lift {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.28s ease;
+    }
+    .card-lift:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 36px -14px rgba(255, 115, 20, 0.20), 0 8px 16px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    .nav-link-active {
+      color: #FF7314 !important;
+      position: relative;
+    }
+    .nav-link-active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 2.5px;
+      border-radius: 9999px;
+      background: #FF7314;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-anim, .hero-orb, .whatsapp-float, .whatsapp-ping::before, .service-panel-enter, .sim-pop {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-white text-[#0F172A] font-sans antialiased selection:bg-[#FF7314] selection:text-white">
 
   <!-- HEADER -->
-  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+  <header id="site-header" class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-slate-200/80 transition-shadow duration-300">
+    <!-- Barra de progresso de leitura -->
+    <div class="absolute top-0 left-0 right-0 h-[3px] bg-transparent pointer-events-none">
+      <div id="scroll-progress" class="h-full bg-gradient-to-r from-[#FF7314] to-[#FB923C] transition-[width] duration-100 ease-out" style="width: 0%;"></div>
+    </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
         <a href="#topo" class="flex flex-col leading-none">
@@ -67,25 +193,35 @@
           <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#475569] mt-1">Marketing Educacional</span>
         </a>
 
-        <nav class="hidden lg:flex items-center gap-8">
+        <nav class="hidden lg:flex items-center gap-7">
           <a href="#servicos" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Serviços</a>
           <a href="#clientes" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Clientes</a>
           <a href="#vitrine-reels" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
-          <a href="#simulador" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Simulador de Payback</a>
+          <a href="#sobre" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Sobre</a>
+          <a href="#simulador" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Simulador</a>
           <a href="#contato" class="text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">Contato</a>
         </nav>
 
         <div class="hidden md:flex items-center gap-3">
           <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-all">Instagram</a>
+             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+            <span>Instagram</span>
+          </a>
           <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20melhor%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm transition-all">WhatsApp</a>
+             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm transition-all">
+            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+            <span>WhatsApp</span>
+          </a>
         </div>
 
         <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false"
                 class="lg:hidden p-2.5 rounded-xl text-[#0F172A] border border-transparent hover:border-slate-200 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg id="mobile-icon-open" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="mobile-icon-close" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
@@ -95,8 +231,21 @@
       <a href="#servicos" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Serviços</a>
       <a href="#clientes" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Clientes</a>
       <a href="#vitrine-reels" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Vitrine de Reels</a>
+      <a href="#sobre" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Sobre</a>
       <a href="#simulador" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Simulador de Payback</a>
       <a href="#contato" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Contato</a>
+      <div class="pt-3 mt-2 border-t border-slate-200 grid grid-cols-2 gap-2.5 md:hidden">
+        <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+          <span>Instagram</span>
+        </a>
+        <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20melhor%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+          <span>WhatsApp</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -104,46 +253,49 @@
 
     <!-- HERO -->
     <section class="relative overflow-hidden bg-white pt-16 pb-20 lg:pt-24 lg:pb-28">
-      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-[#FFF5EE] rounded-full blur-3xl opacity-80 pointer-events-none"></div>
+      <div class="hero-orb absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[360px] bg-[#FFF5EE] rounded-full blur-3xl opacity-80 pointer-events-none"></div>
       <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs sm:text-sm font-semibold mb-7">
-          <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
-          +3 anos de experiência em Marketing Educacional
+        <div class="hero-anim hero-d1 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs sm:text-sm font-semibold mb-7">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF7314] opacity-70"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF7314]"></span>
+          </span>
+          Especialista em Marketing Educacional &bull; Atuação desde 2022
         </div>
-        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
+        <h1 class="hero-anim hero-d2 font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
           Transformamos a presença da sua escola em <span class="text-[#FF7314]">matrículas previsíveis</span> o ano inteiro.
         </h1>
-        <p class="mt-6 max-w-2xl mx-auto text-base sm:text-lg lg:text-xl text-[#475569] leading-relaxed">
-          Unimos produção audiovisual cinematográfica, conteúdo estratégico e tráfego pago focado em captação para posicionar sua instituição como referência absoluta na sua região.
+        <p class="hero-anim hero-d3 mt-6 max-w-2xl mx-auto text-base sm:text-lg lg:text-xl text-[#475569] leading-relaxed">
+          Unimos produção audiovisual cinematográfica, branding, inbound marketing e tráfego pago para posicionar sua instituição como referência absoluta na sua região.
         </p>
-        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a href="#simulador" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">Simular Retorno em Alunos</a>
-          <a href="#contato" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] shadow-sm transition-all">Solicitar Diagnóstico Gratuito</a>
+        <div class="hero-anim hero-d4 mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a href="#simulador" class="btn-shine w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">Simular Retorno em Alunos</a>
+          <a href="#contato" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-2xl text-base font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] hover:-translate-y-0.5 shadow-sm transition-all">Solicitar Diagnóstico Gratuito</a>
         </div>
 
-        <div class="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 max-w-5xl mx-auto text-left">
-          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1">+200%</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Crescimento em matrículas</p>
+        <div class="hero-anim hero-d5 mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 max-w-5xl mx-auto text-left">
+          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="200" data-count-prefix="+" data-count-suffix="%">+200%</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Em matrículas (case real)</p>
           </div>
-          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1">+3 anos</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Experiência no setor</p>
+          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="4" data-count-prefix="+" data-count-suffix=" anos">+4 anos</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Vivência no setor escolar</p>
           </div>
-          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1">360°</div>
+          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] mb-1" data-count-to="360" data-count-suffix="°">360°</div>
             <p class="text-xs sm:text-sm font-medium text-[#475569]">Estratégia Online &amp; Offline</p>
           </div>
-          <div class="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm text-center">
-            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1">4K</div>
-            <p class="text-xs sm:text-sm font-medium text-[#475569]">Produção Audiovisual</p>
+          <div class="card-lift p-5 sm:p-6 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] shadow-sm text-center">
+            <div class="font-display text-3xl sm:text-4xl font-extrabold text-[#FF7314] mb-1" data-count-to="4" data-count-suffix="K">4K</div>
+            <p class="text-xs sm:text-sm font-medium text-[#475569]">Audiovisual &amp; Cor Cinema</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- SERVIÇOS -->
-    <section id="servicos" class="relative overflow-hidden bg-[#F8FAFC] border-y border-[#E2E8F0] py-20 sm:py-24">
+    <section id="servicos" class="scroll-mt-20 relative overflow-hidden bg-[#F8FAFC] border-y border-[#E2E8F0] py-20 sm:py-24">
       <div class="absolute -top-24 right-0 w-[460px] h-[460px] bg-[#FFF5EE] rounded-full blur-3xl opacity-70 pointer-events-none"></div>
       <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
@@ -180,7 +332,7 @@
     </section>
 
     <!-- CLIENTES -->
-    <section id="clientes" class="py-20 bg-white">
+    <section id="clientes" class="scroll-mt-20 py-20 bg-white">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center max-w-2xl mx-auto mb-14">
           <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Parceiros na Educação</span>
@@ -191,33 +343,33 @@
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
             <img src="LOGO INSTAGRAM.png" alt="Logo Colégio Canadá" onerror="this.onerror=null;this.src='https://placehold.co/56x56/FF7314/FFFFFF?text=CC';" class="w-14 h-14 rounded-full object-cover bg-white border border-[#FFD7BA] mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Colégio Canadá</h3>
-            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Marketing Digital, Branding &amp; Audiovisual</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Escola particular de Guarulhos (bairro Gopouva), com laboratórios, biblioteca e quadras cobertas e descobertas. Fundada em 1988, segundo o próprio logo.</p>
+            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Marketing Digital, Branding &amp; Audiovisual</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Case de +200% em matrículas, campanha da certificação Great Place to Study (GPTS), cobertura de eventos e projeto internacional na World Mathematics Cup (Macau).</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
             <img src="image_59da9a.png" alt="Logo Curso Poliedro Guarulhos" onerror="this.onerror=null;this.src='https://placehold.co/56x56/1E3A8A/FFFFFF?text=PG';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Curso Poliedro Guarulhos</h3>
-            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Campanhas de Matrícula, Reels &amp; Ativações</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Curso preparatório para vestibulares e concursos em Guarulhos, unidade local da rede Poliedro.</p>
+            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Campanhas de Matrícula, Reels &amp; Ativações</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Produção de Reels, campanhas de captação e planejamento completo de estande e ativação presencial na Feira do Estudante de Guarulhos.</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
             <div class="w-14 h-14 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center font-display font-extrabold text-lg mb-5">PS</div>
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Poliedro Sistema</h3>
-            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Estratégia &amp; Conteúdo Educacional</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Sistema de ensino com material didático e plataforma digital para escolas parceiras. Segundo a própria empresa, atua há mais de 30 anos e atende cerca de 220 mil estudantes.</p>
+            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Estratégia &amp; Conteúdo Educacional</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Sistema de ensino reconhecido nacionalmente, com mais de 30 anos de história, material didático e plataforma digital para mais de 220 mil estudantes.</p>
           </div>
           <div class="bg-white rounded-3xl p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:border-[#FFD7BA] transition-all flex flex-col">
             <img src="image_59da94.png" alt="Foto Prof. Almir Vieira" onerror="this.onerror=null;this.src='https://placehold.co/56x56/0F766E/FFFFFF?text=AV';" class="w-14 h-14 rounded-full object-cover bg-white border border-slate-200 mb-5" />
             <h3 class="font-display text-xl font-bold text-[#0F172A]">Prof. Almir Vieira</h3>
-            <p class="mt-2 text-sm text-[#475569] leading-relaxed">Edição de Reels &amp; Estratégia Digital</p>
-            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Professor com presença digital, cujos conteúdos educativos são produzidos e editados pela Yuuki.</p>
+            <p class="mt-2 text-sm font-semibold text-[#FF7314]">Química &bull; Edição de Reels &amp; Estratégia</p>
+            <p class="mt-3 text-sm text-[#475569] leading-relaxed">Professor de Química com forte presença digital, construindo autoridade e alcance com Reels educacionais planejados e editados pela Yuuki.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- VITRINE DE REELS (INSTAGRAM REAL) -->
-    <section id="vitrine-reels" class="py-20 bg-[#F8FAFC] border-y border-[#E2E8F0]" style="transition: background-color 0.5s ease;">
+    <section id="vitrine-reels" class="scroll-mt-20 py-20 bg-[#F8FAFC] border-y border-[#E2E8F0]" style="transition: background-color 0.5s ease;">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="max-w-2xl">
           <span id="reels-badge" class="inline-block px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider transition-colors duration-500">Portfólio</span>
@@ -275,7 +427,7 @@
                   <span class="tab-dot w-1.5 h-1.5 rounded-full shrink-0"></span>
                   <span class="tab-count">23 Reels</span>
                 </span>
-                <span class="tab-category text-xs font-semibold whitespace-nowrap">Educador Digital</span>
+                <span class="tab-category text-xs font-semibold whitespace-nowrap">Prof. de Química</span>
               </span>
             </div>
             <span class="tab-play w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all duration-300" aria-hidden="true">
@@ -284,59 +436,103 @@
           </button>
         </div>
 
-        <!-- CARROSSEL DE REELS -->
+        <!-- CARROSSEL DE REELS (DESTAQUE CENTRAL) -->
         <div class="relative">
-          <div class="flex items-center gap-3 lg:gap-4">
-            <!-- Seta esquerda fora dos cards (sem sobreposição) -->
-            <button id="reels-prev-side" type="button" aria-label="Reel anterior"
-                    class="hidden sm:flex shrink-0 items-center justify-center w-12 h-12 rounded-full bg-white border-2 shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-              </svg>
-            </button>
+          <!-- Setas laterais flutuantes -->
+          <button id="reels-prev-side" type="button" aria-label="Reel anterior"
+                  class="flex items-center justify-center absolute left-1 sm:left-3 lg:left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+            </svg>
+          </button>
 
-            <!-- Janela do carrossel (renderiza somente os slides visíveis: 1 mobile / 2 tablet / 3 desktop) -->
-            <div class="flex-1 min-w-0">
-              <div id="reels-carousel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 py-2"></div>
-            </div>
+          <button id="reels-next-side" type="button" aria-label="Próximo reel"
+                  class="flex items-center justify-center absolute right-1 sm:right-3 lg:right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/95 backdrop-blur-md border-2 shadow-xl transition-all duration-200 hover:scale-110 active:scale-95 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
 
-            <!-- Seta direita fora dos cards (sem sobreposição) -->
-            <button id="reels-next-side" type="button" aria-label="Próximo reel"
-                    class="hidden sm:flex shrink-0 items-center justify-center w-12 h-12 rounded-full bg-white border-2 shadow-lg transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-              </svg>
-            </button>
-          </div>
+          <!-- Palco do carrossel (principal maior no centro, vizinhos menores nas laterais) -->
+          <div id="reels-carousel" class="reels-stage" style="height: 615px;"></div>
 
-          <!-- Barra de controles do carrossel (setas, contador e indicadores) -->
-          <div class="mt-5 sm:px-16 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <!-- Controles discretos embaixo (Anterior/Próximo, contador e bolinhas) -->
+          <div class="mt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <div class="flex items-center gap-2.5">
               <button id="reels-prev" type="button" aria-label="Reel anterior"
-                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                 </svg>
                 <span>Anterior</span>
               </button>
+              <span id="reels-counter" class="px-3.5 py-2 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-[#334155] tabular-nums shadow-sm">1 de 13</span>
               <button id="reels-next" type="button" aria-label="Próximo reel"
-                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                      class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border-2 text-xs sm:text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 cursor-pointer">
                 <span>Próximo</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                 </svg>
               </button>
-              <span id="reels-counter" class="ml-1 px-3 py-1.5 rounded-xl bg-white/85 border border-slate-200 text-xs font-bold text-[#334155] tabular-nums">1 / 14</span>
             </div>
+          </div>
 
-            <div id="reels-dots" class="flex items-center justify-center flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Indicadores do carrossel de Reels"></div>
+          <div id="reels-dots" class="mt-4 flex items-center justify-center flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Indicadores do carrossel de Reels"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOBRE O FUNDADOR -->
+    <section id="sobre" class="scroll-mt-20 py-20 bg-white border-b border-[#E2E8F0]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+              Quem está por trás da Yuuki
+            </span>
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+              Gabriel Yuuki Okuno — estratégia, publicidade e audiovisual <span class="text-[#FF7314]">nascidos dentro da escola</span>
+            </h2>
+            <p class="text-sm sm:text-base text-[#475569] leading-relaxed">
+              Fundador da <strong class="text-[#0F172A]">Yuuki | Marketing Educacional</strong>, publicitário em formação pela <strong class="text-[#0F172A]">FAPCOM</strong> e estrategista digital com especializações em Inteligência Artificial aplicada a vídeo e negócios (Faculdade HUB e Human Academy).
+            </p>
+            <p class="text-sm sm:text-base text-[#475569] leading-relaxed">
+              Atuando no setor educacional desde <strong class="text-[#0F172A]">2022</strong>, acompanhou a rotina escolar por dentro — do branding e social media ao inbound de matrículas que gerou <strong class="text-[#FF7314]">+200% de crescimento nas matrículas</strong>, além de campanhas como a certificação <em>Great Place to Study (GPTS)</em>, ativações na <em>Feira do Estudante</em> e cobertura internacional prevista na <em>World Mathematics Cup</em> em Macau.
+            </p>
+
+            <div class="pt-2 flex flex-wrap gap-2.5">
+              <span class="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Publicidade &amp; Propaganda (FAPCOM)</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-bold text-[#FF7314]">IA Aplicada &bull; Faculdade HUB &amp; Human Academy</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Experiência em Grandes Eventos &amp; Entretenimento</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="p-6 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
+              <span class="inline-block px-3 py-1 rounded-full bg-white border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider mb-4">Estrutura &amp; Padrão Técnico</span>
+              <div class="space-y-4">
+                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Captação Profissional em 4K</h3>
+                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Câmeras Sony ZV-E10 e Canon EOS, estabilizador gimbal FeiyuTech Scorp 2 e microfone sem fio Hollyland Lark M2 para som e imagem de cinema.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Pós-Produção &amp; Cor Cinematográfica</h3>
+                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Fluxo profissional no Adobe Premiere Pro, After Effects, Gyroflow (S-Log2 para Rec.709), Photoshop e Illustrator.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
+                  <h3 class="font-display text-sm font-extrabold text-[#0F172A]">Atendimento Presencial &amp; Nacional</h3>
+                  <p class="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">Captação presencial em São Paulo (Capital), Guarulhos e região — e estratégia, edição, design e tráfego pago para todo o Brasil.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- SIMULADOR -->
-    <section id="simulador" class="py-20 bg-white">
+    <section id="simulador" class="scroll-mt-20 py-20 bg-[#F8FAFC]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10 lg:p-12">
           <div class="text-center max-w-2xl mx-auto mb-10">
@@ -352,19 +548,18 @@
                   <label for="num-mensalidade" class="text-sm font-bold text-[#0F172A]">Mensalidade média (R$)</label>
                   <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
                     <span class="text-xs font-bold text-[#475569] mr-1">R$</span>
-                    <input id="num-mensalidade" type="number" min="500" max="5000" step="50" value="1200" class="w-20 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                    <input id="num-mensalidade" type="number" min="500" max="5000" step="50" value="1200" class="w-24 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
                   </div>
                 </div>
                 <input id="range-mensalidade" type="range" min="500" max="5000" step="50" value="1200" />
                 <div class="flex justify-between text-xs text-[#475569] mt-2"><span>R$ 500</span><span>R$ 5.000</span></div>
               </div>
 
-
               <div class="p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <label for="num-matriculas" class="text-sm font-bold text-[#0F172A]">Meta de novas matrículas por mês</label>
                   <div class="flex items-center bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5 focus-within:border-[#FF7314]">
-                    <input id="num-matriculas" type="number" min="1" max="50" step="1" value="5" class="w-12 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
+                    <input id="num-matriculas" type="number" min="1" max="50" step="1" value="5" class="w-14 text-right text-sm font-bold text-[#FF7314] focus:outline-none" />
                     <span class="text-xs font-semibold text-[#475569] ml-1">alunos</span>
                   </div>
                 </div>
@@ -382,12 +577,12 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
                   <p class="text-xs font-semibold text-[#475569]">Faturamento mensal recorrente</p>
-                  <p id="res-mensal" class="mt-1.5 font-display text-2xl font-extrabold text-[#0F172A]"></p>
+                  <p id="res-mensal" class="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] break-words"></p>
                   <p class="text-xs text-[#475569] mt-1">Gerado pelas novas matrículas</p>
                 </div>
                 <div class="p-5 rounded-2xl bg-white border border-[#FFD7BA] shadow-sm">
                   <p class="text-xs font-semibold text-[#475569]">Retorno total no ciclo (LTV)</p>
-                  <p id="res-ltv" class="mt-1.5 font-display text-2xl font-extrabold text-[#FF7314]"></p>
+                  <p id="res-ltv" class="mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#FF7314] break-words"></p>
                   <p id="res-ltv-sub" class="text-xs text-[#475569] mt-1"></p>
                 </div>
               </div>
@@ -401,7 +596,7 @@
                 </div>
                 <p class="mt-2 text-xs text-[#475569]">Projeção considerando o retorno acumulado dos alunos durante todo o tempo de permanência.</p>
               </div>
-              <button id="btn-aplicar-simulacao" type="button" class="w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all">
+              <button id="btn-aplicar-simulacao" type="button" class="btn-shine w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 Quero esse resultado na minha escola
               </button>
             </div>
@@ -411,7 +606,7 @@
     </section>
 
     <!-- CONTATO -->
-    <section id="contato" class="py-20 bg-[#F8FAFC] border-t border-[#E2E8F0]">
+    <section id="contato" class="scroll-mt-20 py-20 bg-white border-t border-[#E2E8F0]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div class="lg:col-span-5 space-y-6">
@@ -423,7 +618,9 @@
             <div class="space-y-3 pt-2">
               <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
                  class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
-                <div class="w-12 h-12 rounded-xl bg-[#FF7314] text-white flex items-center justify-center shrink-0 font-bold">W</div>
+                <div class="w-12 h-12 rounded-xl bg-[#FF7314] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#FF7314]/25">
+                  <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+                </div>
                 <div>
                   <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">WhatsApp Comercial</p>
                   <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">(11) 98959-4217</p>
@@ -431,10 +628,22 @@
               </a>
               <a href="https://instagram.com/agencia.yuuki" target="_blank" rel="noopener noreferrer"
                  class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
-                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-bold">@</div>
+                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                </div>
                 <div>
                   <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">Instagram Oficial</p>
                   <p class="text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors">@agencia.yuuki</p>
+                </div>
+              </a>
+              <a href="mailto:gabriel.yuuki.okuno@gmail.com?subject=Diagn%C3%B3stico%20de%20Marketing%20Educacional%20-%20Yuuki"
+                 class="flex items-center gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] transition-all group">
+                <div class="w-12 h-12 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold uppercase tracking-wider text-[#475569]">E-mail Profissional</p>
+                  <p class="text-sm sm:text-base font-bold text-[#0F172A] group-hover:text-[#FF7314] transition-colors truncate">gabriel.yuuki.okuno@gmail.com</p>
                 </div>
               </a>
             </div>
@@ -467,7 +676,7 @@
                 <textarea id="form-mensagem" rows="4" required placeholder="Conte um pouco sobre seus objetivos de captação, campanhas ou produção de Reels..." class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-base text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors resize-y"></textarea>
               </div>
               <div id="form-feedback" class="hidden p-4 rounded-xl text-sm font-medium"></div>
-              <button type="submit" class="w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 transition-all">
+              <button type="submit" class="btn-shine w-full inline-flex items-center justify-center px-6 py-4 rounded-2xl text-base font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 transition-all cursor-pointer">
                 Enviar diagnóstico pelo WhatsApp
               </button>
             </form>
@@ -478,7 +687,7 @@
   </main>
 
   <!-- FOOTER -->
-  <footer class="bg-white border-t border-[#E2E8F0] pt-14 pb-10">
+  <footer class="bg-white border-t border-[#E2E8F0] pt-14 pb-24 sm:pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row items-center justify-between gap-8 pb-8 border-b border-[#E2E8F0]">
         <div class="text-center md:text-left">
@@ -489,20 +698,23 @@
           <a href="#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
           <a href="#clientes" class="hover:text-[#FF7314] transition-colors">Clientes</a>
           <a href="#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
+          <a href="#sobre" class="hover:text-[#FF7314] transition-colors">Sobre</a>
           <a href="#simulador" class="hover:text-[#FF7314] transition-colors">Simulador de Payback</a>
           <a href="#contato" class="hover:text-[#FF7314] transition-colors">Contato</a>
         </div>
       </div>
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
-        <p>&copy; <span id="current-year"></span> Yuuki | Marketing Educacional. Todos os direitos reservados.</p>
-        <p>WhatsApp: (11) 98959-4217 &bull; Instagram: @agencia.yuuki</p>
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569] text-center sm:text-left">
+        <p>&copy; <span id="current-year"></span> Yuuki | Marketing Educacional &bull; Gabriel Yuuki Okuno.</p>
+        <p>WhatsApp: (11) 98959-4217 &bull; gabriel.yuuki.okuno@gmail.com &bull; @agencia.yuuki</p>
       </div>
     </div>
   </footer>
 
   <a href="https://wa.me/5511989594217?text=Ol%C3%A1!%20Gostaria%20de%20falar%20com%20a%20Yuuki." target="_blank" rel="noopener noreferrer"
-     class="whatsapp-float fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-[#FF7314] hover:bg-[#E55F06] text-white flex items-center justify-center shadow-lg shadow-[#FF7314]/35 font-bold transition-colors"
-     aria-label="Falar no WhatsApp">W</a>
+     class="whatsapp-float whatsapp-ping fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FF7314] hover:bg-[#E55F06] text-white flex items-center justify-center shadow-lg shadow-[#FF7314]/35 hover:scale-110 transition-all"
+     aria-label="Falar no WhatsApp">
+    <svg class="w-6 h-6 sm:w-7 sm:h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.52A10 10 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.83 14.12c-.25.7-1.43 1.33-1.99 1.42-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.48 1.53.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.36.08.13.08.73-.17 1.43Z"/></svg>
+  </a>
 
   <script>
     document.getElementById('current-year').textContent = new Date().getFullYear();
@@ -510,11 +722,21 @@
     // Menu mobile
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
-    mobileMenuBtn.addEventListener('click', () => {
-      const open = mobileMenu.classList.toggle('hidden') === false;
+    const mobileIconOpen = document.getElementById('mobile-icon-open');
+    const mobileIconClose = document.getElementById('mobile-icon-close');
+
+    function setMobileMenuOpen(open) {
+      mobileMenu.classList.toggle('hidden', !open);
       mobileMenuBtn.setAttribute('aria-expanded', String(open));
+      mobileMenuBtn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+      if (mobileIconOpen) mobileIconOpen.classList.toggle('hidden', open);
+      if (mobileIconClose) mobileIconClose.classList.toggle('hidden', !open);
+    }
+
+    mobileMenuBtn.addEventListener('click', () => {
+      setMobileMenuOpen(mobileMenu.classList.contains('hidden'));
     });
-    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMobileMenuOpen(false)));
 
     // ==================== SERVIÇOS (GRADE INTERATIVA + PAINEL EM DESTAQUE) ====================
     const servicesData = [
@@ -538,9 +760,9 @@
           { title: 'Acervo Pronto', desc: 'Material tratado e organizado na nuvem.' }
         ],
         deliverables: [
-          'Captação em 4K com equipamento de cinema e estabilização',
-          'Fotos tratadas em alta resolução para pais e redes sociais',
-          'Cobertura ágil de bastidores e depoimentos reais',
+          'Captação em 4K com Sony ZV-E10, Canon EOS e gimbal estabilizado',
+          'Áudio sem fio cristalino (Hollyland Lark M2) para entrevistas e depoimentos',
+          'Fotos tratadas em alta resolução de eventos, feiras e certificações',
           'Entrega organizada em nuvem pronta para publicação'
         ]
       },
@@ -564,8 +786,8 @@
           { title: 'Pronto p/ Postar', desc: 'Formatos ideais para Reels, Shorts e anúncios.' }
         ],
         deliverables: [
-          'Edição dinâmica com legendas modernas e sound design',
-          'Color grading profissional para visual premium',
+          'Edição no Premiere Pro e After Effects com legendas modernas e sound design',
+          'Color grading profissional (fluxo S-Log2 para Rec.709) e estabilização Gyroflow',
           'Cortes otimizados para Instagram Reels, TikTok e YouTube Shorts',
           'Adaptação de vídeos para campanhas de tráfego pago'
         ]
@@ -737,10 +959,14 @@
       servicesTabsEl.querySelectorAll('button').forEach(btn => {
         btn.addEventListener('click', () => {
           const nextIdx = Number(btn.dataset.idx);
-          if (nextIdx === activeServiceIndex) return;
-          activeServiceIndex = nextIdx;
-          renderServicesTabs();
-          renderServiceDetail(true);
+          if (nextIdx !== activeServiceIndex) {
+            activeServiceIndex = nextIdx;
+            renderServicesTabs();
+            renderServiceDetail(true);
+          }
+          if (window.innerWidth < 1024) {
+            serviceDetailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
         });
       });
     }
@@ -856,7 +1082,7 @@
     const reelsByClient = {
       'colegio-canada': [
         'DgsyXufSNJP','Dg--J93Nnjd','DgQk561vtTn','Ddr2KCYvtZq','DdXDSe-vCoz','DdKYorOvt-5','DdFMTxET-nH',
-        'DOt_8odkhbu','DPmqnucknv2','DQNNlIhkllM','DQ7tEckEvBG','DJcuElbvNLE','DWhl0mBgM-N','DUozeqoAO0v'
+        'DOt_8odkhbu','DQNNlIhkllM','DQ7tEckEvBG','DJcuElbvNLE','DWhl0mBgM-N','DUozeqoAO0v'
       ],
       'poliedro': [
         'Dg_Cp5HsyT1','Dgf-DNQS1Ra','DgOPHbnhdbU','DgOM13NBXkW','DgIjPO2MHDf','DgF-VNGhLNp',
@@ -870,6 +1096,9 @@
         'DeKujGmA0tj','Df-2bnQTdTe'
       ]
     };
+
+    // Reels cujo embed do Instagram adiciona faixas pretas laterais (9:16 dentro de 4:5)
+    const letterboxedReels = new Set(['DgsyXufSNJP', 'DOt_8odkhbu']);
 
     const reelsCarousel = document.getElementById('reels-carousel');
     const reelsDots = document.getElementById('reels-dots');
@@ -888,7 +1117,8 @@
         softBadgeBg: '#FFF5EE',
         softBadgeBorder: '#FFD7BA',
         title: '#C2410C',
-        glow: '0 16px 32px -10px rgba(255, 115, 20, 0.55)'
+        glow: '0 16px 32px -10px rgba(255, 115, 20, 0.55)',
+        cardGlow: '0 24px 48px -14px rgba(255, 115, 20, 0.34)'
       },
       'poliedro': {
         bg: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%)',
@@ -899,7 +1129,8 @@
         softBadgeBg: '#EFF6FF',
         softBadgeBorder: '#BFDBFE',
         title: '#1E3A8A',
-        glow: '0 16px 32px -10px rgba(30, 58, 138, 0.50)'
+        glow: '0 16px 32px -10px rgba(30, 58, 138, 0.50)',
+        cardGlow: '0 24px 48px -14px rgba(30, 58, 138, 0.32)'
       },
       'professores': {
         bg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)',
@@ -910,23 +1141,39 @@
         softBadgeBg: '#F0FDFA',
         softBadgeBorder: '#99F6E4',
         title: '#0F766E',
-        glow: '0 16px 32px -10px rgba(15, 118, 110, 0.48)'
+        glow: '0 16px 32px -10px rgba(15, 118, 110, 0.48)',
+        cardGlow: '0 24px 48px -14px rgba(15, 118, 110, 0.30)'
       }
     };
 
     let activeClientKey = 'colegio-canada';
-    let currentPage = 0;
+    let activeReelIndex = 0;
 
-    function getPerView() {
-      if (window.innerWidth >= 1024) return 3;
-      if (window.innerWidth >= 640) return 2;
-      return 1;
+    function getCircularOffset(idx, centerIdx, total) {
+      let diff = idx - centerIdx;
+      const half = Math.floor(total / 2);
+      if (diff > half) diff -= total;
+      if (diff < -half) diff += total;
+      return diff;
     }
 
-    function getTotalPages(clientKey) {
-      const total = (reelsByClient[clientKey] || []).length;
-      const perView = getPerView();
-      return Math.max(1, Math.ceil(total / perView));
+    function getStageLayout() {
+      const stageW = reelsCarousel.clientWidth || window.innerWidth;
+      if (stageW >= 1024) {
+        return { centerW: 325, sideW: 266, sideOffset: 325, farW: 230, farOffset: 600, sideOpacity: 0.72, showSides: true };
+      }
+      if (stageW >= 640) {
+        return { centerW: 310, sideW: 248, sideOffset: 270, farW: 215, farOffset: 510, sideOpacity: 0.72, showSides: true };
+      }
+      const centerW = Math.max(270, Math.min(325, stageW - 56));
+      return { centerW, sideW: Math.round(centerW * 0.85), sideOffset: Math.round(stageW * 0.95), farW: Math.round(centerW * 0.75), farOffset: Math.round(stageW * 1.6), sideOpacity: 0, showSides: false };
+    }
+
+    function syncStageHeight() {
+      const centerCard = reelsCarousel.querySelector(`.reel-slide[data-idx="${activeReelIndex}"]`);
+      if (centerCard && centerCard.offsetHeight > 200) {
+        reelsCarousel.style.height = `${centerCard.offsetHeight + 44}px`;
+      }
     }
 
     function styleCarouselControls(clientKey) {
@@ -938,127 +1185,207 @@
       });
     }
 
-    function renderReelsPage(direction = 'none') {
-      const ids = reelsByClient[activeClientKey] || [];
-      const total = ids.length;
-      const perView = getPerView();
-      const totalPages = Math.max(1, Math.ceil(total / perView));
-      currentPage = Math.min(totalPages - 1, Math.max(0, currentPage));
+    function updateSpotlightPositions(instant = false) {
+      const slides = reelsCarousel.querySelectorAll('.reel-slide');
+      const total = slides.length;
+      if (!total) return;
 
-      const startIdx = total <= perView
-        ? 0
-        : Math.min(currentPage * perView, total - perView);
-      const visibleIds = ids.slice(startIdx, startIdx + perView);
       const c = tabColors[activeClientKey];
-      const animClass = direction === 'next'
-        ? 'reel-enter-next'
-        : direction === 'prev'
-          ? 'reel-enter-prev'
-          : '';
+      const layout = getStageLayout();
 
-      reelsCarousel.innerHTML = visibleIds.map((id, offset) => {
-        const num = startIdx + offset + 1;
-        return `
-          <div class="reel-slide min-w-0 rounded-3xl p-3 bg-white border-2 shadow-sm hover:shadow-md transition-shadow flex flex-col ${animClass}" style="border-color: ${c.softBadgeBorder};">
-            <div class="flex items-center justify-between px-1.5 pb-2.5 text-xs font-bold" style="color: ${c.accent};">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${c.accent};"></span>
-                Reel #${num}
-              </span>
-              <span class="text-[10px] font-mono text-slate-400">9:16</span>
-            </div>
-            <div class="relative w-full h-[560px] rounded-2xl overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0]">
-              <iframe src="https://www.instagram.com/reel/${id}/embed/" class="w-full h-full border-0" loading="lazy" scrolling="no" allowtransparency="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Reel ${num}"></iframe>
-            </div>
-            <div class="pt-2.5 px-1 flex items-center justify-between">
-              <span class="text-[11px] font-medium text-[#475569]">Produção Yuuki</span>
-              <a href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold transition-colors hover:underline" style="color: ${c.accent};">Abrir no Instagram ↗</a>
-            </div>
-          </div>
-        `;
-      }).join('');
+      slides.forEach((slide, idx) => {
+        const offset = getCircularOffset(idx, activeReelIndex, total);
+        const prevOffset = Number(slide.dataset.offset ?? 99);
+        const jumpAcrossBack = !instant && (Math.abs(offset) > 2 || Math.abs(offset - prevOffset) > 2);
 
-      // Atualiza botões Anterior/Próximo
-      const atStart = currentPage <= 0;
-      const atEnd = currentPage >= totalPages - 1;
-      prevBtns.forEach(b => { if (b) b.disabled = atStart; });
-      nextBtns.forEach(b => { if (b) b.disabled = atEnd; });
+        if (instant || jumpAcrossBack) {
+          slide.classList.add('no-transition');
+        } else {
+          slide.classList.remove('no-transition');
+        }
 
-      // Atualiza contador legível
+        const shield = slide.querySelector('.reel-click-shield');
+        const iframe = slide.querySelector('iframe');
+        const badge = slide.querySelector('.reel-featured-tag');
+
+        // Pré-carrega o vídeo central e os vizinhos próximos
+        const preloadRadius = layout.showSides ? 2 : 1;
+        if (Math.abs(offset) <= preloadRadius && iframe && iframe.dataset.src) {
+          iframe.src = iframe.dataset.src;
+          iframe.removeAttribute('data-src');
+        }
+
+        // Posicionamento sem CSS transform (evita bug de escala 50% de iframes no modo mobile)
+        slide.style.transform = 'none';
+
+        if (offset === 0) {
+          slide.style.width = `${layout.centerW}px`;
+          slide.style.marginLeft = `${-layout.centerW / 2}px`;
+          slide.style.top = '18px';
+          slide.style.opacity = '1';
+          slide.style.zIndex = '20';
+          slide.style.visibility = 'visible';
+          slide.style.pointerEvents = 'auto';
+          slide.style.borderColor = c.border;
+          slide.style.boxShadow = c.cardGlow;
+          if (shield) shield.style.display = 'none';
+          if (badge) badge.style.opacity = '1';
+        } else if (offset === -1 || offset === 1) {
+          const centerOffset = offset * layout.sideOffset;
+          slide.style.width = `${layout.sideW}px`;
+          slide.style.marginLeft = `${centerOffset - layout.sideW / 2}px`;
+          slide.style.top = '58px';
+          slide.style.opacity = String(layout.sideOpacity);
+          slide.style.zIndex = '10';
+          slide.style.visibility = layout.showSides ? 'visible' : 'hidden';
+          slide.style.pointerEvents = layout.showSides ? 'auto' : 'none';
+          slide.style.borderColor = c.softBadgeBorder;
+          slide.style.boxShadow = '0 10px 24px -10px rgba(15, 23, 42, 0.14)';
+          if (shield) shield.style.display = 'block';
+          if (badge) badge.style.opacity = '0';
+        } else if (offset === -2 || offset === 2) {
+          const centerOffset = Math.sign(offset) * layout.farOffset;
+          slide.style.width = `${layout.farW}px`;
+          slide.style.marginLeft = `${centerOffset - layout.farW / 2}px`;
+          slide.style.top = '82px';
+          slide.style.opacity = '0';
+          slide.style.zIndex = '5';
+          slide.style.visibility = layout.showSides ? 'visible' : 'hidden';
+          slide.style.pointerEvents = 'none';
+          slide.style.borderColor = c.softBadgeBorder;
+          slide.style.boxShadow = 'none';
+          if (shield) shield.style.display = 'block';
+          if (badge) badge.style.opacity = '0';
+        } else {
+          const centerOffset = Math.sign(offset || 1) * layout.farOffset;
+          slide.style.width = `${layout.farW}px`;
+          slide.style.marginLeft = `${centerOffset - layout.farW / 2}px`;
+          slide.style.top = '82px';
+          slide.style.opacity = '0';
+          slide.style.zIndex = '1';
+          slide.style.visibility = 'hidden';
+          slide.style.pointerEvents = 'none';
+          if (shield) shield.style.display = 'block';
+          if (badge) badge.style.opacity = '0';
+        }
+
+        slide.dataset.offset = String(offset);
+
+        if (instant || jumpAcrossBack) {
+          void slide.offsetWidth;
+          slide.classList.remove('no-transition');
+        }
+      });
+
       if (reelsCounter) {
-        const firstNum = startIdx + 1;
-        const lastNum = Math.min(total, startIdx + visibleIds.length);
-        reelsCounter.textContent = firstNum === lastNum
-          ? `${firstNum} de ${total}`
-          : `${firstNum}–${lastNum} de ${total}`;
+        reelsCounter.textContent = `${activeReelIndex + 1} de ${total}`;
       }
 
-      // Atualiza bolinhas de paginação por página
-      reelsDots.innerHTML = Array.from({ length: totalPages }, (_, idx) => `
-        <button type="button" role="tab" aria-label="Página ${idx + 1} de ${totalPages}" aria-selected="${idx === currentPage}" data-page="${idx}"
-                class="carousel-dot h-2.5 rounded-full transition-all duration-300 cursor-pointer hover:opacity-80"
-                style="width: ${idx === currentPage ? '28px' : '10px'}; background-color: ${idx === currentPage ? c.accent : 'rgba(100, 116, 139, 0.30)'};"></button>
-      `).join('');
-
-      reelsDots.querySelectorAll('.carousel-dot').forEach(dot => {
-        dot.addEventListener('click', () => {
-          const targetPage = Number(dot.dataset.page);
-          if (targetPage === currentPage) return;
-          const dir = targetPage > currentPage ? 'next' : 'prev';
-          currentPage = targetPage;
-          renderReelsPage(dir);
-        });
+      reelsDots.querySelectorAll('.carousel-dot').forEach((dot, idx) => {
+        const isActive = idx === activeReelIndex;
+        dot.setAttribute('aria-selected', String(isActive));
+        dot.style.width = isActive ? '26px' : '9px';
+        dot.style.backgroundColor = isActive ? c.accent : 'rgba(100, 116, 139, 0.30)';
       });
+
+      requestAnimationFrame(syncStageHeight);
+    }
+
+    function goToReel(index) {
+      const total = (reelsByClient[activeClientKey] || []).length;
+      if (!total) return;
+      activeReelIndex = ((index % total) + total) % total;
+      updateSpotlightPositions(false);
     }
 
     function renderReels(clientKey) {
       activeClientKey = clientKey;
-      currentPage = 0;
+      activeReelIndex = 0;
+      const ids = reelsByClient[clientKey] || [];
+      const c = tabColors[clientKey];
+
+      reelsCarousel.innerHTML = ids.map((id, idx) => {
+        const isLetterboxed = letterboxedReels.has(id);
+        const iframeStyle = isLetterboxed
+          ? 'position: absolute; top: -96px; left: -21.5%; width: 143%; height: calc(100% + 300px);'
+          : 'position: absolute; top: -54px; left: -14.5%; width: 129%; height: calc(100% + 260px);';
+        return `
+        <div class="reel-slide rounded-3xl p-2.5 bg-white border-2 flex flex-col" data-idx="${idx}" style="border-color: ${c.softBadgeBorder};">
+          <div class="reel-click-shield" data-target="${idx}" title="Trazer Reel #${idx + 1} para o destaque"></div>
+          <div class="flex items-center justify-between px-2 pb-2 text-xs font-bold" style="color: ${c.accent};">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${c.accent};"></span>
+              Reel #${idx + 1}
+            </span>
+            <span class="reel-featured-tag px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider transition-opacity duration-300" style="background-color: ${c.softBadgeBg}; color: ${c.accent};">Em destaque</span>
+          </div>
+          <div class="relative w-full rounded-2xl overflow-hidden bg-[#0F172A] border border-[#E2E8F0]" style="aspect-ratio: 100 / 160;">
+            <iframe data-src="https://www.instagram.com/reel/${id}/embed/"
+                    class="border-0 block"
+                    style="${iframeStyle}"
+                    scrolling="no" allowtransparency="true"
+                    allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                    title="Reel ${idx + 1}"></iframe>
+          </div>
+          <div class="pt-2.5 px-1.5 flex items-center justify-between">
+            <span class="text-[11px] font-medium text-[#475569]">Produção Yuuki</span>
+            <a href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold transition-colors hover:underline" style="color: ${c.accent};">Abrir no Instagram ↗</a>
+          </div>
+        </div>
+      `;
+      }).join('');
+
+      reelsCarousel.querySelectorAll('.reel-click-shield').forEach(shield => {
+        shield.addEventListener('click', () => goToReel(Number(shield.dataset.target)));
+      });
+
+      reelsDots.innerHTML = ids.map((_, idx) => `
+        <button type="button" role="tab" aria-label="Ir para o Reel ${idx + 1}" data-idx="${idx}"
+                class="carousel-dot h-2.5 rounded-full transition-all duration-300 cursor-pointer hover:opacity-80"></button>
+      `).join('');
+
+      reelsDots.querySelectorAll('.carousel-dot').forEach(dot => {
+        dot.addEventListener('click', () => goToReel(Number(dot.dataset.idx)));
+      });
+
       styleCarouselControls(clientKey);
-      renderReelsPage('none');
+      updateSpotlightPositions(true);
     }
 
     prevBtns.forEach(b => {
-      if (b) b.addEventListener('click', () => {
-        if (currentPage > 0) {
-          currentPage -= 1;
-          renderReelsPage('prev');
-        }
-      });
+      if (b) b.addEventListener('click', () => goToReel(activeReelIndex - 1));
     });
 
     nextBtns.forEach(b => {
-      if (b) b.addEventListener('click', () => {
-        if (currentPage < getTotalPages(activeClientKey) - 1) {
-          currentPage += 1;
-          renderReelsPage('next');
-        }
-      });
+      if (b) b.addEventListener('click', () => goToReel(activeReelIndex + 1));
     });
 
-    // Suporte a deslizar (swipe) no mobile
+    // Swipe no mobile
     let touchStartX = 0;
     reelsCarousel.addEventListener('touchstart', (e) => {
       touchStartX = e.changedTouches[0].clientX;
     }, { passive: true });
     reelsCarousel.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(dx) < 50) return;
-      if (dx < 0 && currentPage < getTotalPages(activeClientKey) - 1) {
-        currentPage += 1;
-        renderReelsPage('next');
-      } else if (dx > 0 && currentPage > 0) {
-        currentPage -= 1;
-        renderReelsPage('prev');
-      }
+      if (Math.abs(dx) < 45) return;
+      if (dx < 0) goToReel(activeReelIndex + 1);
+      else goToReel(activeReelIndex - 1);
     }, { passive: true });
 
-    let lastPerView = getPerView();
+    let lastDpr = window.devicePixelRatio || 1;
+    let resizeRefreshTimer = null;
     window.addEventListener('resize', () => {
-      const nowPerView = getPerView();
-      if (nowPerView !== lastPerView) {
-        lastPerView = nowPerView;
-        renderReelsPage('none');
+      updateSpotlightPositions(true);
+      const nowDpr = window.devicePixelRatio || 1;
+      if (nowDpr !== lastDpr) {
+        lastDpr = nowDpr;
+        clearTimeout(resizeRefreshTimer);
+        resizeRefreshTimer = setTimeout(() => {
+          reelsCarousel.querySelectorAll('iframe[src]').forEach(iframe => {
+            const currentSrc = iframe.getAttribute('src');
+            if (currentSrc) iframe.setAttribute('src', currentSrc);
+          });
+        }, 180);
       }
     });
 
@@ -1150,8 +1477,8 @@
 
     // ==================== SIMULADOR DE PAYBACK ====================
     const controls = [
-      { range: document.getElementById('range-mensalidade'), num: document.getElementById('num-mensalidade') },
-      { range: document.getElementById('range-matriculas'), num: document.getElementById('num-matriculas') }
+      { range: document.getElementById('range-mensalidade'), num: document.getElementById('num-mensalidade'), min: 500, max: 5000, fallback: 1200 },
+      { range: document.getElementById('range-matriculas'), num: document.getElementById('num-matriculas'), min: 1, max: 50, fallback: 5 }
     ];
 
     const resPaybackFrase = document.getElementById('res-payback-frase');
@@ -1164,32 +1491,65 @@
     const formatBRL = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
     let ultimaSimulacaoResumo = '';
 
+    function clampControlValue(raw, min, max, fallback) {
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || raw === '') return fallback;
+      return Math.min(max, Math.max(min, parsed));
+    }
+
     function calcularPayback() {
-      const mensalidade = Math.max(500, Number(controls[0].num.value) || 1200);
+      const mensalidade = clampControlValue(controls[0].num.value, controls[0].min, controls[0].max, controls[0].fallback);
       const investimento = 1500; // investimento base fixo da Yuuki
       const permanencia = 12; // LTV base: 1 ano
-      const matriculas = Math.max(1, Number(controls[1].num.value) || 5);
+      const matriculas = Math.round(clampControlValue(controls[1].num.value, controls[1].min, controls[1].max, controls[1].fallback));
 
       const paybackAlunos = investimento / mensalidade;
-      const paybackFormatado = paybackAlunos.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
       const faturamentoMensal = mensalidade * matriculas;
       const retornoLtv = faturamentoMensal * permanencia;
       const roi = ((retornoLtv - investimento) / investimento) * 100;
 
-      const textoAlunos = `${paybackFormatado} ${paybackAlunos <= 1 ? 'matrícula' : 'matrículas'}`;
-      resPaybackFrase.innerHTML = `Com apenas <span class="text-[#FF7314]">${textoAlunos}</span> seu investimento já se paga.`;
+      let textoAlunos;
+      if (paybackAlunos < 1) {
+        textoAlunos = '1 matrícula (com folga)';
+        resPaybackFrase.innerHTML = 'Com apenas <span class="text-[#FF7314]">1 matrícula</span> seu investimento já se paga com folga.';
+      } else {
+        const paybackFormatado = paybackAlunos.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+        textoAlunos = `${paybackFormatado} ${paybackAlunos === 1 ? 'matrícula' : 'matrículas'}`;
+        resPaybackFrase.innerHTML = `Com apenas <span class="text-[#FF7314]">${textoAlunos}</span> seu investimento já se paga.`;
+      }
+
       resMensal.textContent = formatBRL(faturamentoMensal);
       resLtv.textContent = formatBRL(retornoLtv);
       resLtvSub.textContent = `Em ${permanencia} meses de permanência`;
       resRoi.textContent = `${Math.round(roi).toLocaleString('pt-BR')}%`;
-      roiBar.style.width = `${Math.min(100, Math.max(12, Math.round((roi / 2500) * 100)))}%`;
+
+      // Escala logarítmica suave para a barra de ROI responder bem de 300% até 200.000%
+      const minLog = Math.log10(300);
+      const maxLog = Math.log10(150000);
+      const pct = ((Math.log10(Math.max(300, roi)) - minLog) / (maxLog - minLog)) * 86 + 14;
+      roiBar.style.width = `${Math.min(100, Math.max(14, Math.round(pct)))}%`;
 
       ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Investimento mensal: ${formatBRL(investimento)}\n- Permanência média (LTV): ${permanencia} meses\n- Meta de novas matrículas/mês: ${matriculas} alunos\n- Payback estimado: ${textoAlunos}\n- Retorno total (LTV): ${formatBRL(retornoLtv)} (ROI estimado: ${Math.round(roi).toLocaleString('pt-BR')}%)`;
     }
 
-    controls.forEach(({ range, num }) => {
-      range.addEventListener('input', () => { num.value = range.value; calcularPayback(); });
-      num.addEventListener('input', () => { range.value = num.value; calcularPayback(); });
+    controls.forEach(({ range, num, min, max, fallback }) => {
+      range.addEventListener('input', () => {
+        num.value = range.value;
+        calcularPayback();
+      });
+      num.addEventListener('input', () => {
+        const val = Number(num.value);
+        if (Number.isFinite(val) && num.value !== '') {
+          range.value = String(Math.min(max, Math.max(min, val)));
+          calcularPayback();
+        }
+      });
+      num.addEventListener('blur', () => {
+        const clamped = clampControlValue(num.value, min, max, fallback);
+        num.value = String(clamped);
+        range.value = String(clamped);
+        calcularPayback();
+      });
     });
     calcularPayback();
 
@@ -1202,18 +1562,52 @@
     // ==================== FORMULÁRIO → WHATSAPP ====================
     const contactForm = document.getElementById('contact-form');
     const formFeedback = document.getElementById('form-feedback');
+    const formWhatsapp = document.getElementById('form-whatsapp');
+
+    function formatarTelefoneBR(value) {
+      const digits = value.replace(/\D/g, '').slice(0, 11);
+      if (digits.length <= 2) return digits ? `(${digits}` : '';
+      if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+      if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+      return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+    }
+
+    formWhatsapp.addEventListener('input', () => {
+      formWhatsapp.value = formatarTelefoneBR(formWhatsapp.value);
+    });
+
+    // Limpa mensagem de erro assim que o usuário volta a preencher qualquer campo
+    contactForm.querySelectorAll('input, textarea').forEach(el => {
+      el.addEventListener('input', () => {
+        if (formFeedback.dataset.state === 'error') {
+          formFeedback.className = 'hidden p-4 rounded-xl text-sm font-medium';
+          formFeedback.textContent = '';
+          delete formFeedback.dataset.state;
+        }
+      });
+    });
 
     contactForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const nome = document.getElementById('form-nome').value.trim();
       const instituicao = document.getElementById('form-instituicao').value.trim();
-      const whatsapp = document.getElementById('form-whatsapp').value.trim();
+      const whatsapp = formWhatsapp.value.trim();
+      const whatsappDigits = whatsapp.replace(/\D/g, '');
       const instagram = document.getElementById('form-instagram').value.trim();
       const mensagem = document.getElementById('form-mensagem').value.trim();
 
       if (!nome || !instituicao || !whatsapp || !mensagem) {
+        formFeedback.dataset.state = 'error';
         formFeedback.className = 'p-4 rounded-xl text-sm font-semibold bg-red-50 text-red-700 border border-red-200';
         formFeedback.textContent = 'Preencha todos os campos obrigatórios (*) antes de enviar.';
+        return;
+      }
+
+      if (whatsappDigits.length < 10) {
+        formFeedback.dataset.state = 'error';
+        formFeedback.className = 'p-4 rounded-xl text-sm font-semibold bg-red-50 text-red-700 border border-red-200';
+        formFeedback.textContent = 'Informe um número de WhatsApp válido com DDD (ex: (11) 99999-9999).';
+        formWhatsapp.focus();
         return;
       }
 
@@ -1230,10 +1624,124 @@
       ].filter(Boolean).join('\n');
 
       const waUrl = `https://wa.me/5511989594217?text=${encodeURIComponent(texto)}`;
+      formFeedback.dataset.state = 'success';
       formFeedback.className = 'p-4 rounded-xl text-sm font-semibold bg-[#FFF5EE] text-[#0F172A] border border-[#FFD7BA]';
       formFeedback.innerHTML = `Diagnóstico pronto! Caso o WhatsApp não abra, <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="text-[#FF7314] underline font-bold">clique aqui para enviar</a>.`;
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     });
+
+    // ==================== ANIMAÇÕES DE SCROLL, CONTADORES E PROGRESSO ====================
+    (function initAnimations() {
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 1. Barra de progresso de leitura + sombra dinâmica no header + destaque do menu ativo
+      const scrollProgress = document.getElementById('scroll-progress');
+      const siteHeader = document.getElementById('site-header');
+      const navLinks = Array.from(document.querySelectorAll('header nav a[href^="#"]'));
+      const trackedSections = navLinks
+        .map(link => ({ link, el: document.querySelector(link.getAttribute('href')) }))
+        .filter(item => item.el);
+
+      function onScrollEffects() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (scrollProgress) {
+          scrollProgress.style.width = `${Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100))}%`;
+        }
+        if (siteHeader) {
+          siteHeader.classList.toggle('shadow-md', scrollTop > 24);
+          siteHeader.classList.toggle('shadow-slate-200/50', scrollTop > 24);
+        }
+
+        const probeY = scrollTop + 150;
+        let current = null;
+        for (const item of trackedSections) {
+          if (item.el.offsetTop <= probeY) current = item;
+        }
+        navLinks.forEach(l => l.classList.remove('nav-link-active'));
+        if (current) current.link.classList.add('nav-link-active');
+      }
+
+      window.addEventListener('scroll', onScrollEffects, { passive: true });
+      onScrollEffects();
+
+      // 2. Pop sutil nos números do Simulador quando o usuário mexe nos sliders
+      if (!reducedMotion) {
+        const triggerSimPop = () => {
+          [resMensal, resLtv, resRoi].forEach(el => {
+            if (!el) return;
+            el.classList.remove('sim-pop');
+            void el.offsetWidth;
+            el.classList.add('sim-pop');
+          });
+        };
+        controls.forEach(({ range }) => range.addEventListener('input', triggerSimPop));
+      }
+
+      // 3. Contagem animada das métricas do Hero (+200%, +4 anos, 360°, 4K)
+      if (!reducedMotion) {
+        document.querySelectorAll('[data-count-to]').forEach(el => {
+          const target = Number(el.dataset.countTo);
+          const prefix = el.dataset.countPrefix || '';
+          const suffix = el.dataset.countSuffix || '';
+          const duration = target >= 100 ? 1200 : 850;
+          const start = performance.now();
+          function tick(now) {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const value = Math.max(1, Math.round(eased * target));
+            el.textContent = `${prefix}${value}${suffix}`;
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = `${prefix}${target}${suffix}`;
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+
+      // 4. Scroll Reveal suave nas seções e cards (sem aplicar transform no carrossel de iframes)
+      const revealTargets = [
+        ...document.querySelectorAll('#servicos .max-w-2xl, #service-detail-panel'),
+        ...document.querySelectorAll('#clientes .text-center, #clientes .grid > div'),
+        ...document.querySelectorAll('#vitrine-reels .max-w-2xl, #client-tabs'),
+        ...document.querySelectorAll('#sobre .lg\\:col-span-7, #sobre .lg\\:col-span-5'),
+        ...document.querySelectorAll('#simulador .text-center, #simulador .lg\\:col-span-6'),
+        ...document.querySelectorAll('#contato .lg\\:col-span-5, #contato .lg\\:col-span-7')
+      ];
+
+      // Adiciona lift suave nos cards de clientes e estrutura
+      document.querySelectorAll('#clientes .grid > div, #sobre .rounded-2xl').forEach(card => {
+        card.classList.add('card-lift');
+      });
+
+      if (reducedMotion || !('IntersectionObserver' in window)) return;
+
+      revealTargets.forEach((el) => {
+        el.classList.add('reveal');
+      });
+
+      // Aplica pequeno atraso em cascata para grupos de cards irmãos
+      ['#clientes .grid > div'].forEach(selector => {
+        document.querySelectorAll(selector).forEach((el, idx) => {
+          el.style.transitionDelay = `${idx * 85}ms`;
+        });
+      });
+
+      const revealObs = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const target = entry.target;
+          target.classList.add('is-visible');
+          // Remove classes de reveal após a entrada para liberar 100% os efeitos de hover
+          setTimeout(() => {
+            target.style.transitionDelay = '';
+            target.classList.remove('reveal', 'is-visible');
+          }, 850);
+          obs.unobserve(target);
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+      revealTargets.forEach(el => revealObs.observe(el));
+    })();
   </script>
 </body>
 </html>

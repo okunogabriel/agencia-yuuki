@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
   <title>Yuuki | Agência de Marketing Educacional, Audiovisual e Captação de Alunos</title>
   <link rel="icon" type="image/png" href="logo-yuuki.png" />
   <link rel="apple-touch-icon" href="logo-yuuki.png" />
@@ -11,7 +13,6 @@
   <meta name="keywords" content="marketing educacional, agência de marketing para escolas, captação de alunos, marketing escolar, audiovisual para escolas, edição de reels educacionais, tráfego pago para escolas, social media escolar, marketing educacional Guarulhos, marketing educacional São Paulo, produtora audiovisual escolas, consultoria de marketing educacional, Yuuki Marketing Educacional" />
   <meta name="author" content="Gabriel Yuuki Okuno — Yuuki | Marketing Educacional" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#FF7314" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)" />
 
@@ -393,9 +394,20 @@
     }
 
     /* ==================== MODO ESCURO NATIVO MOBILE (GRAFITE NEUTRO + LARANJA CALIBRADO) ==================== */
+    :root { color-scheme: light dark; }
     html:not(.dark) { color-scheme: light; }
+    /* Declaração nativa de prefers-color-scheme no CSS para o Samsung Internet reconhecer tema escuro próprio e não inverter o laranja */
+    @media (prefers-color-scheme: dark) and (max-width: 767px) {
+      :root, html, body {
+        color-scheme: dark;
+        background-color: #0D0D0F;
+        color: #FAFAFA;
+        forced-color-adjust: none;
+      }
+    }
     html.dark {
       color-scheme: dark;
+      forced-color-adjust: none;
       --yuuki-orange: #FF7314;
       --yuuki-orange-hover: #E55F06;
       --yuuki-orange-soft: rgba(255, 115, 20, 0.14);
@@ -470,12 +482,14 @@
     html.dark .group:hover .group-hover\:text-\[\#FF7314\],
     html.dark .nav-link-active {
       color: #FF7314 !important;
+      forced-color-adjust: none;
     }
     html.dark .nav-link-active::after {
       background: #FF7314 !important;
     }
     html.dark .bg-\[\#FF7314\] {
       background-color: #FF7314 !important;
+      forced-color-adjust: none;
     }
     html.dark .bg-\[\#FF7314\]:hover,
     html.dark .hover\:bg-\[\#E55F06\]:hover {

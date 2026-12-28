@@ -2205,9 +2205,9 @@
 
     function calcularPayback() {
       const mensalidade = clampControlValue(controls[0].num.value, controls[0].min, controls[0].max, controls[0].fallback);
-      const investimentoMensal = 1500; // investimento base mensal da Yuuki
-      const permanencia = 12; // ciclo base: 12 meses
-      const investimentoCiclo = investimentoMensal * permanencia; // R$ 18.000 em 12 meses
+      const investimentoMensal = 1500;
+      const permanencia = 12;
+      const investimentoCiclo = investimentoMensal * permanencia;
       const matriculas = Math.round(clampControlValue(controls[1].num.value, controls[1].min, controls[1].max, controls[1].fallback));
 
       if (unitMatriculas) {
@@ -2254,7 +2254,7 @@
         roiBar.style.width = `${Math.max(8, Math.round(multiplicador * 20))}%`;
       }
 
-      ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Investimento mensal: ${formatBRL(investimentoMensal)} (${formatBRL(investimentoCiclo)} em ${permanencia} meses)\n- Novas matrículas conquistadas: ${matriculas} ${matriculas === 1 ? 'aluno' : 'alunos'}\n- Payback mínimo: ${textoAlunos}\n- Faturamento no ciclo (${permanencia}m): ${formatBRL(retornoLtv)}\n- ROI líquido no ciclo: ${roi >= 0 ? '+' : ''}${Math.round(roi).toLocaleString('pt-BR')}% (${multTexto} o investido)`;
+      ultimaSimulacaoResumo = `Resumo da minha simulação de Payback:\n- Mensalidade média: ${formatBRL(mensalidade)}\n- Novas matrículas conquistadas: ${matriculas} ${matriculas === 1 ? 'aluno' : 'alunos'}\n- Payback mínimo: ${textoAlunos}\n- Faturamento no ciclo (${permanencia}m): ${formatBRL(retornoLtv)}\n- ROI líquido no ciclo: ${roi >= 0 ? '+' : ''}${Math.round(roi).toLocaleString('pt-BR')}% (${multTexto} o investido)`;
     }
 
     controls.forEach(({ range, num, min, max, fallback }) => {

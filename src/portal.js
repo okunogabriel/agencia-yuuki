@@ -1877,7 +1877,6 @@ function renderUnifiedLoginScreen() {
               <label for="input-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login *</label>
               <input id="input-login" name="login" type="text" autocomplete="username" required maxlength="160"
                 value="${escapeHtml(state.loginInput)}"
-                placeholder="Ex: Colégio Canadá, Curso Poliedro Guarulhos, Almir Vieira"
                 class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
             </div>
 
@@ -1885,7 +1884,6 @@ function renderUnifiedLoginScreen() {
               <label for="input-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
               <div class="relative">
                 <input id="input-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
-                  placeholder="Digite sua senha"
                   class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
                 <button type="button" data-toggle-pass="input-password"
                   class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">

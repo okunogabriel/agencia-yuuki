@@ -576,7 +576,7 @@ function showToast(message, variant = 'success') {
       ? 'bg-red-50 text-red-800 border-red-200'
       : variant === 'info'
         ? 'bg-[#FFF5EE] text-[#0F172A] border-[#FFD7BA]'
-        : 'bg-[#0F172A] text-white border-slate-800';
+        : 'bg-[#131316] text-white border-[#27272A]';
   el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles}`;
   el.innerHTML = `<span>${escapeHtml(message)}</span>`;
   root.appendChild(el);
@@ -1775,16 +1775,16 @@ function renderClientLoginScreen() {
         <p class="text-xs text-[#64748B]">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional &bull; CNPJ: 65.564.010/0001-03</p>
       </div>
 
-      <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#0F172A] text-white flex-col justify-between p-12 xl:p-16 grid-bg">
-        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#00B4DF]/15 blur-3xl pointer-events-none"></div>
+      <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#131316] text-white flex-col justify-between p-12 xl:p-16 grid-bg">
+        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF7314]/30 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
 
         <div class="relative z-10 flex items-center justify-between">
           <div class="bg-white rounded-2xl px-4 py-2.5 shadow-sm inline-flex items-center">
             <img src="/logo-yuuki.png" alt="Yuuki" class="h-8 w-auto object-contain" />
           </div>
-          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-slate-200">
-            <span class="w-2 h-2 rounded-full bg-[#00B4DF] animate-pulse"></span>
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF7314]/15 border border-[#FF7314]/30 text-xs font-semibold text-[#FFD7BA]">
+            <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
             Acesso Exclusivo de Clientes
           </span>
         </div>
@@ -1793,37 +1793,37 @@ function renderClientLoginScreen() {
           <h2 class="font-display text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
             Briefings, ideias e aprovações em um só lugar.
           </h2>
-          <p class="mt-4 text-slate-300 text-base leading-relaxed">
-            Cada instituição tem seu próprio espaço privado para solicitar análises de briefing, votar nas pautas do mês e aprovar Reels.
+          <p class="mt-4 text-zinc-300 text-base leading-relaxed">
+            Cada instituição tem seu próprio espaço privado para acompanhar o calendário editorial, solicitar análises de briefing, votar nas pautas do mês e aprovar Reels.
           </p>
 
           <div class="mt-8 space-y-3.5">
             <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-[#FF7314]/20 text-[#FF7314] flex items-center justify-center shrink-0 font-extrabold">1</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Solicitação e Análise de Briefings</h3>
-                <p class="text-xs text-slate-300 mt-1">Envie objetivos, público e gancho de campanhas e receba o parecer estratégico da Yuuki.</p>
+                <h3 class="font-display font-bold text-white text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
+                <p class="text-xs text-zinc-300 mt-1">Visualize feriados, datas da educação, tarefas e prazos dos seus briefings no mês.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
-              <div class="w-10 h-10 rounded-xl bg-[#00B4DF]/20 text-[#00B4DF] flex items-center justify-center shrink-0 font-extrabold">2</div>
+              <div class="w-10 h-10 rounded-xl bg-[#FF7314]/20 text-[#FFD7BA] flex items-center justify-center shrink-0 font-extrabold">2</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Banco de Ideias Colaborativo</h3>
-                <p class="text-xs text-slate-300 mt-1">Sugira temas, priorize ideias com 1 clique e acompanhe a entrada na pauta mensal.</p>
+                <h3 class="font-display font-bold text-white text-sm">Solicitação e Análise de Briefings</h3>
+                <p class="text-xs text-zinc-300 mt-1">Envie novas demandas de campanhas e Reels e receba o parecer estratégico da Yuuki.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 font-extrabold">3</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Entregas, Calendário e Brand Kit</h3>
-                <p class="text-xs text-slate-300 mt-1">Aprove Reels, consulte o calendário editorial e acesse Drive e relatórios rápido.</p>
+                <h3 class="font-display font-bold text-white text-sm">Banco de Ideias &amp; Aprovações</h3>
+                <p class="text-xs text-zinc-300 mt-1">Sugira temas, vote nas prioridades e aprove suas entregas com 1 clique.</p>
               </div>
             </div>
           </div>
         </div>
 
         <div class="relative z-10 pt-6 border-t border-white/10">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Instituições atendidas pela Yuuki</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Instituições atendidas pela Yuuki</p>
           <div class="flex flex-wrap items-center gap-2.5">
             <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-colegio-canada.png" alt="Colégio Canadá" class="h-6 w-auto object-contain" /></div>
             <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-guarulhos.png" alt="Poliedro Guarulhos" class="h-6 w-auto object-contain" /></div>
@@ -1841,18 +1841,18 @@ function renderClientLoginScreen() {
 
 function renderAdminLoginScreen() {
   return `
-    <div class="min-h-screen bg-[#0F172A] text-white grid-bg relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
-      <div class="absolute -top-32 right-0 w-96 h-96 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-32 left-0 w-96 h-96 rounded-full bg-[#00B4DF]/15 blur-3xl pointer-events-none"></div>
+    <div class="min-h-screen bg-[#131316] text-white grid-bg relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
+      <div class="absolute -top-32 right-0 w-96 h-96 rounded-full bg-[#FF7314]/30 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-32 left-0 w-96 h-96 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
 
       <div class="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between gap-3">
-        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white transition-colors">
+        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           <span>Site principal</span>
         </a>
         <div class="flex items-center gap-2">
           <button type="button" data-nav-view="open-admin:/admin"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#FF7314] bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#FFD7BA] bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
             Abrir prévia Admin
           </button>
           <button type="button" data-nav-view="client-login:/login"
@@ -1863,10 +1863,10 @@ function renderAdminLoginScreen() {
       </div>
 
       <div class="relative z-10 w-full max-w-md mx-auto my-10">
-        <div class="bg-white text-[#0F172A] rounded-3xl shadow-2xl border border-slate-200 p-7 sm:p-9">
+        <div class="bg-white text-[#0F172A] rounded-3xl shadow-2xl border border-[#FFD7BA]/60 p-7 sm:p-9">
           <div class="flex items-center justify-between gap-3">
             <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain" />
-            <span class="px-3 py-1 rounded-full bg-[#0F172A] text-white text-[11px] font-bold uppercase tracking-wider">
+            <span class="px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
               Acesso Agência
             </span>
           </div>
@@ -1883,7 +1883,7 @@ function renderAdminLoginScreen() {
 
           <div class="mt-6 space-y-4">
             <button id="btn-google-admin" type="button" ${state.signingIn ? 'disabled' : ''}
-              class="btn-shine w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-[#0F172A] hover:bg-slate-800 disabled:opacity-60 text-white font-bold text-base shadow-lg transition-all flex items-center justify-center gap-3 cursor-pointer">
+              class="btn-shine w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-lg shadow-[#FF7314]/25 transition-all flex items-center justify-center gap-3 cursor-pointer">
               ${
                 state.signingIn
                   ? `<span class="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Verificando administrador...</span>`
@@ -1897,7 +1897,7 @@ function renderAdminLoginScreen() {
         </div>
       </div>
 
-      <p class="relative z-10 text-center text-xs text-slate-400">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
+      <p class="relative z-10 text-center text-xs text-zinc-400">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
     </div>
   `;
 }
@@ -1914,7 +1914,7 @@ function renderTopBar() {
     const isPreviewAdmin = state.view === 'open-admin';
     return `
       <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div class="bg-[#0F172A] text-white px-4 py-2 text-xs">
+        <div class="bg-[#131316] text-white px-4 py-2 text-xs">
           <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
@@ -1931,13 +1931,13 @@ function renderTopBar() {
             <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
               <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-10 w-auto object-contain" />
             </a>
-            <div class="inline-flex items-center p-1 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            <div class="inline-flex items-center p-1 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
               <button type="button" data-nav-view="open-client:/portal"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isPreviewAdmin ? 'bg-[#FF7314] text-white shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}">
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isPreviewAdmin ? 'bg-[#FF7314] text-white shadow-sm' : 'text-[#9A3412] hover:text-[#FF7314]'}">
                 Visão Cliente
               </button>
               <button type="button" data-nav-view="open-admin:/admin"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPreviewAdmin ? 'bg-[#0F172A] text-white shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}">
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPreviewAdmin ? 'bg-[#131316] text-white shadow-sm' : 'text-[#9A3412] hover:text-[#FF7314]'}">
                 Visão Admin
               </button>
             </div>
@@ -1979,7 +1979,7 @@ function renderTopBar() {
           ${
             state.isAdmin && state.previewClientId
               ? `<button id="btn-exit-preview" type="button"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#131316] text-white text-xs font-bold hover:bg-[#FF7314] transition-colors cursor-pointer">
                    <span>← Voltar ao Painel Admin</span>
                  </button>`
               : ''
@@ -2110,7 +2110,7 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
                           ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Referência ↗</a>` : ''}
                           ${
                             isAdminMode
-                              ? `<button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer">Analisar / Responder</button>
+                              ? `<button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Analisar / Responder</button>
                                  ${!b.linkedDeliverableId && b.status !== 'arquivado' ? `<button type="button" data-action="promote-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Promover p/ Entrega</button>` : ''}
                                  <button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>`
                               : ''
@@ -2220,7 +2220,7 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
             isAdminMode
               ? `<div class="inline-flex items-center p-1 rounded-xl bg-white border border-[#E2E8F0]">
                    <button type="button" data-action="toggle-idea-trash" data-mode="active"
-                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!showingTrash ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:text-[#0F172A]'}">
+                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!showingTrash ? 'bg-[#FF7314] text-white' : 'text-[#475569] hover:text-[#FF7314]'}">
                      Ativas (${activeCount})
                    </button>
                    <button type="button" data-action="toggle-idea-trash" data-mode="deleted"
@@ -2524,12 +2524,12 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div class="xl:col-span-8 bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-sm">
-          <div class="grid grid-cols-7 border-b border-[#E2E8F0] bg-[#0F172A] text-white">
+        <div class="xl:col-span-8 bg-white rounded-3xl border border-[#FFD7BA]/80 overflow-hidden shadow-sm">
+          <div class="grid grid-cols-7 border-b border-[#E55F06] bg-gradient-to-r from-[#FF7314] to-[#E55F06] text-white">
             ${weekdays
               .map(
                 (w, idx) =>
-                  `<div class="py-3 text-center text-[11px] font-extrabold uppercase tracking-wider ${idx === 0 || idx === 6 ? 'text-[#FFD7BA]' : 'text-slate-200'}">${w}</div>`
+                  `<div class="py-3 text-center text-[11px] font-extrabold uppercase tracking-wider ${idx === 0 || idx === 6 ? 'text-[#FFF5EE]/85' : 'text-white'}">${w}</div>`
               )
               .join('')}
           </div>
@@ -2541,14 +2541,14 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                   return `<div class="min-h-[92px] sm:min-h-[118px] bg-slate-50/60"></div>`;
                 }
                 const cellBg = cell.isSelected
-                  ? 'bg-[#FFF5EE]/75 ring-2 ring-inset ring-[#FF7314]'
+                  ? 'bg-[#FFF5EE]/80 ring-2 ring-inset ring-[#FF7314]'
                   : cell.hasFeriado
                     ? 'bg-rose-50/35 hover:bg-rose-50/60'
                     : cell.hasEduDate
                       ? 'bg-violet-50/30 hover:bg-violet-50/55'
                       : cell.isWeekend
-                        ? 'bg-slate-50/45 hover:bg-slate-50'
-                        : 'bg-white hover:bg-[#F8FAFC]';
+                        ? 'bg-[#FFF5EE]/25 hover:bg-[#FFF5EE]/50'
+                        : 'bg-white hover:bg-[#FFF5EE]/35';
 
                 const pillBudget = cell.holidays.length > 0 ? 2 : 3;
                 const visibleItems = cell.items.slice(0, pillBudget);
@@ -2560,13 +2560,13 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                     <div class="flex items-center justify-between gap-1 mb-1">
                       <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${
                         cell.isToday
-                          ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/30'
+                          ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/35'
                           : cell.isSelected
-                            ? 'bg-[#0F172A] text-white'
+                            ? 'bg-[#C2410C] text-white'
                             : cell.hasFeriado
                               ? 'text-rose-700'
                               : cell.isWeekend
-                                ? 'text-[#64748B]'
+                                ? 'text-[#9A3412]/70'
                                 : 'text-[#1E293B]'
                       }">${cell.day}</span>
                       ${
@@ -2617,13 +2617,13 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
         </div>
 
         <aside class="xl:col-span-4 space-y-5">
-          <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 space-y-4">
-            <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+          <div class="bg-white rounded-3xl border border-[#FFD7BA]/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#FFF5EE]">
               <div>
                 <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#FF7314]">${selectedDate === today ? 'Hoje' : 'Dia selecionado'}</p>
                 <h3 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A] mt-0.5 capitalize">${escapeHtml(formatLongDateBr(selectedDate))}</h3>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-bold text-[#475569] shrink-0">${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'itens'}</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[11px] font-bold text-[#C2410C] shrink-0">${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'itens'}</span>
             </div>
 
             ${
@@ -2642,7 +2642,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                             ${
                               !isPreview
                                 ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(h.date)}" data-title="${escapeHtml(`Conteúdo especial — ${h.title}`)}" data-client-id="${escapeHtml(defaultClientId)}"
-                                     class="w-full py-2 px-3 rounded-xl bg-white border border-current/20 text-xs font-bold hover:bg-[#0F172A] hover:text-white transition-colors cursor-pointer">
+                                     class="w-full py-2 px-3 rounded-xl bg-white border border-current/20 text-xs font-bold hover:bg-[#FF7314] hover:border-[#FF7314] hover:text-white transition-colors cursor-pointer">
                                      + Criar briefing para esta data
                                    </button>`
                                 : ''
@@ -2670,7 +2670,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                        <input name="title" type="text" required maxlength="140"
                          placeholder="Adicionar tarefa (ex: Vídeo matrículas)..."
                          class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
-                       <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer shrink-0">
+                       <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/25 cursor-pointer shrink-0">
                          +
                        </button>
                      </div>
@@ -2820,12 +2820,12 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
 
         ${
           isAdminPreview
-            ? `<div class="p-4 rounded-2xl bg-[#0F172A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            ? `<div class="p-4 rounded-2xl bg-[#131316] border border-[#FF7314]/30 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 text-sm">
                   <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
                   <span>Modo visualização: você está vendo o portal de <strong>${escapeHtml(clientRecord.name)}</strong>.</span>
                 </div>
-                <button data-action="exit-preview" type="button" class="px-4 py-2 rounded-xl bg-white text-[#0F172A] text-xs font-bold hover:bg-[#FFF5EE] hover:text-[#FF7314] cursor-pointer shrink-0">Sair da visualização</button>
+                <button data-action="exit-preview" type="button" class="px-4 py-2 rounded-xl bg-[#FF7314] text-white text-xs font-bold hover:bg-[#E55F06] cursor-pointer shrink-0">Sair da visualização</button>
               </div>`
             : ''
         }
@@ -2869,21 +2869,21 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
 
         <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
           <button type="button" data-client-tab="calendar"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'calendar' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'calendar' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             <span>Calendário</span>
           </button>
           <button type="button" data-client-tab="briefings"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'briefings' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition-colors ${state.clientTab === 'briefings' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             Análise de Briefings (${allClientBriefings.length})
           </button>
           <button type="button" data-client-tab="ideas"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'ideas' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition-colors ${state.clientTab === 'ideas' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             Banco de Ideias (${allClientIdeas.length})
           </button>
           <button type="button" data-client-tab="deliverables"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'deliverables' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'deliverables' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             <span>Entregas (${clientDeliverables.length})</span>
-            ${waitingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${waitingCount}</span>` : ''}
+            ${waitingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.clientTab === 'deliverables' ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${waitingCount}</span>` : ''}
           </button>
         </div>
 
@@ -3081,17 +3081,17 @@ function renderAdminDashboard() {
           </div>
         </div>
 
-        <section class="bg-[#0F172A] text-white rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <section class="bg-[#131316] border border-[#27272A] text-white rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
             <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse shrink-0"></span>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Pendências agora</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#FFD7BA]">Pendências agora</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-jump="briefings:recebido" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingBriefings > 0 ? 'bg-[#FF7314] text-white' : 'bg-white/10 text-slate-300'}">${pendingBriefings} briefings p/ analisar</button>
-            <button type="button" data-jump="ideas:cliente" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${newClientIdeas > 0 ? 'bg-[#00B4DF] text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${newClientIdeas} ideias novas de clientes</button>
-            <button type="button" data-jump="ideas:deleted" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${deletedIdeasCount > 0 ? 'bg-rose-500 text-white' : 'bg-white/10 text-slate-300'}">${deletedIdeasCount} ideias apagadas</button>
-            <button type="button" data-jump="deliverables:ajustes" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${revisionDeliverables > 0 ? 'bg-amber-400 text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${revisionDeliverables} ajustes em entregas</button>
-            <button type="button" data-jump="requests:all" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingRequests > 0 ? 'bg-emerald-400 text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${pendingRequests} pedidos de acesso</button>
+            <button type="button" data-jump="briefings:recebido" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingBriefings > 0 ? 'bg-[#FF7314] text-white' : 'bg-white/10 text-zinc-300'}">${pendingBriefings} briefings p/ analisar</button>
+            <button type="button" data-jump="ideas:cliente" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${newClientIdeas > 0 ? 'bg-[#00B4DF] text-[#131316]' : 'bg-white/10 text-zinc-300'}">${newClientIdeas} ideias novas de clientes</button>
+            <button type="button" data-jump="ideas:deleted" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${deletedIdeasCount > 0 ? 'bg-rose-500 text-white' : 'bg-white/10 text-zinc-300'}">${deletedIdeasCount} ideias apagadas</button>
+            <button type="button" data-jump="deliverables:ajustes" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${revisionDeliverables > 0 ? 'bg-amber-400 text-[#131316]' : 'bg-white/10 text-zinc-300'}">${revisionDeliverables} ajustes em entregas</button>
+            <button type="button" data-jump="requests:all" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingRequests > 0 ? 'bg-emerald-400 text-[#131316]' : 'bg-white/10 text-zinc-300'}">${pendingRequests} pedidos de acesso</button>
           </div>
         </section>
 
@@ -3106,9 +3106,9 @@ function renderAdminDashboard() {
           ]
             .map(
               ([id, label, badgeCount]) => `
-                <button type="button" data-tab="${id}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-2 ${state.adminTab === id ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+                <button type="button" data-tab="${id}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.adminTab === id ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
                   <span>${label}</span>
-                  ${badgeCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${badgeCount}</span>` : ''}
+                  ${badgeCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.adminTab === id ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${badgeCount}</span>` : ''}
                 </button>
               `
             )
@@ -3189,7 +3189,7 @@ function renderAdminClientsTab(filteredClients, ds) {
                 <div class="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-action="preview-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Ver como cliente</button>
-                    <button type="button" data-action="set-client-password" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer">Definir Senha</button>
+                    <button type="button" data-action="set-client-password" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#1C1917] hover:bg-[#FF7314] transition-colors cursor-pointer">Definir Senha</button>
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>

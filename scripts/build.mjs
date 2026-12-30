@@ -1,5 +1,7 @@
 import * as esbuild from 'esbuild';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 
 mkdirSync('public', { recursive: true });
 
@@ -14,3 +16,12 @@ await esbuild.build({
 });
 
 console.log('Built public/portal.bundle.js');
+
+const tailwindBin = path.join('node_modules', '.bin', 'tailwindcss');
+execFileSync(
+  tailwindBin,
+  ['-c', 'tailwind.config.cjs', '-i', 'src/tailwind.css', '-o', 'public/tailwind.min.css', '--minify'],
+  { stdio: 'inherit' }
+);
+
+console.log('Built public/tailwind.min.css');

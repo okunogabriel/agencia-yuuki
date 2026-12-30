@@ -1,4 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /login
+Disallow: /login.html
+Disallow: /admin-login
+Disallow: /portal
+Disallow: /clientes
+Disallow: /admin
+Disallow: /api/
 
-Sitemap: https://okunogabriel.github.io/agencia-yuuki/sitemap.xml
+Sitemap: https://agencia-yuuki-166693765891.us-east1.run.app/sitemap.xml

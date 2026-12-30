@@ -33,6 +33,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// Block search indexing on all API routes
+app.use('/api', (_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  next();
+});
+
 // Health endpoint
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
@@ -112,24 +118,23 @@ app.post('/api/admin/provision-client-auth', async (req, res) => {
 
 // Redirect legacy admin-login path to the unified login page
 app.get('/admin-login', (_req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.redirect(302, '/login');
 });
 
-// Unified login and portal routes
+// Unified login and portal routes (never indexed by search engines)
 app.get(['/login', '/login.html', '/portal', '/clientes', '/admin'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.sendFile(path.join(__dirname, 'login.html'));
 });
 
 // Serve built portal assets and public media safely (never expose config/source files)
 app.use('/public', express.static(path.join(__dirname, 'public'), {
-  maxAge: 0,
+  maxAge: '1h',
   etag: true,
   lastModified: true,
   dotfiles: 'ignore',
-  setHeaders: (res) => {
-    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
-  },
 }));
 
 app.use('/thumbs', express.static(path.join(__dirname, 'thumbs'), {
@@ -151,6 +156,11 @@ const ALLOWED_ROOT_ASSETS = new Set([
 
 app.use((req, res, next) => {
   if ((req.method === 'GET' || req.method === 'HEAD') && ALLOWED_ROOT_ASSETS.has(req.path)) {
+    if (req.path === '/robots.txt' || req.path === '/sitemap.xml') {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
     return res.sendFile(path.join(__dirname, req.path.slice(1)));
   }
   return next();
@@ -158,12 +168,37 @@ app.use((req, res, next) => {
 
 // Main marketing site
 app.get(['/', '/index.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Fallback for unknown routes
+// Clean SEO-safe 404 page for unknown routes
 app.use((_req, res) => {
-  res.status(404).sendFile(path.join(__dirname, 'login.html'));
+  res.status(404);
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  res.type('html').send(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Página não encontrada — Yuuki | Marketing Educacional</title>
+  <link rel="icon" type="image/png" href="/logo-yuuki.png" />
+  <link rel="stylesheet" href="/public/tailwind.min.css?v=20261230p" />
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center p-6">
+  <main class="max-w-md w-full bg-white rounded-3xl border border-[#FFD7BA] shadow-lg p-8 text-center space-y-5">
+    <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto mx-auto object-contain" />
+    <span class="inline-block px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-extrabold uppercase tracking-wider">Erro 404</span>
+    <h1 class="text-2xl font-extrabold text-[#0F172A]">Página não encontrada</h1>
+    <p class="text-sm text-[#475569] leading-relaxed">O endereço que você tentou acessar não existe ou foi movido.</p>
+    <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+      <a href="/" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-sm font-bold transition-colors">Voltar para o início</a>
+      <a href="/login" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#F8FAFC] hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-[#0F172A] text-sm font-bold transition-colors">Área do Cliente</a>
+    </div>
+  </main>
+</body>
+</html>`);
 });
 
 app.listen(port, host, () => {

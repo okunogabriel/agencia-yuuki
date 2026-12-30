@@ -2717,6 +2717,11 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
               }">
               ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
             </button>
+            <button type="button" data-action="export-calendar-month" data-client-id="${escapeHtml(activeClient?.id || defaultClientId)}"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0F172A] bg-white border border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-all cursor-pointer shadow-xs">
+              <svg class="w-4 h-4 text-[#FF7314]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              <span>Exportar mês</span>
+            </button>
             ${
               isAdminMode && !scopedToClient
                 ? `<select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
@@ -4131,6 +4136,567 @@ function openCalendarTaskModal(prefillDate = '', fixedClientId = '') {
   });
 }
 
+function triggerFileDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function buildCalendarMonthExportData(clientId = '', includeHolidays = true) {
+  const ds = getActiveDataset();
+  const ym = state.calendarMonth;
+  const [year, month] = ym.split('-').map(Number);
+  const monthLabel = formatMonthLabel(ym);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+  const weekdaysShort = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const weekdaysFull = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+  const targetClient =
+    (clientId ? ds.clients.find((c) => c.id === clientId) : null) ||
+    (state.adminSelectedClientId ? ds.clients.find((c) => c.id === state.adminSelectedClientId) : null) ||
+    (state.previewClientId ? ds.clients.find((c) => c.id === state.previewClientId) : null) ||
+    (isOpenPreviewMode() && state.view === 'open-client'
+      ? ds.clients.find((c) => c.id === state.openClientId) || ds.clients[0]
+      : null) ||
+    (!state.isAdmin ? ds.clients[0] : null) ||
+    null;
+
+  const filterByClient = (items) => {
+    if (!targetClient) return items;
+    const emailLower = (targetClient.clientEmail || '').toLowerCase();
+    return items.filter(
+      (item) => item.clientId === targetClient.id || (emailLower && (item.clientEmail || '').toLowerCase() === emailLower)
+    );
+  };
+
+  const tasks = filterByClient(ds.calendarTasks).filter((t) => (t.date || '').startsWith(ym));
+  const briefings = filterByClient(ds.briefings).filter((b) => (b.desiredDate || '').startsWith(ym));
+  const deliverables = filterByClient(ds.deliverables).filter((d) => (d.dueDate || '').startsWith(ym));
+  const holidays = includeHolidays ? getImportantDatesForMonth(year, month) : [];
+
+  const byDate = {};
+  const entries = [];
+  const weekdayForIso = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const idx = new Date(y, m - 1, d).getDay();
+    return { short: weekdaysShort[idx] || '', full: weekdaysFull[idx] || '' };
+  };
+  const pushEntry = (iso, entry) => {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    if (!byDate[iso]) byDate[iso] = [];
+    const wd = weekdayForIso(iso);
+    const fullEntry = { ...entry, date: iso, weekdayShort: wd.short, weekdayFull: wd.full };
+    byDate[iso].push(fullEntry);
+    entries.push(fullEntry);
+  };
+
+  const holidayKindLabel = {
+    feriado: 'Feriado',
+    educacao: 'Data da Educação',
+    comemorativa: 'Data Comemorativa',
+  };
+
+  holidays.forEach((h) => {
+    pushEntry(h.date, {
+      kind: h.kind,
+      kindLabel: holidayKindLabel[h.kind] || 'Data especial',
+      title: h.title,
+      details: h.tip || '',
+      clientName: targetClient?.name || 'Yuuki',
+    });
+  });
+
+  tasks.forEach((t) => {
+    pushEntry(t.date, {
+      kind: 'task',
+      kindLabel: 'Tarefa',
+      title: t.title,
+      details: t.done ? 'Concluída' : 'Pendente',
+      done: Boolean(t.done),
+      clientName: t.clientName || targetClient?.name || '',
+    });
+  });
+
+  briefings.forEach((b) => {
+    const statusLabel = (BRIEFING_STATUS[b.status] || {}).label || b.status || '';
+    const formatLabel = BRIEFING_FORMATS[b.format] || b.format || '';
+    pushEntry(b.desiredDate, {
+      kind: 'briefing',
+      kindLabel: 'Briefing',
+      title: b.title,
+      details: [formatLabel, statusLabel].filter(Boolean).join(' • '),
+      clientName: b.clientName || targetClient?.name || '',
+    });
+  });
+
+  deliverables.forEach((d) => {
+    const statusLabel = (DELIVERABLE_STATUS[d.status] || {}).label || d.status || '';
+    const catLabel = CATEGORY_LABELS[d.category] || d.category || '';
+    pushEntry(d.dueDate, {
+      kind: 'deliverable',
+      kindLabel: 'Entrega',
+      title: d.title,
+      details: [catLabel, statusLabel].filter(Boolean).join(' • '),
+      clientName: d.clientName || targetClient?.name || '',
+    });
+  });
+
+  const orderRank = { feriado: 0, educacao: 1, comemorativa: 2, deliverable: 3, briefing: 4, task: 5 };
+  entries.sort((a, b) => a.date.localeCompare(b.date) || (orderRank[a.kind] ?? 9) - (orderRank[b.kind] ?? 9));
+
+  const clientName = targetClient?.name || 'Todos os clientes';
+  const slug = clientName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  return {
+    ym,
+    year,
+    month,
+    monthLabel,
+    daysInMonth,
+    firstDayOfWeek,
+    clientName,
+    fileBase: `calendario-yuuki-${slug || 'portal'}-${ym}`,
+    includeHolidays,
+    counts: {
+      tasks: tasks.length,
+      briefings: briefings.length,
+      deliverables: deliverables.length,
+      holidays: holidays.length,
+      total: entries.length,
+    },
+    byDate,
+    entries,
+  };
+}
+
+function exportCalendarCsv(data) {
+  const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const header = ['Data', 'Dia da Semana', 'Tipo', 'Título', 'Detalhes / Status', 'Cliente'];
+  const rows = [header.map(csvCell).join(';')];
+  data.entries.forEach((item) => {
+    rows.push(
+      [
+        formatDateBr(item.date),
+        item.weekdayFull,
+        item.kindLabel,
+        item.title,
+        item.details,
+        item.clientName,
+      ]
+        .map(csvCell)
+        .join(';')
+    );
+  });
+  triggerFileDownload(`${data.fileBase}.csv`, `\uFEFF${rows.join('\r\n')}`, 'text/csv;charset=utf-8');
+  showToast('Planilha do calendário (.csv) baixada!');
+}
+
+function exportCalendarIcs(data) {
+  const escIcs = (str) =>
+    String(str ?? '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+
+  const nextDayIcs = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + 1));
+    return `${dt.getUTCFullYear()}${String(dt.getUTCMonth() + 1).padStart(2, '0')}${String(dt.getUTCDate()).padStart(2, '0')}`;
+  };
+
+  const dtstamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Yuuki Marketing Educacional//Calendario Editorial//PT-BR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escIcs(`Calendário Yuuki — ${data.clientName} (${data.monthLabel})`)}`,
+  ];
+
+  data.entries.forEach((item, idx) => {
+    const start = item.date.replace(/-/g, '');
+    const end = nextDayIcs(item.date);
+    const summary = `[${item.kindLabel}] ${item.title}`;
+    const descParts = [`Cliente: ${item.clientName}`];
+    if (item.details) descParts.push(item.details);
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:yuuki-${data.ym}-${start}-${idx}@yuukimarketing.com`,
+      `DTSTAMP:${dtstamp}`,
+      `DTSTART;VALUE=DATE:${start}`,
+      `DTEND;VALUE=DATE:${end}`,
+      `SUMMARY:${escIcs(summary)}`,
+      `DESCRIPTION:${escIcs(descParts.join(' | '))}`,
+      'END:VEVENT'
+    );
+  });
+
+  lines.push('END:VCALENDAR');
+  triggerFileDownload(`${data.fileBase}.ics`, `${lines.join('\r\n')}\r\n`, 'text/calendar;charset=utf-8');
+  showToast('Arquivo de agenda (.ics) baixado! Importe no Google Agenda, Apple ou Outlook.');
+}
+
+async function exportCalendarWhatsApp(data) {
+  const lines = [
+    `*Calendário Editorial Yuuki — ${data.monthLabel}*`,
+    `Cliente: *${data.clientName}*`,
+    `Resumo: ${data.counts.tasks} tarefa(s) • ${data.counts.briefings} briefing(s) • ${data.counts.deliverables} entrega(s)${
+      data.includeHolidays ? ` • ${data.counts.holidays} data(s) do mês` : ''
+    }`,
+    '',
+  ];
+
+  if (data.entries.length === 0) {
+    lines.push('Nenhum item agendado neste mês.');
+  } else {
+    const groupedDates = Object.keys(data.byDate).sort();
+    groupedDates.forEach((iso) => {
+      const items = data.byDate[iso] || [];
+      if (items.length === 0) return;
+      lines.push(`*${formatDateBr(iso)} (${items[0].weekdayShort})*`);
+      items.forEach((item) => {
+        const statusMark = item.kind === 'task' ? (item.done ? ' [Concluída]' : '') : '';
+        const extra = item.details && item.kind !== 'task' ? ` — ${item.details}` : '';
+        lines.push(`- [${item.kindLabel}] ${item.title}${statusMark}${extra}`);
+      });
+      lines.push('');
+    });
+  }
+
+  lines.push('_Gerado pelo Portal Yuuki | Marketing Educacional_');
+  const text = lines.join('\n').trim();
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast('Resumo do mês copiado! Agora é só colar no WhatsApp.');
+  } catch {
+    showToast('Não foi possível copiar automaticamente. Tente baixar em PDF ou CSV.', 'error');
+  }
+}
+
+function exportCalendarPdfPrint(data) {
+  const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const cells = [];
+  for (let i = 0; i < data.firstDayOfWeek; i += 1) cells.push({ empty: true });
+  for (let day = 1; day <= data.daysInMonth; day += 1) {
+    const iso = `${data.ym}-${String(day).padStart(2, '0')}`;
+    const dow = (data.firstDayOfWeek + day - 1) % 7;
+    cells.push({
+      empty: false,
+      day,
+      iso,
+      isWeekend: dow === 0 || dow === 6,
+      items: data.byDate[iso] || [],
+    });
+  }
+  while (cells.length % 7 !== 0) cells.push({ empty: true });
+
+  const pillColor = {
+    feriado: 'background:#FFF1F2;border-color:#FECDD3;color:#BE123C;',
+    educacao: 'background:#F5F3FF;border-color:#DDD6FE;color:#5B21B6;',
+    comemorativa: 'background:#FFFBEB;border-color:#FDE68A;color:#92400E;',
+    task: 'background:#ECFEFF;border-color:#A5F3FC;color:#0E7490;',
+    briefing: 'background:#FFF5EE;border-color:#FFD7BA;color:#C2410C;',
+    deliverable: 'background:#ECFDF5;border-color:#A7F3D0;color:#047857;',
+  };
+
+  const origin = window.location.origin;
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(`Calendário Editorial Yuuki — ${data.clientName} (${data.monthLabel})`)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; color: #0F172A; margin: 0; background: #FFFFFF; }
+    .top-bar { height: 6px; background: linear-gradient(90deg, #FF7314, #FB923C, #FF7314); border-radius: 999px; margin-bottom: 14px; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #FFD7BA; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { height: 34px; width: auto; object-fit: contain; }
+    .kicker { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #FF7314; }
+    h1 { font-size: 20px; font-weight: 800; margin: 2px 0 0; color: #0F172A; }
+    .sub { font-size: 12px; color: #475569; margin: 2px 0 0; }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stat { padding: 6px 10px; border-radius: 10px; background: #FFF5EE; border: 1px solid #FFD7BA; font-size: 11px; color: #9A3412; font-weight: 700; }
+    .stat strong { color: #0F172A; margin-left: 4px; }
+    .grid-wrap { border: 1px solid #FFD7BA; border-radius: 14px; overflow: hidden; }
+    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); background: #FF7314; color: #FFFFFF; }
+    .weekdays div { text-align: center; padding: 7px 4px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+    .cell { min-height: 78px; padding: 5px; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }
+    .cell:nth-child(7n) { border-right: none; }
+    .cell.empty { background: #F8FAFC; }
+    .cell.weekend { background: #FFFBF7; }
+    .day-num { font-size: 11px; font-weight: 800; color: #1E293B; margin-bottom: 4px; }
+    .pill { font-size: 9px; line-height: 1.25; font-weight: 700; padding: 2px 5px; border-radius: 5px; border: 1px solid; margin-bottom: 3px; word-break: break-word; }
+    .pill.done { text-decoration: line-through; opacity: 0.65; }
+    .agenda { margin-top: 18px; page-break-before: auto; }
+    .agenda h2 { font-size: 14px; font-weight: 800; color: #0F172A; margin: 0 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th { text-align: left; padding: 7px 8px; background: #FFF5EE; color: #9A3412; border-bottom: 1px solid #FFD7BA; font-size: 10px; text-transform: uppercase; }
+    td { padding: 6px 8px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; border: 1px solid; }
+    .footer { margin-top: 14px; font-size: 10px; color: #64748B; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="top-bar"></div>
+  <div class="header">
+    <div class="brand">
+      <img src="${origin}/logo-yuuki.png" alt="Yuuki" />
+      <div>
+        <div class="kicker">Calendário Editorial Yuuki</div>
+        <h1>${escapeHtml(data.monthLabel)} — ${escapeHtml(data.clientName)}</h1>
+        <p class="sub">Planejamento mensal de conteúdo, briefings, entregas${data.includeHolidays ? ' e datas importantes' : ''}</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">Tarefas<strong>${data.counts.tasks}</strong></div>
+      <div class="stat">Briefings<strong>${data.counts.briefings}</strong></div>
+      <div class="stat">Entregas<strong>${data.counts.deliverables}</strong></div>
+      ${data.includeHolidays ? `<div class="stat">Datas<strong>${data.counts.holidays}</strong></div>` : ''}
+    </div>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="weekdays">
+      ${weekdays.map((w) => `<div>${w}</div>`).join('')}
+    </div>
+    <div class="days">
+      ${cells
+        .map((cell) => {
+          if (cell.empty) return `<div class="cell empty"></div>`;
+          return `
+            <div class="cell ${cell.isWeekend ? 'weekend' : ''}">
+              <div class="day-num">${cell.day}</div>
+              ${cell.items
+                .map(
+                  (item) =>
+                    `<div class="pill ${item.done ? 'done' : ''}" style="${pillColor[item.kind] || pillColor.task}">${escapeHtml(item.title)}</div>`
+                )
+                .join('')}
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  </div>
+
+  ${
+    data.entries.length > 0
+      ? `<div class="agenda">
+           <h2>Detalhamento do mês (${data.entries.length} ${data.entries.length === 1 ? 'item' : 'itens'})</h2>
+           <table>
+             <thead>
+               <tr>
+                 <th style="width:92px;">Data</th>
+                 <th style="width:120px;">Tipo</th>
+                 <th>Título</th>
+                 <th style="width:220px;">Detalhes / Status</th>
+               </tr>
+             </thead>
+             <tbody>
+               ${data.entries
+                 .map(
+                   (item) => `
+                     <tr>
+                       <td><strong>${escapeHtml(formatDateBr(item.date))}</strong><br /><span style="color:#64748B;font-size:10px;">${escapeHtml(item.weekdayShort)}</span></td>
+                       <td><span class="badge" style="${pillColor[item.kind] || pillColor.task}">${escapeHtml(item.kindLabel)}</span></td>
+                       <td><strong>${escapeHtml(item.title)}</strong></td>
+                       <td style="color:#475569;">${escapeHtml(item.details || '—')}</td>
+                     </tr>
+                   `
+                 )
+                 .join('')}
+             </tbody>
+           </table>
+         </div>`
+      : ''
+  }
+
+  <div class="footer">
+    <span>Yuuki | Marketing Educacional</span>
+    <span>Gerado em ${escapeHtml(formatDateBr(todayIso()))}</span>
+  </div>
+</body>
+</html>`;
+
+  const oldFrame = document.getElementById('yuuki-calendar-print-frame');
+  if (oldFrame) oldFrame.remove();
+
+  const iframe = document.createElement('iframe');
+  iframe.id = 'yuuki-calendar-print-frame';
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) {
+    showToast('Não foi possível abrir a impressão agora. Tente baixar em CSV ou ICS.', 'error');
+    iframe.remove();
+    return;
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  const triggerPrint = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      showToast('Não foi possível abrir a janela de impressão/PDF.', 'error');
+    }
+    setTimeout(() => iframe.remove(), 60000);
+  };
+
+  setTimeout(triggerPrint, 250);
+  showToast('Abrindo visualização pronta para salvar em PDF ou imprimir!');
+}
+
+function openCalendarExportModal(fixedClientId = '') {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+
+  let includeHolidays = Boolean(state.calendarShowHolidays);
+
+  const renderExportModal = () => {
+    const data = buildCalendarMonthExportData(fixedClientId, includeHolidays);
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+        <div class="bg-white rounded-3xl border border-[#FFD7BA] shadow-2xl w-full max-w-lg p-6 sm:p-7 my-auto space-y-5">
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
+                Exportar Calendário
+              </span>
+              <h2 class="mt-2 font-display text-xl font-extrabold text-[#0F172A]">${escapeHtml(data.monthLabel)}</h2>
+              <p class="text-xs text-[#64748B] mt-0.5">Cliente: <strong class="text-[#0F172A]">${escapeHtml(data.clientName)}</strong></p>
+            </div>
+            <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer">✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <p class="text-[11px] font-semibold text-[#64748B]">Tarefas</p>
+              <p class="font-display text-base font-extrabold text-[#0F172A]">${data.counts.tasks}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
+              <p class="text-[11px] font-semibold text-[#C2410C]">Briefings</p>
+              <p class="font-display text-base font-extrabold text-[#FF7314]">${data.counts.briefings}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <p class="text-[11px] font-semibold text-emerald-700">Entregas</p>
+              <p class="font-display text-base font-extrabold text-emerald-800">${data.counts.deliverables}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <p class="text-[11px] font-semibold text-[#64748B]">Datas</p>
+              <p class="font-display text-base font-extrabold text-[#0F172A]">${data.counts.holidays}</p>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
+            <span class="text-xs sm:text-sm font-semibold text-[#0F172A]">Incluir feriados e datas comemorativas no arquivo</span>
+            <input id="chk-export-holidays" type="checkbox" ${includeHolidays ? 'checked' : ''} class="w-4 h-4 accent-[#FF7314] cursor-pointer" />
+          </label>
+
+          <div class="space-y-2.5">
+            <button type="button" id="btn-export-pdf"
+              class="btn-shine w-full p-4 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-left shadow-md shadow-[#FF7314]/25 transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div>
+                <p class="font-display font-bold text-sm sm:text-base">Baixar em PDF / Imprimir</p>
+                <p class="text-xs text-white/90 mt-0.5">Calendário visual em grade A4 + tabela detalhada com a identidade da Yuuki.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-extrabold shrink-0">PDF</span>
+            </button>
+
+            <button type="button" id="btn-export-csv"
+              class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div>
+                <p class="font-display font-bold text-sm text-[#0F172A]">Baixar Planilha (Excel / Google Sheets)</p>
+                <p class="text-xs text-[#64748B] mt-0.5">Arquivo .csv pronto com datas, tipos, títulos e status do mês.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-xs font-extrabold shrink-0">.CSV</span>
+            </button>
+
+            <button type="button" id="btn-export-ics"
+              class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div>
+                <p class="font-display font-bold text-sm text-[#0F172A]">Baixar para Google Agenda / Celular</p>
+                <p class="text-xs text-[#64748B] mt-0.5">Arquivo .ics para importar todos os compromissos direto na sua agenda.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-xs font-extrabold shrink-0">.ICS</span>
+            </button>
+
+            <button type="button" id="btn-export-whatsapp"
+              class="w-full p-3.5 rounded-2xl bg-white hover:bg-emerald-50/70 border border-[#E2E8F0] hover:border-emerald-200 text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div>
+                <p class="font-display font-bold text-sm text-[#0F172A]">Copiar resumo pronto para WhatsApp</p>
+                <p class="text-xs text-[#64748B] mt-0.5">Texto organizado por data para colar direto no grupo da escola.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold shrink-0">Copiar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+    });
+    root.querySelector('#chk-export-holidays')?.addEventListener('change', (e) => {
+      includeHolidays = Boolean(e.target.checked);
+      renderExportModal();
+    });
+    root.querySelector('#btn-export-pdf')?.addEventListener('click', () => {
+      exportCalendarPdfPrint(data);
+    });
+    root.querySelector('#btn-export-csv')?.addEventListener('click', () => {
+      exportCalendarCsv(data);
+    });
+    root.querySelector('#btn-export-ics')?.addEventListener('click', () => {
+      exportCalendarIcs(data);
+    });
+    root.querySelector('#btn-export-whatsapp')?.addEventListener('click', async () => {
+      await exportCalendarWhatsApp(data);
+    });
+  };
+
+  renderExportModal();
+}
+
 function openIdeaModal(existingItem = null, fixedClientId = '') {
   if (!requireAuthForMutation(state.view === 'open-admin' || state.isAdmin)) return;
   if (state.clients.length === 0) {
@@ -4509,6 +5075,11 @@ function wireSharedPortalEvents() {
   document.querySelector('[data-action="toggle-cal-holidays"]')?.addEventListener('click', () => {
     state.calendarShowHolidays = !state.calendarShowHolidays;
     render();
+  });
+  document.querySelectorAll('[data-action="export-calendar-month"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openCalendarExportModal(btn.dataset.clientId || '');
+    });
   });
   document.querySelectorAll('[data-action="new-briefing-for-date"]').forEach((btn) => {
     btn.addEventListener('click', (e) => {

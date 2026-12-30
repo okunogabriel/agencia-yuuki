@@ -309,7 +309,7 @@ const state = {
   authError: null,
   showBrowserFallback: window.self !== window.top,
   adminTab: 'briefings',
-  clientTab: 'briefings',
+  clientTab: 'calendar',
   previewClientId: null,
   searchQuery: '',
   filterClient: 'all',
@@ -321,6 +321,7 @@ const state = {
   ideaShowDeleted: false,
   calendarMonth: currentMonthStr(),
   selectedCalendarDate: todayIso(),
+  calendarShowHolidays: true,
   clients: [],
   deliverables: [],
   briefings: [],
@@ -440,6 +441,122 @@ function shiftMonth(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatLongDateBr(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return formatDateBr(iso);
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function isoFromDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function computeEasterDate(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function addDaysToDate(base, days) {
+  const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+  return isoFromDate(dt);
+}
+
+function getNthWeekdayIso(year, month, weekday, nth) {
+  const first = new Date(year, month - 1, 1);
+  const offset = (weekday - first.getDay() + 7) % 7;
+  const day = 1 + offset + (nth - 1) * 7;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getLastWeekdayIso(year, month, weekday) {
+  const last = new Date(year, month, 0);
+  const offset = (last.getDay() - weekday + 7) % 7;
+  const day = last.getDate() - offset;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getImportantDatesForMonth(year, month) {
+  const ym = `${year}-${String(month).padStart(2, '0')}`;
+  const pad = (mm, dd) => `${year}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+  const easter = computeEasterDate(year);
+
+  const all = [
+    // Janeiro
+    { date: pad(1, 1), title: 'Confraternização Universal', shortTitle: 'Ano Novo', kind: 'feriado', tip: 'Mensagem de boas-vindas ao novo ano letivo para famílias e alunos.' },
+    { date: pad(1, 24), title: 'Dia Internacional da Educação', shortTitle: 'Dia da Educação', kind: 'educacao', tip: 'Reel posicionando os diferenciais pedagógicos da instituição.' },
+    { date: pad(1, 25), title: 'Aniversário de São Paulo', shortTitle: 'Aniv. SP', kind: 'comemorativa', tip: 'Conteúdo regional e preparação para a volta às aulas.' },
+    // Março
+    { date: pad(3, 8), title: 'Dia Internacional da Mulher', shortTitle: 'Dia da Mulher', kind: 'comemorativa', tip: 'Homenagem às educadoras, coordenadoras, alunas e mães.' },
+    { date: pad(3, 15), title: 'Dia da Escola', shortTitle: 'Dia da Escola', kind: 'educacao', tip: 'Tour dinâmico pelos espaços da escola e bastidores do dia a dia.' },
+    { date: pad(3, 22), title: 'Dia Mundial da Água', shortTitle: 'Dia da Água', kind: 'comemorativa', tip: 'Mostrar projetos de sustentabilidade e ciências dos alunos.' },
+    // Abril
+    { date: pad(4, 2), title: 'Conscientização do Autismo', shortTitle: 'Autismo', kind: 'educacao', tip: 'Conteúdo de inclusão e acolhimento escolar.' },
+    { date: pad(4, 18), title: 'Dia Nacional do Livro Infantil', shortTitle: 'Livro Infantil', kind: 'educacao', tip: 'Gravar alunos na biblioteca falando do livro favorito.' },
+    { date: pad(4, 19), title: 'Dia dos Povos Indígenas', shortTitle: 'Povos Indígenas', kind: 'educacao', tip: 'Cobertura de atividades culturais realizadas em sala.' },
+    { date: pad(4, 21), title: 'Tiradentes', shortTitle: 'Tiradentes', kind: 'feriado', tip: 'Aviso de feriado + dica rápida de história para vestibulandos.' },
+    { date: pad(4, 28), title: 'Dia da Educação', shortTitle: 'Dia da Educação', kind: 'educacao', tip: 'Depoimento curto de professores ou ex-alunos sobre transformação pela educação.' },
+    // Maio
+    { date: pad(5, 1), title: 'Dia do Trabalho', shortTitle: 'Dia do Trabalho', kind: 'feriado', tip: 'Homenagem à equipe escolar e aviso de funcionamento.' },
+    { date: getNthWeekdayIso(year, 5, 0, 2), title: 'Dia das Mães', shortTitle: 'Dia das Mães', kind: 'comemorativa', tip: 'Reel emocionante com recados espontâneos dos alunos para as mães.' },
+    { date: pad(5, 15), title: 'Dia Internacional da Família', shortTitle: 'Dia da Família', kind: 'educacao', tip: 'Fortalecer vínculo escola-família com fotos e bastidores de eventos.' },
+    // Junho
+    { date: pad(6, 5), title: 'Dia Mundial do Meio Ambiente', shortTitle: 'Meio Ambiente', kind: 'educacao', tip: 'Mostrar projetos ecológicos, hortas ou experimentos de ciências.' },
+    { date: pad(6, 12), title: 'Dia dos Namorados', shortTitle: 'Namorados', kind: 'comemorativa', tip: 'Pauta leve para engajamento orgânico nos Stories.' },
+    { date: pad(6, 24), title: 'São João / Festa Junina', shortTitle: 'Festa Junina', kind: 'comemorativa', tip: 'Cobertura em Reels dos bastidores, quadrilha e participação das famílias.' },
+    // Julho
+    { date: pad(7, 20), title: 'Dia do Amigo', shortTitle: 'Dia do Amigo', kind: 'comemorativa', tip: 'Vídeo leve de amizades construídas na escola e no cursinho.' },
+    { date: pad(7, 26), title: 'Dia dos Avós', shortTitle: 'Dia dos Avós', kind: 'comemorativa', tip: 'Homenagem afetiva que gera alto compartilhamento entre famílias.' },
+    // Agosto
+    { date: pad(8, 11), title: 'Dia do Estudante', shortTitle: 'Dia do Estudante', kind: 'educacao', tip: 'Reel protagonista com alunos contando rotina, sonhos e conquistas!' },
+    { date: getNthWeekdayIso(year, 8, 0, 2), title: 'Dia dos Pais', shortTitle: 'Dia dos Pais', kind: 'comemorativa', tip: 'Vídeo curto com depoimentos surpresa dos alunos para os pais.' },
+    { date: pad(8, 22), title: 'Dia do Folclore', shortTitle: 'Folclore', kind: 'educacao', tip: 'Cobertura das atividades culturais e apresentações em sala.' },
+    // Setembro
+    { date: pad(9, 7), title: 'Independência do Brasil', shortTitle: 'Independência', kind: 'feriado', tip: 'Aviso de feriado e início do aquecimento para matrículas do próximo ano.' },
+    { date: pad(9, 15), title: 'Dia do Cliente', shortTitle: 'Dia do Cliente', kind: 'comemorativa', tip: 'Agradecimento às famílias parceiras + prova social.' },
+    { date: pad(9, 21), title: 'Dia da Árvore', shortTitle: 'Dia da Árvore', kind: 'educacao', tip: 'Atividades ao ar livre e projetos ambientais da instituição.' },
+    { date: pad(9, 22), title: 'Início da Primavera', shortTitle: 'Primavera', kind: 'comemorativa', tip: 'Abertura visual da temporada de matrículas e visitas guiadas.' },
+    // Outubro
+    { date: pad(10, 12), title: 'N. Sra. Aparecida & Dia das Crianças', shortTitle: 'Dia das Crianças', kind: 'feriado', tip: 'Semana da Criança: Reels divertidos com brincadeiras e depoimentos.' },
+    { date: pad(10, 15), title: 'Dia do Professor', shortTitle: 'Dia do Professor', kind: 'educacao', tip: 'Uma das datas mais fortes do ano: homenagem real aos professores da casa!' },
+    { date: pad(10, 29), title: 'Dia Nacional do Livro', shortTitle: 'Dia do Livro', kind: 'educacao', tip: 'Indicações de leitura de professores para ENEM e vestibulares.' },
+    { date: pad(10, 31), title: 'Halloween', shortTitle: 'Halloween', kind: 'comemorativa', tip: 'Cobertura criativa das aulas de inglês e fantasias.' },
+    // Novembro
+    { date: pad(11, 2), title: 'Finados', shortTitle: 'Finados', kind: 'feriado', tip: 'Comunicado institucional sóbrio sobre funcionamento.' },
+    { date: pad(11, 15), title: 'Proclamação da República', shortTitle: 'Proclamação', kind: 'feriado', tip: 'Aviso de feriado + pauta de revisão de reta final de vestibulares.' },
+    { date: pad(11, 20), title: 'Dia da Consciência Negra', shortTitle: 'Consciência Negra', kind: 'feriado', tip: 'Destacar projetos pedagógicos, debates e mostras culturais da escola.' },
+    { date: getLastWeekdayIso(year, 11, 5), title: 'Black Friday / Condições Especiais', shortTitle: 'Black Friday', kind: 'comemorativa', tip: 'Campanha de rematrícula antecipada ou bolsas de estudo.' },
+    // Dezembro
+    { date: pad(12, 8), title: 'Aniversário de Guarulhos', shortTitle: 'Aniv. Guarulhos', kind: 'feriado', tip: 'Feriado municipal em Guarulhos — ótimo gancho local de pertencimento!' },
+    { date: pad(12, 21), title: 'Início do Verão', shortTitle: 'Verão', kind: 'comemorativa', tip: 'Clima de férias + retrospectiva dos melhores momentos do ano letivo.' },
+    { date: pad(12, 24), title: 'Véspera de Natal', shortTitle: 'Véspera Natal', kind: 'comemorativa', tip: 'Mensagem calorosa da direção e equipe para todas as famílias.' },
+    { date: pad(12, 25), title: 'Natal', shortTitle: 'Natal', kind: 'feriado', tip: 'Post institucional de Feliz Natal.' },
+    { date: pad(12, 31), title: 'Réveillon / Virada de Ano', shortTitle: 'Réveillon', kind: 'comemorativa', tip: 'Retrospectiva em Reel das conquistas, eventos e aprovações do ano!' },
+    // Datas móveis baseadas na Páscoa
+    { date: addDaysToDate(easter, -47), title: 'Carnaval', shortTitle: 'Carnaval', kind: 'feriado', tip: 'Aviso de recesso escolar + atividades lúdicas de carnaval na escola.' },
+    { date: addDaysToDate(easter, -2), title: 'Sexta-feira Santa', shortTitle: 'Sexta Santa', kind: 'feriado', tip: 'Comunicado de feriado prolongado para pais e alunos.' },
+    { date: isoFromDate(easter), title: 'Páscoa', shortTitle: 'Páscoa', kind: 'comemorativa', tip: 'Mensagem de Páscoa e cobertura das atividades da semana.' },
+    { date: addDaysToDate(easter, 60), title: 'Corpus Christi', shortTitle: 'Corpus Christi', kind: 'feriado', tip: 'Aviso de feriado e calendário de provas/simulados.' },
+  ];
+
+  return all
+    .filter((item) => item.date.startsWith(ym))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function formatWhatsApp(raw) {
@@ -2259,6 +2376,13 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
       ? today
       : `${ym}-01`;
 
+  const monthImportantDates = getImportantDatesForMonth(year, month);
+  const holidaysByDate = {};
+  monthImportantDates.forEach((h) => {
+    if (!holidaysByDate[h.date]) holidaysByDate[h.date] = [];
+    holidaysByDate[h.date].push(h);
+  });
+
   // Group all dated items by YYYY-MM-DD
   const byDate = {};
   const addItem = (iso, item) => {
@@ -2304,18 +2428,28 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
     }
   });
 
+  const monthTaskCount = calendarTasks.filter((t) => (t.date || '').startsWith(ym)).length;
+  const monthBriefingCount = briefings.filter((b) => (b.desiredDate || '').startsWith(ym)).length;
+  const monthDeliverableCount = deliverables.filter((d) => (d.dueDate || '').startsWith(ym)).length;
+
   const cells = [];
   for (let i = 0; i < firstDayOfWeek; i += 1) {
     cells.push({ empty: true });
   }
   for (let day = 1; day <= daysInMonth; day += 1) {
     const iso = `${ym}-${String(day).padStart(2, '0')}`;
+    const dow = (firstDayOfWeek + day - 1) % 7;
+    const dayHolidays = state.calendarShowHolidays ? holidaysByDate[iso] || [] : [];
     cells.push({
       empty: false,
       day,
       iso,
+      isWeekend: dow === 0 || dow === 6,
       isToday: iso === today,
       isSelected: iso === selectedDate,
+      holidays: dayHolidays,
+      hasFeriado: dayHolidays.some((h) => h.kind === 'feriado'),
+      hasEduDate: dayHolidays.some((h) => h.kind === 'educacao'),
       items: byDate[iso] || [],
     });
   }
@@ -2324,27 +2458,48 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
   }
 
   const selectedItems = byDate[selectedDate] || [];
+  const selectedHolidays = holidaysByDate[selectedDate] || [];
   const defaultClientId = activeClient?.id || (state.filterClient !== 'all' ? state.filterClient : allClients[0]?.id || '');
   const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+  const kindMeta = {
+    feriado: { label: 'Feriado', pillCls: 'bg-rose-50 border-rose-200 text-rose-700', dotCls: 'bg-rose-500' },
+    educacao: { label: 'Educação', pillCls: 'bg-violet-50 border-violet-200 text-violet-800', dotCls: 'bg-violet-500' },
+    comemorativa: { label: 'Data especial', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
+  };
+
   return `
     <section class="space-y-5">
-      <div class="bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${escapeHtml(formatMonthLabel(ym))}</h2>
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-action="cal-prev" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-sm font-bold cursor-pointer">←</button>
-            <button type="button" data-action="cal-today" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-xs font-bold text-[#0F172A] cursor-pointer">Hoje</button>
-            <button type="button" data-action="cal-next" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-sm font-bold cursor-pointer">→</button>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="font-display text-2xl font-extrabold text-[#0F172A] tracking-tight">${escapeHtml(formatMonthLabel(ym))}</h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-action="cal-prev" class="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-sm font-bold flex items-center justify-center cursor-pointer">←</button>
+              <button type="button" data-action="cal-today" class="px-3 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-xs font-bold text-[#0F172A] cursor-pointer">Hoje</button>
+              <button type="button" data-action="cal-next" class="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-sm font-bold flex items-center justify-center cursor-pointer">→</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#64748B]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#00B4DF]"></span>${monthTaskCount} ${monthTaskCount === 1 ? 'tarefa' : 'tarefas'}</span>
+            <span>•</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>${monthBriefingCount} ${monthBriefingCount === 1 ? 'briefing' : 'briefings'}</span>
+            <span>•</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${monthDeliverableCount} ${monthDeliverableCount === 1 ? 'entrega' : 'entregas'}</span>
+            <span>•</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>${monthImportantDates.length} datas importantes</span>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-3 text-[11px] font-semibold text-[#475569] mr-1">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#00B4DF]"></span>Tarefa</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FF7314]"></span>Briefing</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Entrega</span>
-          </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-action="toggle-cal-holidays"
+            class="px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              state.calendarShowHolidays
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]'
+            }">
+            ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
+          </button>
           ${
             isAdminMode
               ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
@@ -2355,7 +2510,11 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
           }
           ${
             !isPreview
-              ? `<button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+              ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                   class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">
+                   + Briefing
+                 </button>
+                 <button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
                    class="btn-shine px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
                    + Nova tarefa
                  </button>`
@@ -2364,159 +2523,258 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-sm">
-        <div class="grid grid-cols-7 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-          ${weekdays.map((w) => `<div class="py-2.5 text-center text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">${w}</div>`).join('')}
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div class="xl:col-span-8 bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-sm">
+          <div class="grid grid-cols-7 border-b border-[#E2E8F0] bg-[#0F172A] text-white">
+            ${weekdays
+              .map(
+                (w, idx) =>
+                  `<div class="py-3 text-center text-[11px] font-extrabold uppercase tracking-wider ${idx === 0 || idx === 6 ? 'text-[#FFD7BA]' : 'text-slate-200'}">${w}</div>`
+              )
+              .join('')}
+          </div>
+
+          <div class="grid grid-cols-7 divide-x divide-y divide-[#E2E8F0]">
+            ${cells
+              .map((cell) => {
+                if (cell.empty) {
+                  return `<div class="min-h-[92px] sm:min-h-[118px] bg-slate-50/60"></div>`;
+                }
+                const cellBg = cell.isSelected
+                  ? 'bg-[#FFF5EE]/75 ring-2 ring-inset ring-[#FF7314]'
+                  : cell.hasFeriado
+                    ? 'bg-rose-50/35 hover:bg-rose-50/60'
+                    : cell.hasEduDate
+                      ? 'bg-violet-50/30 hover:bg-violet-50/55'
+                      : cell.isWeekend
+                        ? 'bg-slate-50/45 hover:bg-slate-50'
+                        : 'bg-white hover:bg-[#F8FAFC]';
+
+                const pillBudget = cell.holidays.length > 0 ? 2 : 3;
+                const visibleItems = cell.items.slice(0, pillBudget);
+                const extraCount = Math.max(0, cell.items.length - pillBudget);
+
+                return `
+                  <div data-action="select-cal-day" data-date="${cell.iso}"
+                    class="group min-h-[92px] sm:min-h-[118px] p-1.5 sm:p-2 cursor-pointer transition-colors ${cellBg}">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${
+                        cell.isToday
+                          ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/30'
+                          : cell.isSelected
+                            ? 'bg-[#0F172A] text-white'
+                            : cell.hasFeriado
+                              ? 'text-rose-700'
+                              : cell.isWeekend
+                                ? 'text-[#64748B]'
+                                : 'text-[#1E293B]'
+                      }">${cell.day}</span>
+                      ${
+                        !isPreview
+                          ? `<button type="button" data-action="new-cal-task" data-date="${cell.iso}" data-client-id="${escapeHtml(defaultClientId)}" title="Adicionar tarefa em ${formatDateBr(cell.iso)}"
+                               class="opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-md bg-[#FFF5EE] text-[#FF7314] hover:bg-[#FF7314] hover:text-white text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer">+</button>`
+                          : ''
+                      }
+                    </div>
+                    <div class="space-y-1">
+                      ${cell.holidays
+                        .slice(0, 1)
+                        .map((h) => {
+                          const km = kindMeta[h.kind] || kindMeta.comemorativa;
+                          return `<div title="${escapeHtml(h.title)} (${km.label})"
+                            class="px-1.5 py-0.5 rounded-md border ${km.pillCls} text-[10px] font-bold truncate">
+                            ★ ${escapeHtml(h.shortTitle || h.title)}
+                          </div>`;
+                        })
+                        .join('')}
+                      ${visibleItems
+                        .map((item) => {
+                          if (item.type === 'briefing') {
+                            return `<button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" title="Briefing: ${escapeHtml(item.title)}"
+                              class="w-full text-left px-1.5 py-0.5 rounded-md bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] text-[10px] sm:text-[11px] font-bold truncate block hover:bg-[#FF7314] hover:text-white cursor-pointer">
+                              ${escapeHtml(item.title)}
+                            </button>`;
+                          }
+                          if (item.type === 'deliverable') {
+                            return `<div title="Entrega: ${escapeHtml(item.title)}"
+                              class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
+                              ${escapeHtml(item.title)}
+                            </div>`;
+                          }
+                          return `<div title="Tarefa: ${escapeHtml(item.title)}"
+                            class="px-1.5 py-0.5 rounded-md ${item.done ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-cyan-50 border-cyan-200 text-cyan-900'} border text-[10px] sm:text-[11px] font-semibold truncate">
+                            ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
+                          </div>`;
+                        })
+                        .join('')}
+                      ${extraCount > 0 ? `<p class="text-[10px] font-bold text-[#64748B] px-1">+${extraCount} mais</p>` : ''}
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
         </div>
 
-        <div class="grid grid-cols-7 divide-x divide-y divide-[#E2E8F0]">
-          ${cells
-            .map((cell) => {
-              if (cell.empty) {
-                return `<div class="min-h-[82px] sm:min-h-[112px] bg-slate-50/50"></div>`;
-              }
-              const visibleItems = cell.items.slice(0, 3);
-              const extraCount = Math.max(0, cell.items.length - 3);
-              return `
-                <div data-action="select-cal-day" data-date="${cell.iso}"
-                  class="group min-h-[82px] sm:min-h-[112px] p-1.5 sm:p-2 cursor-pointer transition-colors ${
-                    cell.isSelected ? 'bg-[#FFF5EE]/60 ring-2 ring-inset ring-[#FF7314]' : 'bg-white hover:bg-[#F8FAFC]'
-                  }">
-                  <div class="flex items-center justify-between gap-1 mb-1">
-                    <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${
-                      cell.isToday
-                        ? 'bg-[#FF7314] text-white'
-                        : cell.isSelected
-                          ? 'bg-[#0F172A] text-white'
-                          : 'text-[#334155]'
-                    }">${cell.day}</span>
-                    ${
-                      !isPreview
-                        ? `<button type="button" data-action="new-cal-task" data-date="${cell.iso}" data-client-id="${escapeHtml(defaultClientId)}" title="Adicionar tarefa em ${formatDateBr(cell.iso)}"
-                             class="opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-md bg-[#FFF5EE] text-[#FF7314] hover:bg-[#FF7314] hover:text-white text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer">+</button>`
-                        : ''
-                    }
-                  </div>
-                  <div class="space-y-1">
-                    ${visibleItems
-                      .map((item) => {
-                        if (item.type === 'briefing') {
-                          return `<button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" title="Briefing: ${escapeHtml(item.title)}"
-                            class="w-full text-left px-1.5 py-0.5 rounded-md bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] text-[10px] sm:text-[11px] font-bold truncate block hover:bg-[#FF7314] hover:text-white cursor-pointer">
-                            ${escapeHtml(item.title)}
-                          </button>`;
-                        }
-                        if (item.type === 'deliverable') {
-                          return `<div title="Entrega: ${escapeHtml(item.title)}"
-                            class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
-                            ${escapeHtml(item.title)}
-                          </div>`;
-                        }
-                        return `<div title="Tarefa: ${escapeHtml(item.title)}"
-                          class="px-1.5 py-0.5 rounded-md ${item.done ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-cyan-50 border-cyan-200 text-cyan-900'} border text-[10px] sm:text-[11px] font-semibold truncate">
-                          ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
-                        </div>`;
+        <aside class="xl:col-span-4 space-y-5">
+          <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#FF7314]">${selectedDate === today ? 'Hoje' : 'Dia selecionado'}</p>
+                <h3 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A] mt-0.5 capitalize">${escapeHtml(formatLongDateBr(selectedDate))}</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-bold text-[#475569] shrink-0">${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'itens'}</span>
+            </div>
+
+            ${
+              selectedHolidays.length > 0
+                ? `<div class="space-y-2">
+                    ${selectedHolidays
+                      .map((h) => {
+                        const km = kindMeta[h.kind] || kindMeta.comemorativa;
+                        return `
+                          <div class="p-3.5 rounded-2xl border ${km.pillCls} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-[10px] font-extrabold uppercase tracking-wider">★ ${km.label}</span>
+                            </div>
+                            <p class="font-display text-sm font-extrabold text-[#0F172A]">${escapeHtml(h.title)}</p>
+                            ${h.tip ? `<p class="text-xs text-[#475569] leading-relaxed">${escapeHtml(h.tip)}</p>` : ''}
+                            ${
+                              !isPreview
+                                ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(h.date)}" data-title="${escapeHtml(`Conteúdo especial — ${h.title}`)}" data-client-id="${escapeHtml(defaultClientId)}"
+                                     class="w-full py-2 px-3 rounded-xl bg-white border border-current/20 text-xs font-bold hover:bg-[#0F172A] hover:text-white transition-colors cursor-pointer">
+                                     + Criar briefing para esta data
+                                   </button>`
+                                : ''
+                            }
+                          </div>
+                        `;
                       })
                       .join('')}
-                    ${extraCount > 0 ? `<p class="text-[10px] font-bold text-[#64748B] px-1">+${extraCount} mais</p>` : ''}
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
+                   </div>`
+                : ''
+            }
 
-      <div class="bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A]">Dia ${formatDateBr(selectedDate)}</h3>
-            <p class="text-xs text-[#64748B]">Tarefas rápidas, briefings com esta data desejada e entregas do dia.</p>
-          </div>
-          <span class="text-xs font-bold text-[#475569]">${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'itens'}</span>
-        </div>
+            ${
+              !isPreview
+                ? `<form id="form-quick-cal-task" class="space-y-2">
+                     <input type="hidden" name="date" value="${escapeHtml(selectedDate)}" />
+                     ${
+                       isAdminMode
+                         ? `<select name="clientId" required class="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
+                              ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${defaultClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                            </select>`
+                         : `<input type="hidden" name="clientId" value="${escapeHtml(defaultClientId)}" />`
+                     }
+                     <div class="flex gap-2">
+                       <input name="title" type="text" required maxlength="140"
+                         placeholder="Adicionar tarefa (ex: Vídeo matrículas)..."
+                         class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                       <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer shrink-0">
+                         +
+                       </button>
+                     </div>
+                   </form>`
+                : ''
+            }
 
-        ${
-          !isPreview
-            ? `<form id="form-quick-cal-task" class="flex flex-col sm:flex-row gap-2">
-                 <input type="hidden" name="date" value="${escapeHtml(selectedDate)}" />
-                 ${
-                   isAdminMode
-                     ? `<select name="clientId" required class="px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm font-semibold text-[#0F172A] sm:w-52">
-                          ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${defaultClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-                        </select>`
-                     : `<input type="hidden" name="clientId" value="${escapeHtml(defaultClientId)}" />`
-                 }
-                 <input name="title" type="text" required maxlength="140"
-                   placeholder="Adicionar tarefa em ${formatDateBr(selectedDate)} (ex: Vídeo sobre feira de ciências)..."
-                   class="flex-1 px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
-                 <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer shrink-0">
-                   + Adicionar
-                 </button>
-               </form>`
-            : ''
-        }
-
-        ${
-          selectedItems.length === 0
-            ? `<p class="text-sm text-[#64748B] py-4 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">Nada agendado para ${formatDateBr(selectedDate)}. Adicione uma tarefa acima ou selecione outro dia no calendário.</p>`
-            : `<div class="space-y-2.5">
-                ${selectedItems
-                  .map((item) => {
-                    if (item.type === 'task') {
-                      return `
-                        <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3">
-                          <div class="flex items-center gap-3 min-w-0">
-                            <button type="button" ${isPreview ? 'disabled' : ''} data-action="toggle-cal-task" data-id="${escapeHtml(item.id)}"
-                              class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${isPreview ? 'opacity-60' : 'cursor-pointer'} ${
-                                item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 hover:border-[#FF7314]'
-                              }">${item.done ? '✓' : ''}</button>
-                            <div class="min-w-0">
-                              <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">Tarefa</span>
-                                ${isAdminMode ? `<span class="text-xs font-bold text-[#FF7314]">${escapeHtml(item.clientName)}</span>` : ''}
+            ${
+              selectedItems.length === 0
+                ? `<p class="text-xs text-[#64748B] py-4 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">Sem tarefas, briefings ou entregas neste dia.</p>`
+                : `<div class="space-y-2">
+                    ${selectedItems
+                      .map((item) => {
+                        if (item.type === 'task') {
+                          return `
+                            <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5">
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                <button type="button" ${isPreview ? 'disabled' : ''} data-action="toggle-cal-task" data-id="${escapeHtml(item.id)}"
+                                  class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-xs transition-colors ${isPreview ? 'opacity-60' : 'cursor-pointer'} ${
+                                    item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 hover:border-[#FF7314]'
+                                  }">${item.done ? '✓' : ''}</button>
+                                <div class="min-w-0">
+                                  <p class="text-xs sm:text-sm font-bold truncate ${item.done ? 'line-through text-[#94A3B8]' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
+                                  ${isAdminMode ? `<p class="text-[11px] font-semibold text-[#FF7314] truncate">${escapeHtml(item.clientName)}</p>` : ''}
+                                </div>
                               </div>
-                              <p class="text-sm font-bold mt-0.5 ${item.done ? 'line-through text-[#94A3B8]' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
+                              ${!isPreview ? `<button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" title="Excluir tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer shrink-0">✕</button>` : ''}
                             </div>
-                          </div>
-                          ${!isPreview ? `<button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer shrink-0">Excluir</button>` : ''}
-                        </div>
-                      `;
-                    }
-                    if (item.type === 'briefing') {
-                      return `
-                        <div class="p-3.5 rounded-2xl bg-[#FFF5EE]/60 border border-[#FFD7BA] flex flex-wrap items-center justify-between gap-3">
-                          <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF7314] text-white">Briefing</span>
-                              ${isAdminMode ? `<span class="text-xs font-bold text-[#C2410C]">${escapeHtml(item.clientName)}</span>` : ''}
+                          `;
+                        }
+                        if (item.type === 'briefing') {
+                          return `
+                            <div class="p-3 rounded-2xl bg-[#FFF5EE]/70 border border-[#FFD7BA] space-y-1.5">
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF7314] text-white">Briefing</span>
+                                <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-[#FF7314] hover:underline cursor-pointer">Abrir →</button>
+                              </div>
+                              <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
+                              <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
                             </div>
-                            <p class="text-sm font-bold text-[#0F172A] mt-0.5">${escapeHtml(item.title)}</p>
-                            <p class="text-xs text-[#64748B]">${escapeHtml(item.sub)}</p>
-                          </div>
-                          <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}"
-                            class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer shrink-0">
-                            Ver briefing →
-                          </button>
-                        </div>
-                      `;
-                    }
-                    return `
-                      <div class="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                          <div class="flex flex-wrap items-center gap-2">
+                          `;
+                        }
+                        return `
+                          <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1">
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
-                            ${isAdminMode ? `<span class="text-xs font-bold text-emerald-800">${escapeHtml(item.clientName)}</span>` : ''}
+                            <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
+                            <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
                           </div>
-                          <p class="text-sm font-bold text-[#0F172A] mt-0.5">${escapeHtml(item.title)}</p>
-                          <p class="text-xs text-[#64748B]">${escapeHtml(item.sub)}</p>
-                        </div>
-                      </div>
-                    `;
-                  })
-                  .join('')}
-               </div>`
-        }
+                        `;
+                      })
+                      .join('')}
+                   </div>`
+            }
+          </div>
+
+          <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Datas importantes do mês</h3>
+                <p class="text-[11px] text-[#64748B]">Feriados e datas comemorativas para planejar conteúdos.</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-extrabold">${monthImportantDates.length}</span>
+            </div>
+
+            ${
+              monthImportantDates.length === 0
+                ? `<p class="text-xs text-[#64748B] py-3 text-center">Nenhuma data especial cadastrada neste mês.</p>`
+                : `<div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                    ${monthImportantDates
+                      .map((h) => {
+                        const km = kindMeta[h.kind] || kindMeta.comemorativa;
+                        const dayNum = h.date.slice(8, 10);
+                        const isSel = h.date === selectedDate;
+                        return `
+                          <div data-action="select-cal-day" data-date="${h.date}"
+                            class="p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
+                              isSel ? 'bg-[#FFF5EE] border-[#FF7314]' : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#FFD7BA]'
+                            }">
+                            <div class="flex items-center gap-3 min-w-0">
+                              <div class="w-9 h-9 rounded-xl bg-white border border-[#E2E8F0] flex flex-col items-center justify-center shrink-0">
+                                <span class="font-display text-xs font-extrabold text-[#0F172A] leading-none">${dayNum}</span>
+                                <span class="w-1.5 h-1.5 rounded-full mt-1 ${km.dotCls}"></span>
+                              </div>
+                              <div class="min-w-0">
+                                <p class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(h.title)}</p>
+                                <p class="text-[10px] font-semibold text-[#64748B]">${km.label}</p>
+                              </div>
+                            </div>
+                            ${
+                              !isPreview
+                                ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(h.date)}" data-title="${escapeHtml(`Conteúdo — ${h.title}`)}" data-client-id="${escapeHtml(defaultClientId)}"
+                                     class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer shrink-0">
+                                     + Briefing
+                                   </button>`
+                                : ''
+                            }
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                   </div>`
+            }
+          </div>
+        </aside>
       </div>
     </section>
   `;
@@ -2572,14 +2830,14 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
             : ''
         }
 
-        <section class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div class="flex items-center gap-4 sm:gap-5">
+        <section class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
             ${
               logo
-                ? `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-[#E2E8F0] p-2 flex items-center justify-center shrink-0">
+                ? `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-[#E2E8F0] p-2 flex items-center justify-center shrink-0">
                      <img src="${escapeHtml(logo)}" alt="${escapeHtml(clientRecord.name)}" class="max-h-full max-w-full object-contain" />
                    </div>`
-                : `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-2xl font-extrabold flex items-center justify-center shrink-0">
+                : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-xl font-extrabold flex items-center justify-center shrink-0">
                      ${escapeHtml(clientRecord.name.slice(0, 2).toUpperCase())}
                    </div>`
             }
@@ -2588,14 +2846,20 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.cls}">${badge.label}</span>
                 <span class="text-xs font-semibold text-[#475569]">${escapeHtml(clientRecord.segment || 'Instituição')}</span>
               </div>
-              <h1 class="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">${escapeHtml(clientRecord.name)}</h1>
-              <p class="text-sm text-[#475569] mt-0.5">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')}</p>
+              <h1 class="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">${escapeHtml(clientRecord.name)}</h1>
+              <p class="text-xs sm:text-sm text-[#475569]">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')}</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="hidden xl:flex items-center gap-2 text-xs">
+              <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Briefings:</span> <strong class="text-[#0F172A]">${allClientBriefings.length}</strong></div>
+              <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Ideias:</span> <strong class="text-[#00B4DF]">${allClientIdeas.length}</strong></div>
+              <div class="px-3 py-2 rounded-xl ${waitingCount > 0 ? 'bg-amber-50 border-amber-300' : 'bg-[#F8FAFC] border-[#E2E8F0]'} border"><span class="text-[#64748B]">P/ aprovar:</span> <strong class="${waitingCount > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${waitingCount}</strong></div>
+              <div class="px-3 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]"><span class="text-[#C2410C]">Meta Reels:</span> <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)}/mês</strong></div>
+            </div>
             <a href="${waMsg}" target="_blank" rel="noopener noreferrer"
-               class="btn-shine inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/20">
+               class="btn-shine inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/20">
               <span>Falar com a Yuuki</span>
             </a>
           </div>
@@ -2603,56 +2867,33 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
 
         ${renderBrandKitStrip(clientRecord)}
 
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border ${waitingCount > 0 ? 'border-amber-300 bg-amber-50/30' : 'border-[#E2E8F0]'} p-5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Aguardando aprovação</p>
-            <p class="mt-2 font-display text-3xl font-extrabold ${waitingCount > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${waitingCount}</p>
-            <p class="text-xs text-[#64748B] mt-1">Entregas prontas p/ revisão</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Briefings em análise</p>
-            <p class="mt-2 font-display text-3xl font-extrabold text-[#0F172A]">${briefingsInReview}</p>
-            <p class="text-xs text-[#64748B] mt-1">De ${allClientBriefings.length} enviados</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Banco de ideias</p>
-            <p class="mt-2 font-display text-3xl font-extrabold text-[#00B4DF]">${allClientIdeas.length}</p>
-            <p class="text-xs text-[#64748B] mt-1">Ideias da escola + Yuuki</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
-            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Meta mensal de Reels</p>
-            <p class="mt-2 font-display text-3xl font-extrabold text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)}</p>
-            <p class="text-xs text-[#64748B] mt-1">Produções previstas/mês</p>
-          </div>
-        </section>
-
         <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
+          <button type="button" data-client-tab="calendar"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'calendar' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            <span>Calendário</span>
+          </button>
           <button type="button" data-client-tab="briefings"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'briefings' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'briefings' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
             Análise de Briefings (${allClientBriefings.length})
           </button>
           <button type="button" data-client-tab="ideas"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'ideas' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'ideas' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
             Banco de Ideias (${allClientIdeas.length})
           </button>
           <button type="button" data-client-tab="deliverables"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'deliverables' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'deliverables' ? 'bg-[#0F172A] text-white shadow-sm' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
             <span>Entregas (${clientDeliverables.length})</span>
             ${waitingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${waitingCount}</span>` : ''}
-          </button>
-          <button type="button" data-client-tab="calendar"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'calendar' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
-            Calendário
           </button>
         </div>
 
         ${
-          state.clientTab === 'briefings'
-            ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-            : state.clientTab === 'ideas'
-              ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-              : state.clientTab === 'calendar'
-                ? renderCalendarSection({ deliverables: clientDeliverables, briefings: allClientBriefings, calendarTasks: clientCalendarTasks, activeClient: clientRecord, allClients: ds.clients, isAdminMode: false, isPreview: isAdminPreview })
+          state.clientTab === 'calendar'
+            ? renderCalendarSection({ deliverables: clientDeliverables, briefings: allClientBriefings, calendarTasks: clientCalendarTasks, activeClient: clientRecord, allClients: ds.clients, isAdminMode: false, isPreview: isAdminPreview })
+            : state.clientTab === 'briefings'
+              ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+              : state.clientTab === 'ideas'
+                ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
                 : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
         }
       </div>
@@ -3219,7 +3460,7 @@ function openDeliverableModal(item = null) {
   });
 }
 
-function openBriefingModal(existingItem = null, fixedClientId = '') {
+function openBriefingModal(existingItem = null, fixedClientId = '', prefill = {}) {
   if (!requireAuthForMutation(state.view === 'open-admin' || state.isAdmin)) return;
   if (state.clients.length === 0) {
     showToast('Cadastre ao menos um cliente primeiro.', 'info');
@@ -3229,6 +3470,8 @@ function openBriefingModal(existingItem = null, fixedClientId = '') {
   if (!root) return;
   const isEdit = Boolean(existingItem);
   const selectedClientId = existingItem?.clientId || fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+  const initialTitle = existingItem?.title || prefill.title || '';
+  const initialDate = existingItem?.desiredDate || prefill.desiredDate || '';
 
   root.innerHTML = `
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
@@ -3239,7 +3482,7 @@ function openBriefingModal(existingItem = null, fixedClientId = '') {
         </div>
         <form id="modal-briefing-form" class="mt-5 space-y-4">
           ${state.isAdmin ? `<div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : `<input type="hidden" name="clientId" value="${escapeHtml(selectedClientId)}" />`}
-          <div><label class="block text-xs font-bold mb-1">Título do briefing *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(existingItem?.title || '')}" placeholder="Ex: Reel campanha de matrículas 2027" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          <div><label class="block text-xs font-bold mb-1">Título do briefing *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(initialTitle)}" placeholder="Ex: Reel campanha de matrículas 2027" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div><label class="block text-xs font-bold mb-1">Objetivo *</label><select name="objective" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(BRIEFING_OBJECTIVES).map(([k, v]) => `<option value="${k}" ${existingItem?.objective === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
             <div><label class="block text-xs font-bold mb-1">Formato *</label><select name="format" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(BRIEFING_FORMATS).map(([k, v]) => `<option value="${k}" ${existingItem?.format === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -3251,7 +3494,7 @@ function openBriefingModal(existingItem = null, fixedClientId = '') {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-bold mb-1">Link de referência (opcional)</label><input name="referenceUrl" type="url" maxlength="500" value="${escapeHtml(existingItem?.referenceUrl || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">Data desejada (aparece no calendário)</label><input name="desiredDate" type="date" value="${escapeHtml(existingItem?.desiredDate || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Data desejada (aparece no calendário)</label><input name="desiredDate" type="date" value="${escapeHtml(initialDate)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           ${
             state.isAdmin
@@ -3616,9 +3859,28 @@ function wireSharedPortalEvents() {
     state.selectedCalendarDate = today;
     render();
   });
+  document.querySelector('[data-action="toggle-cal-holidays"]')?.addEventListener('click', () => {
+    state.calendarShowHolidays = !state.calendarShowHolidays;
+    render();
+  });
+  document.querySelectorAll('[data-action="new-briefing-for-date"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openBriefingModal(null, btn.dataset.clientId || '', {
+        title: btn.dataset.title || '',
+        desiredDate: btn.dataset.date || '',
+      });
+    });
+  });
   document.querySelectorAll('[data-action="select-cal-day"]').forEach((cell) => {
     cell.addEventListener('click', (e) => {
-      if (e.target.closest('button[data-action="new-cal-task"]') || e.target.closest('[data-action="jump-to-briefing"]')) return;
+      if (
+        e.target.closest('button[data-action="new-cal-task"]') ||
+        e.target.closest('[data-action="jump-to-briefing"]') ||
+        e.target.closest('[data-action="new-briefing-for-date"]')
+      ) {
+        return;
+      }
       state.selectedCalendarDate = cell.dataset.date;
       render();
     });

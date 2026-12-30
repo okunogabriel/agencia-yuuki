@@ -2468,58 +2468,125 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
     comemorativa: { label: 'Data especial', pillCls: 'bg-amber-50 border-amber-200 text-amber-800', dotCls: 'bg-amber-500' },
   };
 
+  const shortMonths = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const monthsWithActivity = new Set();
+  calendarTasks.forEach((t) => {
+    if ((t.date || '').startsWith(`${year}-`)) monthsWithActivity.add(t.date.slice(0, 7));
+  });
+  briefings.forEach((b) => {
+    if ((b.desiredDate || '').startsWith(`${year}-`)) monthsWithActivity.add(b.desiredDate.slice(0, 7));
+  });
+  deliverables.forEach((d) => {
+    if ((d.dueDate || '').startsWith(`${year}-`)) monthsWithActivity.add(d.dueDate.slice(0, 7));
+  });
+
   return `
     <section class="space-y-5">
-      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div class="space-y-1.5">
-          <div class="flex flex-wrap items-center gap-3">
-            <h2 class="font-display text-2xl font-extrabold text-[#0F172A] tracking-tight">${escapeHtml(formatMonthLabel(ym))}</h2>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-action="cal-prev" class="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-sm font-bold flex items-center justify-center cursor-pointer">←</button>
-              <button type="button" data-action="cal-today" class="px-3 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-xs font-bold text-[#0F172A] cursor-pointer">Hoje</button>
-              <button type="button" data-action="cal-next" class="w-8 h-8 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-sm font-bold flex items-center justify-center cursor-pointer">→</button>
+      <div class="relative overflow-hidden rounded-3xl bg-[#131316] border border-[#FF7314]/30 text-white shadow-lg p-5 sm:p-6 grid-bg space-y-5">
+        <div class="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#FF7314]/25 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="space-y-2.5">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF7314]/15 border border-[#FF7314]/35 text-[#FFD7BA] text-[11px] font-extrabold uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+              Calendário Editorial Yuuki
+            </span>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="inline-flex items-center bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-1">
+                <button type="button" data-action="cal-prev" aria-label="Mês anterior"
+                  class="w-9 h-9 rounded-xl text-white hover:bg-[#FF7314] transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+                  ←
+                </button>
+                <h2 class="w-[176px] sm:w-[196px] text-center font-display text-lg sm:text-xl font-extrabold text-white tracking-tight select-none shrink-0">
+                  ${escapeHtml(formatMonthLabel(ym))}
+                </h2>
+                <button type="button" data-action="cal-next" aria-label="Próximo mês"
+                  class="w-9 h-9 rounded-xl text-white hover:bg-[#FF7314] transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+                  →
+                </button>
+              </div>
+              <button type="button" data-action="cal-today"
+                class="h-11 px-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-[#FFD7BA] hover:text-white transition-colors cursor-pointer">
+                Ir para Hoje
+              </button>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#64748B]">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#00B4DF]"></span>${monthTaskCount} ${monthTaskCount === 1 ? 'tarefa' : 'tarefas'}</span>
-            <span>•</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>${monthBriefingCount} ${monthBriefingCount === 1 ? 'briefing' : 'briefings'}</span>
-            <span>•</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${monthDeliverableCount} ${monthDeliverableCount === 1 ? 'entrega' : 'entregas'}</span>
-            <span>•</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>${monthImportantDates.length} datas importantes</span>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-action="toggle-cal-holidays"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                state.calendarShowHolidays
+                  ? 'bg-[#FF7314]/20 text-[#FFD7BA] border-[#FF7314]/50 hover:bg-[#FF7314]/30'
+                  : 'bg-white/5 text-zinc-400 border-white/15 hover:text-white'
+              }">
+              ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
+            </button>
+            ${
+              isAdminMode
+                ? `<select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white focus:border-[#FF7314] focus:outline-none">
+                     <option value="all" class="text-[#0F172A]">Todos os clientes</option>
+                     ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" class="text-[#0F172A]" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                   </select>`
+                : ''
+            }
+            ${
+              !isPreview
+                ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                     class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-colors cursor-pointer">
+                     + Briefing
+                   </button>
+                   <button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                     class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/30 cursor-pointer">
+                     + Nova tarefa
+                   </button>`
+                : ''
+            }
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" data-action="toggle-cal-holidays"
-            class="px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-              state.calendarShowHolidays
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]'
-            }">
-            ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
-          </button>
-          ${
-            isAdminMode
-              ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
-                   <option value="all">Todos os clientes</option>
-                   ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-                 </select>`
-              : ''
-          }
-          ${
-            !isPreview
-              ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
-                   class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">
-                   + Briefing
-                 </button>
-                 <button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
-                   class="btn-shine px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
-                   + Nova tarefa
-                 </button>`
-              : ''
-          }
+        <div class="relative z-10 grid grid-cols-6 sm:grid-cols-12 gap-1.5 pt-1">
+          ${shortMonths
+            .map((label, idx) => {
+              const targetYm = `${year}-${String(idx + 1).padStart(2, '0')}`;
+              const isActive = targetYm === ym;
+              const isCurrentReal = targetYm === currentMonthStr();
+              const hasActivity = monthsWithActivity.has(targetYm);
+              return `
+                <button type="button" data-action="cal-set-month" data-ym="${targetYm}"
+                  class="relative py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
+                    isActive
+                      ? 'bg-[#FF7314] text-white shadow-md shadow-[#FF7314]/35'
+                      : isCurrentReal
+                        ? 'bg-white/10 text-[#FFD7BA] border border-[#FF7314]/45 hover:bg-white/20'
+                        : 'bg-white/5 text-zinc-300 hover:bg-white/15 hover:text-white'
+                  }">
+                  <span>${label}</span>
+                  ${hasActivity ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isActive ? 'bg-white' : 'bg-[#FF7314]'}"></span>` : ''}
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+
+        <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-[#00B4DF]"></span>Tarefas</span>
+            <strong class="font-display text-sm font-extrabold text-white">${monthTaskCount}</strong>
+          </div>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>Briefings</span>
+            <strong class="font-display text-sm font-extrabold text-white">${monthBriefingCount}</strong>
+          </div>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Entregas</span>
+            <strong class="font-display text-sm font-extrabold text-white">${monthDeliverableCount}</strong>
+          </div>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Datas do mês</span>
+            <strong class="font-display text-sm font-extrabold text-[#FFD7BA]">${monthImportantDates.length}</strong>
+          </div>
         </div>
       </div>
 
@@ -3858,6 +3925,15 @@ function wireSharedPortalEvents() {
     state.calendarMonth = today.slice(0, 7);
     state.selectedCalendarDate = today;
     render();
+  });
+  document.querySelectorAll('[data-action="cal-set-month"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetYm = btn.dataset.ym;
+      if (targetYm && /^\d{4}-\d{2}$/.test(targetYm)) {
+        state.calendarMonth = targetYm;
+        render();
+      }
+    });
   });
   document.querySelector('[data-action="toggle-cal-holidays"]')?.addEventListener('click', () => {
     state.calendarShowHolidays = !state.calendarShowHolidays;

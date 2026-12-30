@@ -1978,7 +1978,7 @@ function renderTopBar() {
         <div class="bg-[#131316] text-white px-4 py-2 text-xs">
           <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
+              <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse shrink-0"></span>
               <span><strong>Modo Aberto (Prévia):</strong> navegue livremente entre <strong>Admin</strong> e <strong>Cliente</strong>. Para salvar dados reais, faça login.</span>
             </div>
             <div class="flex items-center gap-2">
@@ -2812,7 +2812,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
             ${cells
               .map((cell) => {
                 if (cell.empty) {
-                  return `<div class="min-h-[92px] sm:min-h-[118px] bg-slate-50/60"></div>`;
+                  return `<div class="min-h-[60px] sm:min-h-[118px] bg-slate-50/60"></div>`;
                 }
                 const cellBg = cell.isSelected
                   ? 'bg-[#FFF5EE]/80 ring-2 ring-inset ring-[#FF7314]'
@@ -2828,10 +2828,28 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                 const visibleItems = cell.items.slice(0, pillBudget);
                 const extraCount = Math.max(0, cell.items.length - pillBudget);
 
+                const mobileDots = [];
+                cell.holidays.slice(0, 1).forEach((h) => {
+                  const km = kindMeta[h.kind] || kindMeta.comemorativa;
+                  mobileDots.push({ cls: km.dotCls, label: `${h.title} (${km.label})` });
+                });
+                cell.items.slice(0, 3).forEach((item) => {
+                  const dotCls =
+                    item.type === 'briefing'
+                      ? 'bg-[#FF7314]'
+                      : item.type === 'deliverable'
+                        ? 'bg-emerald-500'
+                        : item.done
+                          ? 'bg-slate-300'
+                          : 'bg-[#00B4DF]';
+                  mobileDots.push({ cls: dotCls, label: item.title });
+                });
+                const mobileTotal = cell.holidays.length + cell.items.length;
+
                 return `
                   <div data-action="select-cal-day" data-date="${cell.iso}"
-                    class="group min-h-[92px] sm:min-h-[118px] p-1.5 sm:p-2 cursor-pointer transition-colors ${cellBg}">
-                    <div class="flex items-center justify-between gap-1 mb-1">
+                    class="group min-h-[60px] sm:min-h-[118px] p-1 sm:p-2 cursor-pointer transition-colors flex flex-col justify-between sm:block ${cellBg}">
+                    <div class="flex items-center justify-center sm:justify-between gap-1 mb-1">
                       <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${
                         cell.isToday
                           ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/35'
@@ -2846,11 +2864,22 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                       ${
                         !isPreview
                           ? `<button type="button" data-action="new-cal-task" data-date="${cell.iso}" data-client-id="${escapeHtml(defaultClientId)}" title="Adicionar tarefa em ${formatDateBr(cell.iso)}"
-                               class="opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-md bg-[#FFF5EE] text-[#FF7314] hover:bg-[#FF7314] hover:text-white text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer">+</button>`
+                               class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-md bg-[#FFF5EE] text-[#FF7314] hover:bg-[#FF7314] hover:text-white text-xs font-extrabold items-center justify-center transition-all cursor-pointer">+</button>`
                           : ''
                       }
                     </div>
-                    <div class="space-y-1">
+
+                    <div class="sm:hidden flex items-center justify-center flex-wrap gap-1 min-h-[16px] pb-0.5">
+                      ${mobileDots
+                        .map(
+                          (d) =>
+                            `<span title="${escapeHtml(d.label)}" class="w-2 h-2 rounded-full ${d.cls} shrink-0"></span>`
+                        )
+                        .join('')}
+                      ${mobileTotal > mobileDots.length ? `<span class="text-[9px] font-extrabold text-[#64748B] leading-none">+${mobileTotal - mobileDots.length}</span>` : ''}
+                    </div>
+
+                    <div class="hidden sm:block space-y-1">
                       ${cell.holidays
                         .slice(0, 1)
                         .map((h) => {
@@ -2893,6 +2922,15 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                 `;
               })
               .join('')}
+          </div>
+          <div class="sm:hidden px-3 py-2.5 bg-[#FFF5EE]/60 border-t border-[#FFD7BA]/60 flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold text-[#64748B]">
+            <span>Toque em um dia para ver os detalhes abaixo</span>
+            <span class="inline-flex items-center gap-2">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#00B4DF]"></span>Tarefa</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>Briefing</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Entrega</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Data</span>
+            </span>
           </div>
         </div>
 
@@ -3060,7 +3098,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                                 <span class="w-1.5 h-1.5 rounded-full mt-1 ${km.dotCls}"></span>
                               </div>
                               <div class="min-w-0">
-                                <p class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(h.title)}</p>
+                                <p class="text-xs font-bold text-[#0F172A] leading-snug">${escapeHtml(h.title)}</p>
                                 <p class="text-[10px] font-semibold text-[#64748B]">${km.label}</p>
                               </div>
                             </div>
@@ -3498,9 +3536,9 @@ function renderAdminDashboard() {
                                   : `<div class="w-14 h-14 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-lg font-extrabold flex items-center justify-center shrink-0">${escapeHtml((c.name || 'CL').slice(0, 2).toUpperCase())}</div>`
                               }
                               <div class="min-w-0">
-                                <h2 class="font-display text-lg font-extrabold text-[#0F172A] group-hover:text-[#FF7314] transition-colors truncate">${escapeHtml(c.name)}</h2>
-                                <p class="text-xs font-semibold text-[#64748B] truncate">${escapeHtml(c.segment || 'Instituição')}</p>
-                                <p class="text-[11px] text-[#64748B] truncate mt-0.5">Login: <strong class="text-[#334155]">${escapeHtml(loginLabel)}</strong></p>
+                                <h2 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A] group-hover:text-[#FF7314] transition-colors leading-snug break-words">${escapeHtml(c.name)}</h2>
+                                <p class="text-xs font-semibold text-[#64748B] leading-snug">${escapeHtml(c.segment || 'Instituição')}</p>
+                                <p class="text-[11px] text-[#64748B] leading-snug break-words mt-0.5">Login: <strong class="text-[#334155]">${escapeHtml(loginLabel)}</strong></p>
                               </div>
                             </div>
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${st.cls}">${st.label}</span>
@@ -3631,8 +3669,8 @@ function renderAdminClientWorkspace(clientRecord, ds) {
                 <span class="text-xs font-semibold text-[#475569]">${escapeHtml(clientRecord.segment || 'Instituição')}</span>
                 <span class="text-xs text-[#94A3B8]">• Login: <strong class="text-[#334155]">${escapeHtml(loginLabel)}</strong></span>
               </div>
-              <h1 class="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight truncate">${escapeHtml(clientRecord.name)}</h1>
-              <p class="text-xs sm:text-sm text-[#475569] truncate">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')} &bull; Meta: <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)} Reels/mês</strong></p>
+              <h1 class="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight leading-snug break-words">${escapeHtml(clientRecord.name)}</h1>
+              <p class="mt-0.5 text-xs sm:text-sm text-[#475569] leading-snug">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')} &bull; Meta: <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)} Reels/mês</strong></p>
             </div>
           </div>
 
@@ -3862,6 +3900,7 @@ function renderAdminRequestsTab(requests) {
 function closeModal() {
   const root = document.getElementById('modal-root');
   if (root) root.innerHTML = '';
+  document.body.style.overflow = '';
 }
 
 function openSetPasswordModal(client) {
@@ -4590,81 +4629,82 @@ function openCalendarExportModal(fixedClientId = '') {
   const root = document.getElementById('modal-root');
   if (!root) return;
 
+  document.body.style.overflow = 'hidden';
   let includeHolidays = Boolean(state.calendarShowHolidays);
 
   const renderExportModal = () => {
     const data = buildCalendarMonthExportData(fixedClientId, includeHolidays);
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
-        <div class="bg-white rounded-3xl border border-[#FFD7BA] shadow-2xl w-full max-w-lg p-6 sm:p-7 my-auto space-y-5">
-          <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-            <div>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
+      <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" data-modal-backdrop>
+        <div class="bg-white rounded-3xl border border-[#FFD7BA] shadow-2xl w-full max-w-lg p-4 sm:p-7 my-auto space-y-3.5 sm:space-y-5 max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
+          <div class="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-[#E2E8F0]">
+            <div class="min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
                 Exportar Calendário
               </span>
-              <h2 class="mt-2 font-display text-xl font-extrabold text-[#0F172A]">${escapeHtml(data.monthLabel)}</h2>
+              <h2 class="mt-1.5 font-display text-lg sm:text-xl font-extrabold text-[#0F172A] leading-tight">${escapeHtml(data.monthLabel)}</h2>
               <p class="text-xs text-[#64748B] mt-0.5">Cliente: <strong class="text-[#0F172A]">${escapeHtml(data.clientName)}</strong></p>
             </div>
-            <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer">✕</button>
+            <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer shrink-0">✕</button>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <p class="text-[11px] font-semibold text-[#64748B]">Tarefas</p>
-              <p class="font-display text-base font-extrabold text-[#0F172A]">${data.counts.tasks}</p>
+          <div class="grid grid-cols-4 gap-1.5 sm:gap-2 text-center">
+            <div class="p-2 sm:p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <p class="text-[10px] sm:text-[11px] font-semibold text-[#64748B]">Tarefas</p>
+              <p class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">${data.counts.tasks}</p>
             </div>
-            <div class="p-2.5 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
-              <p class="text-[11px] font-semibold text-[#C2410C]">Briefings</p>
-              <p class="font-display text-base font-extrabold text-[#FF7314]">${data.counts.briefings}</p>
+            <div class="p-2 sm:p-2.5 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
+              <p class="text-[10px] sm:text-[11px] font-semibold text-[#C2410C]">Briefings</p>
+              <p class="font-display text-sm sm:text-base font-extrabold text-[#FF7314]">${data.counts.briefings}</p>
             </div>
-            <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
-              <p class="text-[11px] font-semibold text-emerald-700">Entregas</p>
-              <p class="font-display text-base font-extrabold text-emerald-800">${data.counts.deliverables}</p>
+            <div class="p-2 sm:p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <p class="text-[10px] sm:text-[11px] font-semibold text-emerald-700">Entregas</p>
+              <p class="font-display text-sm sm:text-base font-extrabold text-emerald-800">${data.counts.deliverables}</p>
             </div>
-            <div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <p class="text-[11px] font-semibold text-[#64748B]">Datas</p>
-              <p class="font-display text-base font-extrabold text-[#0F172A]">${data.counts.holidays}</p>
+            <div class="p-2 sm:p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <p class="text-[10px] sm:text-[11px] font-semibold text-[#64748B]">Datas</p>
+              <p class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">${data.counts.holidays}</p>
             </div>
           </div>
 
-          <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
-            <span class="text-xs sm:text-sm font-semibold text-[#0F172A]">Incluir feriados e datas comemorativas no arquivo</span>
-            <input id="chk-export-holidays" type="checkbox" ${includeHolidays ? 'checked' : ''} class="w-4 h-4 accent-[#FF7314] cursor-pointer" />
+          <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
+            <span class="text-xs sm:text-sm font-semibold text-[#0F172A] leading-snug">Incluir feriados e datas comemorativas no arquivo</span>
+            <input id="chk-export-holidays" type="checkbox" ${includeHolidays ? 'checked' : ''} class="w-4 h-4 accent-[#FF7314] cursor-pointer shrink-0" />
           </label>
 
-          <div class="space-y-2.5">
+          <div class="space-y-2 sm:space-y-2.5">
             <button type="button" id="btn-export-pdf"
-              class="btn-shine w-full p-4 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-left shadow-md shadow-[#FF7314]/25 transition-all cursor-pointer flex items-center justify-between gap-3">
-              <div>
+              class="btn-shine w-full p-3 sm:p-4 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-left shadow-md shadow-[#FF7314]/25 transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
                 <p class="font-display font-bold text-sm sm:text-base">Baixar em PDF / Imprimir</p>
-                <p class="text-xs text-white/90 mt-0.5">Calendário visual em grade A4 + tabela detalhada com a identidade da Yuuki.</p>
+                <p class="text-[11px] sm:text-xs text-white/90 mt-0.5 leading-snug">Calendário visual em grade A4 + tabela detalhada da Yuuki.</p>
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-extrabold shrink-0">PDF</span>
             </button>
 
             <button type="button" id="btn-export-csv"
-              class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
-              <div>
-                <p class="font-display font-bold text-sm text-[#0F172A]">Baixar Planilha (Excel / Google Sheets)</p>
-                <p class="text-xs text-[#64748B] mt-0.5">Arquivo .csv pronto com datas, tipos, títulos e status do mês.</p>
+              class="w-full p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-display font-bold text-xs sm:text-sm text-[#0F172A]">Baixar Planilha (Excel / Google Sheets)</p>
+                <p class="text-[11px] sm:text-xs text-[#64748B] mt-0.5 leading-snug">Arquivo .csv pronto com datas, tipos, títulos e status.</p>
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-xs font-extrabold shrink-0">.CSV</span>
             </button>
 
             <button type="button" id="btn-export-ics"
-              class="w-full p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
-              <div>
-                <p class="font-display font-bold text-sm text-[#0F172A]">Baixar para Google Agenda / Celular</p>
-                <p class="text-xs text-[#64748B] mt-0.5">Arquivo .ics para importar todos os compromissos direto na sua agenda.</p>
+              class="w-full p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-display font-bold text-xs sm:text-sm text-[#0F172A]">Baixar para Google Agenda / Celular</p>
+                <p class="text-[11px] sm:text-xs text-[#64748B] mt-0.5 leading-snug">Arquivo .ics para importar direto na sua agenda.</p>
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-xs font-extrabold shrink-0">.ICS</span>
             </button>
 
             <button type="button" id="btn-export-whatsapp"
-              class="w-full p-3.5 rounded-2xl bg-white hover:bg-emerald-50/70 border border-[#E2E8F0] hover:border-emerald-200 text-left transition-all cursor-pointer flex items-center justify-between gap-3">
-              <div>
-                <p class="font-display font-bold text-sm text-[#0F172A]">Copiar resumo pronto para WhatsApp</p>
-                <p class="text-xs text-[#64748B] mt-0.5">Texto organizado por data para colar direto no grupo da escola.</p>
+              class="w-full p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-emerald-50/70 border border-[#E2E8F0] hover:border-emerald-200 text-left transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-display font-bold text-xs sm:text-sm text-[#0F172A]">Copiar resumo pronto para WhatsApp</p>
+                <p class="text-[11px] sm:text-xs text-[#64748B] mt-0.5 leading-snug">Texto organizado por data para colar no grupo da escola.</p>
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold shrink-0">Copiar</span>
             </button>

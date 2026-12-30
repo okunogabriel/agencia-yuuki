@@ -2480,35 +2480,43 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
     if ((d.dueDate || '').startsWith(`${year}-`)) monthsWithActivity.add(d.dueDate.slice(0, 7));
   });
 
+  const [ymYear, ymMonthIdx] = ym.split('-');
+  const monthOnlyName = formatMonthLabel(ym).replace(/\s+\d{4}$/, '');
+
   return `
     <section class="space-y-5">
-      <div class="relative overflow-hidden rounded-3xl bg-[#131316] border border-[#FF7314]/30 text-white shadow-lg p-5 sm:p-6 grid-bg space-y-5">
-        <div class="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#FF7314]/25 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
+      <div class="relative overflow-hidden rounded-3xl bg-white border border-[#FFD7BA] shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
+        <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-[560px] h-48 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
+        <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+             class="hidden md:block pointer-events-none select-none absolute -right-6 -top-4 w-48 opacity-[0.06] rotate-12" />
 
         <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div class="space-y-2.5">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF7314]/15 border border-[#FF7314]/35 text-[#FFD7BA] text-[11px] font-extrabold uppercase tracking-wider">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
+              <span class="relative flex h-2 w-2 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF7314] opacity-70"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-[#FF7314]"></span>
+              </span>
               Calendário Editorial Yuuki
             </span>
 
             <div class="flex flex-wrap items-center gap-2.5">
-              <div class="inline-flex items-center bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-1">
+              <div class="inline-flex items-center bg-[#FFF5EE] border border-[#FFD7BA] rounded-2xl p-1 shadow-xs">
                 <button type="button" data-action="cal-prev" aria-label="Mês anterior"
-                  class="w-9 h-9 rounded-xl text-white hover:bg-[#FF7314] transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+                  class="w-9 h-9 rounded-xl bg-white text-[#0F172A] hover:bg-[#FF7314] hover:text-white border border-[#FFD7BA]/60 shadow-xs transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
                   ←
                 </button>
-                <h2 class="w-[176px] sm:w-[196px] text-center font-display text-lg sm:text-xl font-extrabold text-white tracking-tight select-none shrink-0">
-                  ${escapeHtml(formatMonthLabel(ym))}
+                <h2 class="w-[176px] sm:w-[196px] text-center font-display text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight select-none shrink-0">
+                  ${escapeHtml(monthOnlyName)} <span class="text-[#FF7314]">${escapeHtml(ymYear)}</span>
                 </h2>
                 <button type="button" data-action="cal-next" aria-label="Próximo mês"
-                  class="w-9 h-9 rounded-xl text-white hover:bg-[#FF7314] transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
+                  class="w-9 h-9 rounded-xl bg-white text-[#0F172A] hover:bg-[#FF7314] hover:text-white border border-[#FFD7BA]/60 shadow-xs transition-colors text-base font-extrabold flex items-center justify-center cursor-pointer shrink-0">
                   →
                 </button>
               </div>
               <button type="button" data-action="cal-today"
-                class="h-11 px-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-[#FFD7BA] hover:text-white transition-colors cursor-pointer">
+                class="h-11 px-4 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#FFD7BA] text-xs font-bold text-[#FF7314] transition-colors cursor-pointer shadow-xs">
                 Ir para Hoje
               </button>
             </div>
@@ -2518,27 +2526,27 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
             <button type="button" data-action="toggle-cal-holidays"
               class="px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                 state.calendarShowHolidays
-                  ? 'bg-[#FF7314]/20 text-[#FFD7BA] border-[#FF7314]/50 hover:bg-[#FF7314]/30'
-                  : 'bg-white/5 text-zinc-400 border-white/15 hover:text-white'
+                  ? 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'
               }">
               ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
             </button>
             ${
               isAdminMode
-                ? `<select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white focus:border-[#FF7314] focus:outline-none">
-                     <option value="all" class="text-[#0F172A]">Todos os clientes</option>
-                     ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" class="text-[#0F172A]" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                ? `<select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                     <option value="all">Todos os clientes</option>
+                     ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                    </select>`
                 : ''
             }
             ${
               !isPreview
                 ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
-                     class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-colors cursor-pointer">
+                     class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-colors cursor-pointer shadow-xs">
                      + Briefing
                    </button>
                    <button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
-                     class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/30 cursor-pointer">
+                     class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 cursor-pointer">
                      + Nova tarefa
                    </button>`
                 : ''
@@ -2546,7 +2554,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
           </div>
         </div>
 
-        <div class="relative z-10 grid grid-cols-6 sm:grid-cols-12 gap-1.5 pt-1">
+        <div class="relative z-10 grid grid-cols-6 sm:grid-cols-12 gap-1.5 p-1.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
           ${shortMonths
             .map((label, idx) => {
               const targetYm = `${year}-${String(idx + 1).padStart(2, '0')}`;
@@ -2557,35 +2565,35 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                 <button type="button" data-action="cal-set-month" data-ym="${targetYm}"
                   class="relative py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
                     isActive
-                      ? 'bg-[#FF7314] text-white shadow-md shadow-[#FF7314]/35'
+                      ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/30'
                       : isCurrentReal
-                        ? 'bg-white/10 text-[#FFD7BA] border border-[#FF7314]/45 hover:bg-white/20'
-                        : 'bg-white/5 text-zinc-300 hover:bg-white/15 hover:text-white'
+                        ? 'bg-[#FFF5EE] text-[#FF7314] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white'
+                        : 'bg-white text-[#475569] hover:bg-[#FFF5EE] hover:text-[#FF7314]'
                   }">
                   <span>${label}</span>
-                  ${hasActivity ? `<span class="w-1 h-1 rounded-full mt-0.5 ${isActive ? 'bg-white' : 'bg-[#FF7314]'}"></span>` : ''}
+                  ${hasActivity ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isActive ? 'bg-white' : 'bg-[#FF7314]'}"></span>` : ''}
                 </button>
               `;
             })
             .join('')}
         </div>
 
-        <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-[#00B4DF]"></span>Tarefas</span>
-            <strong class="font-display text-sm font-extrabold text-white">${monthTaskCount}</strong>
+        <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] transition-colors flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-[#475569] font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-[#00B4DF]"></span>Tarefas</span>
+            <strong class="font-display text-base font-extrabold text-[#0F172A]">${monthTaskCount}</strong>
           </div>
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>Briefings</span>
-            <strong class="font-display text-sm font-extrabold text-white">${monthBriefingCount}</strong>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-[#FFF5EE]/70 border border-[#FFD7BA] flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-[#C2410C] font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-[#FF7314]"></span>Briefings</span>
+            <strong class="font-display text-base font-extrabold text-[#FF7314]">${monthBriefingCount}</strong>
           </div>
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Entregas</span>
-            <strong class="font-display text-sm font-extrabold text-white">${monthDeliverableCount}</strong>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] transition-colors flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-[#475569] font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Entregas</span>
+            <strong class="font-display text-base font-extrabold text-[#0F172A]">${monthDeliverableCount}</strong>
           </div>
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-            <span class="inline-flex items-center gap-2 text-xs text-zinc-300 font-medium"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Datas do mês</span>
-            <strong class="font-display text-sm font-extrabold text-[#FFD7BA]">${monthImportantDates.length}</strong>
+          <div class="px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] transition-colors flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-xs text-[#475569] font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Datas do mês</span>
+            <strong class="font-display text-base font-extrabold text-[#FF7314]">${monthImportantDates.length}</strong>
           </div>
         </div>
       </div>

@@ -309,6 +309,9 @@ const state = {
   authError: null,
   showBrowserFallback: window.self !== window.top,
   adminTab: 'briefings',
+  adminSelectedClientId: null,
+  adminClientTab: 'calendar',
+  adminShowRequests: false,
   clientTab: 'calendar',
   previewClientId: null,
   searchQuery: '',
@@ -322,6 +325,7 @@ const state = {
   calendarMonth: currentMonthStr(),
   selectedCalendarDate: todayIso(),
   calendarShowHolidays: true,
+  editingCalTaskId: null,
   clients: [],
   deliverables: [],
   briefings: [],
@@ -830,6 +834,9 @@ async function handleSignOut() {
   state.calendarTasks = [];
   state.accessRequests = [];
   state.previewClientId = null;
+  state.adminSelectedClientId = null;
+  state.adminShowRequests = false;
+  state.editingCalTaskId = null;
   state.authError = null;
   await signOut(auth);
   setRouteView('open-client', '/portal');
@@ -1141,10 +1148,25 @@ async function removeClient(clientId, name) {
     batch.delete(doc(db, 'clients', clientId));
     await batch.commit();
     if (state.previewClientId === clientId) state.previewClientId = null;
+    if (state.adminSelectedClientId === clientId) state.adminSelectedClientId = null;
     showToast('Cliente e dados vinculados removidos.');
   } catch (err) {
     showToast('Erro ao remover cliente.', 'error');
     handleFirestoreError(err, OperationType.DELETE, `clients/${clientId}`);
+  }
+}
+
+async function quickUpdateClientStatus(clientId, status) {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'clients', clientId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    showToast('Status do cliente atualizado.');
+  } catch (err) {
+    showToast('Erro ao atualizar status do cliente.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `clients/${clientId}`);
   }
 }
 
@@ -1194,6 +1216,20 @@ async function removeDeliverable(deliverableId) {
   } catch (err) {
     showToast('Erro ao excluir entrega.', 'error');
     handleFirestoreError(err, OperationType.DELETE, `deliverables/${deliverableId}`);
+  }
+}
+
+async function quickUpdateDeliverable(deliverableId, patch, toastMsg = 'Entrega atualizada.') {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'deliverables', deliverableId), {
+      ...patch,
+      updatedAt: serverTimestamp(),
+    });
+    showToast(toastMsg);
+  } catch (err) {
+    showToast('Erro ao atualizar entrega.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `deliverables/${deliverableId}`);
   }
 }
 
@@ -1300,6 +1336,20 @@ async function removeBriefing(briefingId) {
   }
 }
 
+async function quickUpdateBriefing(briefingId, patch, toastMsg = 'Briefing atualizado.') {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'briefings', briefingId), {
+      ...patch,
+      updatedAt: serverTimestamp(),
+    });
+    showToast(toastMsg);
+  } catch (err) {
+    showToast('Erro ao atualizar briefing.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `briefings/${briefingId}`);
+  }
+}
+
 async function promoteBriefingToDeliverable(briefing) {
   if (!requireAuthForMutation(true)) return;
   const categoryMap = { reels: 'reels', ads: 'campanha', carrossel: 'arte', youtube: 'reels', cobertura: 'reels' };
@@ -1385,10 +1435,36 @@ async function removeCalendarTask(taskId) {
   if (!requireAuthForMutation(state.isAdmin)) return;
   try {
     await deleteDoc(doc(db, 'calendarTasks', taskId));
+    if (state.editingCalTaskId === taskId) state.editingCalTaskId = null;
     showToast('Tarefa removida.');
   } catch (err) {
     showToast('Erro ao remover tarefa.', 'error');
     handleFirestoreError(err, OperationType.DELETE, `calendarTasks/${taskId}`);
+  }
+}
+
+async function updateCalendarTask(taskId, title, date) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const cleanTitle = String(title || '').trim();
+  const cleanDate = String(date || '').trim();
+  if (!cleanTitle || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+    showToast('Informe o título e uma data válida.', 'error');
+    return;
+  }
+  try {
+    await updateDoc(doc(db, 'calendarTasks', taskId), {
+      title: cleanTitle.slice(0, 140),
+      date: cleanDate,
+      updatedAt: serverTimestamp(),
+    });
+    state.editingCalTaskId = null;
+    state.calendarMonth = cleanDate.slice(0, 7);
+    state.selectedCalendarDate = cleanDate;
+    showToast('Tarefa atualizada!');
+    render();
+  } catch (err) {
+    showToast('Erro ao editar tarefa.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `calendarTasks/${taskId}`);
   }
 }
 
@@ -1485,6 +1561,51 @@ async function quickUpdateIdeaStatus(ideaId, status) {
   } catch (err) {
     showToast('Erro ao atualizar status.', 'error');
     handleFirestoreError(err, OperationType.UPDATE, `ideas/${ideaId}`);
+  }
+}
+
+async function quickUpdateIdeaField(ideaId, patch, toastMsg = 'Ideia atualizada.') {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'ideas', ideaId), { ...patch, updatedAt: serverTimestamp() });
+    showToast(toastMsg);
+  } catch (err) {
+    showToast('Erro ao atualizar ideia.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `ideas/${ideaId}`);
+  }
+}
+
+async function quickCreateIdea(title, category, clientRecord) {
+  if (!requireAuthForMutation(true)) return;
+  const user = state.user;
+  const cleanTitle = String(title || '').trim();
+  if (!user || !clientRecord || !cleanTitle) return;
+  try {
+    await addDoc(collection(db, 'ideas'), {
+      clientId: clientRecord.id,
+      clientName: clientRecord.name,
+      clientEmail: clientRecord.clientEmail.toLowerCase(),
+      title: cleanTitle.slice(0, 140),
+      hook: '',
+      category: category || 'reels',
+      status: 'ideia',
+      priority: 'media',
+      authorRole: 'agencia',
+      authorUid: user.uid,
+      authorName: (user.displayName || 'Equipe Yuuki').slice(0, 120),
+      authorEmail: (user.email || '').trim().toLowerCase(),
+      upvoterIds: [],
+      upvoteCount: 0,
+      targetMonth: currentMonthStr(),
+      referenceUrl: '',
+      agencyNotes: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    showToast('Ideia adicionada!');
+  } catch (err) {
+    showToast('Erro ao adicionar ideia.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'ideas');
   }
 }
 
@@ -1973,14 +2094,22 @@ function renderTopBar() {
           <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
             <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-11 w-auto object-contain" />
           </a>
-          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold">
-            ${state.isAdmin ? 'Painel da Agência' : 'Área do Cliente'}
-          </span>
+          ${(() => {
+            if (!state.isAdmin) {
+              return `<span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold">Área do Cliente</span>`;
+            }
+            const activeAdminClient = !state.previewClientId && state.adminSelectedClientId
+              ? state.clients.find((c) => c.id === state.adminSelectedClientId)
+              : null;
+            return activeAdminClient
+              ? `<span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold max-w-[260px] truncate">Admin • ${escapeHtml(activeAdminClient.name)}</span>`
+              : `<span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold">Painel Admin</span>`;
+          })()}
           ${
             state.isAdmin && state.previewClientId
               ? `<button id="btn-exit-preview" type="button"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#131316] text-white text-xs font-bold hover:bg-[#FF7314] transition-colors cursor-pointer">
-                   <span>← Voltar ao Painel Admin</span>
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FF7314] text-white text-xs font-bold hover:bg-[#E55F06] transition-colors cursor-pointer">
+                   <span>← Voltar ao Admin</span>
                  </button>`
               : ''
           }
@@ -2015,15 +2144,29 @@ function renderTopBar() {
 // SHARED PORTAL SECTIONS
 // ========================
 
-function renderBrandKitStrip(clientRecord) {
+function renderBrandKitStrip(clientRecord, isAdminEditable = false) {
   const drive = safeExternalUrl(clientRecord.driveUrl);
   const canva = safeExternalUrl(clientRecord.canvaUrl);
   const ads = safeExternalUrl(clientRecord.adsReportUrl);
   const guide = (clientRecord.brandGuidelines || '').trim();
-  if (!drive && !canva && !ads && !guide) return '';
+  if (!drive && !canva && !ads && !guide) {
+    if (!isAdminEditable) return '';
+    return `
+      <section class="bg-white rounded-2xl border border-dashed border-[#FFD7BA] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-[#64748B]">
+          <span class="px-2.5 py-1 rounded-lg bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-bold">Brand Kit</span>
+          <span>Adicione links do Drive, Canva, Relatório ou tom de voz deste cliente.</span>
+        </div>
+        <button type="button" data-action="edit-client" data-id="${escapeHtml(clientRecord.id)}"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer">
+          + Configurar Brand Kit
+        </button>
+      </section>
+    `;
+  }
 
   return `
-    <section class="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <section class="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex items-start gap-3 min-w-0">
         <span class="px-2.5 py-1 rounded-lg bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold shrink-0">Brand Kit</span>
         <p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${guide ? escapeHtml(guide) : 'Atalhos rápidos para os arquivos e relatórios da instituição.'}</p>
@@ -2032,12 +2175,20 @@ function renderBrandKitStrip(clientRecord) {
         ${drive ? `<a href="${escapeHtml(drive)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Pasta Drive ↗</a>` : ''}
         ${canva ? `<a href="${escapeHtml(canva)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Identidade / Canva ↗</a>` : ''}
         ${ads ? `<a href="${escapeHtml(ads)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Relatório de Tráfego ↗</a>` : ''}
+        ${
+          isAdminEditable
+            ? `<button type="button" data-action="edit-client" data-id="${escapeHtml(clientRecord.id)}"
+                 class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer">
+                 Editar
+               </button>`
+            : ''
+        }
       </div>
     </section>
   `;
 }
 
-function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, allClients }) {
+function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, allClients, scopedToClient = false }) {
   return `
     <section class="space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2046,14 +2197,14 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
           <p class="text-xs sm:text-sm text-[#475569] mt-0.5">
             ${
               isAdminMode
-                ? 'Receba pedidos de campanhas e Reels dos clientes, escreva seu parecer estratégico e promova para produção.'
+                ? 'Edite status, veredito e escreva seu parecer/gancho diretamente nos cards.'
                 : 'Envie uma nova demanda de campanha, evento ou Reel para análise estratégica da equipe Yuuki.'
             }
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           ${
-            isAdminMode
+            isAdminMode && !scopedToClient
               ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
                    <option value="all">Todos os clientes</option>
                    ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
@@ -2068,7 +2219,7 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
             !isPreview
               ? `<button type="button" data-action="new-briefing" data-client-id="${escapeHtml(activeClient?.id || '')}"
                    class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
-                   + Solicitar Briefing
+                   ${isAdminMode ? '+ Novo Briefing' : '+ Solicitar Briefing'}
                  </button>`
               : ''
           }
@@ -2079,7 +2230,7 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
         list.length === 0
           ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center">
                <h3 class="font-display text-lg font-bold text-[#0F172A]">Nenhum briefing nesta lista</h3>
-               <p class="text-sm text-[#475569] mt-1 max-w-md mx-auto">Envie uma solicitação de análise de briefing para receber o parecer estratégico da Yuuki.</p>
+               <p class="text-sm text-[#475569] mt-1 max-w-md mx-auto">${isAdminMode ? 'Crie um briefing para este cliente ou aguarde uma solicitação.' : 'Envie uma solicitação de análise de briefing para receber o parecer estratégico da Yuuki.'}</p>
              </div>`
           : `<div class="space-y-4">
               ${list
@@ -2092,6 +2243,87 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
                   const canClientDelete = !isAdminMode && !isPreview && b.status === 'recebido' && (!state.user || b.createdByUid === state.user.uid);
                   const progressPct = st.step === 4 ? 100 : st.step === 2 ? 55 : st.step === 1 ? 25 : 0;
 
+                  if (isAdminMode) {
+                    return `
+                      <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 space-y-4 hover:border-[#FFD7BA] transition-colors">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${urg.cls}">${urg.label}</span>
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(BRIEFING_FORMATS[b.format] || b.format)}</span>
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C]">${escapeHtml(BRIEFING_OBJECTIVES[b.objective] || b.objective)}</span>
+                              ${!scopedToClient ? `<span class="text-xs font-bold text-[#FF7314]">• ${escapeHtml(b.clientName)}</span>` : ''}
+                            </div>
+                            <h3 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A]">${escapeHtml(b.title)}</h3>
+                          </div>
+
+                          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Ref ↗</a>` : ''}
+                            ${!b.linkedDeliverableId && b.status !== 'arquivado' ? `<button type="button" data-action="promote-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Virar Entrega</button>` : ''}
+                            <button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] cursor-pointer">Editar tudo</button>
+                            <button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-3.5">
+                          <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Público-alvo</p>
+                            <p class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(b.targetAudience)}</p>
+                          </div>
+                          <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">CTA desejado</p>
+                            <p class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(b.cta || 'A definir')}</p>
+                          </div>
+                          <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Data desejada</p>
+                            ${
+                              b.desiredDate
+                                ? `<button type="button" data-action="jump-calendar-date" data-date="${escapeHtml(b.desiredDate)}"
+                                     class="mt-0.5 inline-flex items-center gap-1 font-bold text-[#FF7314] hover:underline cursor-pointer">
+                                     <span>${formatDateBr(b.desiredDate)}</span>
+                                     <span class="text-[11px]">• Calendário →</span>
+                                   </button>`
+                                : `<p class="font-semibold text-[#64748B] mt-0.5">Sem data</p>`
+                            }
+                          </div>
+                          ${
+                            (b.coreMessage || '').trim()
+                              ? `<div class="md:col-span-3 pt-2 border-t border-[#E2E8F0]">
+                                   <p class="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Observações</p>
+                                   <p class="text-[#334155] mt-0.5 leading-relaxed whitespace-pre-line">${escapeHtml(b.coreMessage)}</p>
+                                 </div>`
+                              : ''
+                          }
+                        </div>
+
+                        <form data-form="quick-briefing-analysis" data-id="${escapeHtml(b.id)}" class="p-4 rounded-2xl bg-[#FFF5EE]/75 border border-[#FFD7BA] space-y-3">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">Parecer &amp; Gancho da Yuuki</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <select data-action="quick-briefing-status" data-id="${escapeHtml(b.id)}" aria-label="Status do briefing"
+                                class="px-2.5 py-1.5 rounded-xl bg-white border border-[#FFD7BA] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                                ${Object.entries(BRIEFING_STATUS).map(([k, v]) => `<option value="${k}" ${b.status === k ? 'selected' : ''}>Status: ${v.label}</option>`).join('')}
+                              </select>
+                              <select data-action="quick-briefing-verdict" data-id="${escapeHtml(b.id)}" aria-label="Veredito do briefing"
+                                class="px-2.5 py-1.5 rounded-xl bg-white border border-[#FFD7BA] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                                ${Object.entries(BRIEFING_VERDICT).map(([k, v]) => `<option value="${k}" ${b.agencyVerdict === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                              </select>
+                            </div>
+                          </div>
+                          <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+                            <textarea name="agencyAnalysis" rows="2" maxlength="1200"
+                              placeholder="Escreva aqui o gancho sugerido ou parecer estratégico para o cliente..."
+                              class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">${escapeHtml(b.agencyAnalysis || '')}</textarea>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-xs cursor-pointer shrink-0">
+                              Salvar parecer
+                            </button>
+                          </div>
+                          ${b.linkedDeliverableId ? `<p class="text-xs font-bold text-emerald-700">✓ Já convertido em entrega na aba Entregas.</p>` : ''}
+                        </form>
+                      </article>
+                    `;
+                  }
+
                   return `
                     <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 space-y-4 hover:border-[#FFD7BA] transition-colors">
                       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -2101,20 +2333,12 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${urg.cls}">${urg.label}</span>
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(BRIEFING_FORMATS[b.format] || b.format)}</span>
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C]">${escapeHtml(BRIEFING_OBJECTIVES[b.objective] || b.objective)}</span>
-                            ${isAdminMode ? `<span class="text-xs font-bold text-[#FF7314]">• ${escapeHtml(b.clientName)}</span>` : ''}
                           </div>
                           <h3 class="font-display text-lg font-extrabold text-[#0F172A]">${escapeHtml(b.title)}</h3>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
                           ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Referência ↗</a>` : ''}
-                          ${
-                            isAdminMode
-                              ? `<button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Analisar / Responder</button>
-                                 ${!b.linkedDeliverableId && b.status !== 'arquivado' ? `<button type="button" data-action="promote-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Promover p/ Entrega</button>` : ''}
-                                 <button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>`
-                              : ''
-                          }
                           ${canClientEdit ? `<button type="button" data-action="edit-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">${b.status === 'precisa_info' ? 'Complementar briefing' : 'Editar'}</button>` : ''}
                           ${canClientDelete ? `<button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>` : ''}
                         </div>
@@ -2188,7 +2412,7 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
   `;
 }
 
-function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allClients, activeCount = 0, deletedCount = 0 }) {
+function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allClients, activeCount = 0, deletedCount = 0, scopedToClient = false }) {
   const uid = state.user?.uid || '';
   const showingTrash = isAdminMode && state.ideaShowDeleted;
   const sorted = [...list].sort((a, b) => {
@@ -2210,7 +2434,7 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
           <p class="text-xs sm:text-sm text-[#475569] mt-0.5">
             ${
               showingTrash
-                ? 'Tudo o que foi apagado pelos clientes ou pela agência fica registrado aqui. Você pode restaurar ou excluir definitivamente.'
+                ? 'Tudo o que foi apagado neste perfil fica registrado aqui. Você pode restaurar ou excluir definitivamente.'
                 : 'Ideias de Reels, campanhas e bastidores criadas tanto pela Yuuki quanto pelo cliente. Vote nas prioridades!'
             }
           </p>
@@ -2236,16 +2460,34 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
             !isPreview && !showingTrash
               ? `<button type="button" data-action="new-idea" data-client-id="${escapeHtml(activeClient?.id || '')}"
                    class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer shrink-0">
-                   + Nova Ideia
+                   ${isAdminMode && scopedToClient ? '+ Ideia detalhada' : '+ Nova Ideia'}
                  </button>`
               : ''
           }
         </div>
       </div>
 
+      ${
+        isAdminMode && scopedToClient && !showingTrash && activeClient
+          ? `<form id="form-quick-admin-idea" data-client-id="${escapeHtml(activeClient.id)}" class="bg-white rounded-2xl border border-[#FFD7BA] p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shadow-xs">
+               <input name="title" type="text" required maxlength="140"
+                 placeholder="Adicionar ideia rápida para ${escapeHtml(activeClient.name)} (ex: Reel bastidores do laboratório)..."
+                 class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+               <div class="flex items-center gap-2 shrink-0">
+                 <select name="category" class="px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                   ${Object.entries(IDEA_CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+                 </select>
+                 <button type="submit" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-xs cursor-pointer">
+                   + Adicionar
+                 </button>
+               </div>
+             </form>`
+          : ''
+      }
+
       <div class="flex flex-wrap items-center gap-2.5">
         ${
-          isAdminMode
+          isAdminMode && !scopedToClient
             ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
                  <option value="all">Todos os clientes</option>
                  ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
@@ -2323,11 +2565,11 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${isAgencyIdea ? 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA]' : 'bg-cyan-50 text-cyan-800 border-cyan-200'}">
                               ${isAgencyIdea ? 'Sugestão Yuuki' : 'Ideia do Cliente'}
                             </span>
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                            ${!isAdminMode || showingTrash ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>` : ''}
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(IDEA_CATEGORIES[idea.category] || idea.category)}</span>
-                            <span class="text-xs font-bold ${prio.cls}">Prioridade ${prio.label}</span>
+                            ${!isAdminMode || showingTrash ? `<span class="text-xs font-bold ${prio.cls}">Prioridade ${prio.label}</span>` : ''}
                             ${idea.targetMonth ? `<span class="text-xs text-[#64748B]">• Pauta: ${escapeHtml(formatMonthLabel(idea.targetMonth))}</span>` : ''}
-                            ${isAdminMode ? `<span class="text-xs font-bold text-[#0F172A]">• ${escapeHtml(idea.clientName)}</span>` : ''}
+                            ${isAdminMode && !scopedToClient ? `<span class="text-xs font-bold text-[#0F172A]">• ${escapeHtml(idea.clientName)}</span>` : ''}
                           </div>
 
                           <div class="flex flex-wrap items-center gap-1.5">
@@ -2337,8 +2579,13 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
                                 ? `<button type="button" data-action="restore-idea" data-id="${escapeHtml(idea.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Restaurar</button>
                                    <button type="button" data-action="hard-delete-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir definitivo</button>`
                                 : isAdminMode
-                                  ? `<select data-action="quick-idea-status" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">
+                                  ? `<select data-action="quick-idea-status" data-id="${escapeHtml(idea.id)}" aria-label="Status da ideia" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">
                                        ${Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}" ${idea.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                                     </select>
+                                     <select data-action="quick-idea-priority" data-id="${escapeHtml(idea.id)}" aria-label="Prioridade da ideia" class="px-2 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">
+                                       <option value="alta" ${idea.priority === 'alta' ? 'selected' : ''}>Alta</option>
+                                       <option value="media" ${(idea.priority || 'media') === 'media' ? 'selected' : ''}>Média</option>
+                                       <option value="baixa" ${idea.priority === 'baixa' ? 'selected' : ''}>Baixa</option>
                                      </select>
                                      ${idea.status !== 'em_producao' && idea.status !== 'publicada' ? `<button type="button" data-action="promote-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Virar Entrega</button>` : ''}
                                      <button type="button" data-action="edit-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
@@ -2364,7 +2611,7 @@ function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allCli
   `;
 }
 
-function renderCalendarSection({ deliverables, briefings, calendarTasks, activeClient, allClients, isAdminMode, isPreview }) {
+function renderCalendarSection({ deliverables, briefings, calendarTasks, activeClient, allClients, isAdminMode, isPreview, scopedToClient = false }) {
   const ym = state.calendarMonth;
   const [year, month] = ym.split('-').map(Number);
   const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0 = Dom
@@ -2532,7 +2779,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
               ${state.calendarShowHolidays ? '★ Feriados e datas: ON' : '☆ Feriados e datas: OFF'}
             </button>
             ${
-              isAdminMode
+              isAdminMode && !scopedToClient
                 ? `<select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
                      <option value="all">Todos os clientes</option>
                      ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
@@ -2541,7 +2788,15 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
             }
             ${
               !isPreview
-                ? `<button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                ? `${
+                     isAdminMode
+                       ? `<button type="button" data-action="new-deliverable-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer">
+                            + Entrega
+                          </button>`
+                       : ''
+                   }
+                   <button type="button" data-action="new-briefing-for-date" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
                      class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314] transition-colors cursor-pointer shadow-xs">
                      + Briefing
                    </button>
@@ -2671,6 +2926,12 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                             </button>`;
                           }
                           if (item.type === 'deliverable') {
+                            if (isAdminMode) {
+                              return `<button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" title="Editar entrega: ${escapeHtml(item.title)}"
+                                class="w-full text-left px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-600 hover:text-white text-[10px] sm:text-[11px] font-bold truncate block cursor-pointer">
+                                ${escapeHtml(item.title)}
+                              </button>`;
+                            }
                             return `<div title="Entrega: ${escapeHtml(item.title)}"
                               class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
                               ${escapeHtml(item.title)}
@@ -2735,7 +2996,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                 ? `<form id="form-quick-cal-task" class="space-y-2">
                      <input type="hidden" name="date" value="${escapeHtml(selectedDate)}" />
                      ${
-                       isAdminMode
+                       isAdminMode && !scopedToClient
                          ? `<select name="clientId" required class="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
                               ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${defaultClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                             </select>`
@@ -2760,6 +3021,21 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                     ${selectedItems
                       .map((item) => {
                         if (item.type === 'task') {
+                          const isEditingTask = !isPreview && state.editingCalTaskId === item.id;
+                          if (isEditingTask) {
+                            return `
+                              <form data-form="inline-edit-cal-task" data-id="${escapeHtml(item.id)}" class="p-3 rounded-2xl bg-[#FFF5EE]/70 border border-[#FF7314] space-y-2">
+                                <input name="title" type="text" required maxlength="140" value="${escapeHtml(item.title)}"
+                                  class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-xs sm:text-sm font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none" />
+                                <div class="flex items-center gap-2">
+                                  <input name="date" type="date" required value="${escapeHtml(item.raw?.date || selectedDate)}"
+                                    class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#FFD7BA] text-xs font-semibold text-[#0F172A]" />
+                                  <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Salvar</button>
+                                  <button type="button" data-action="cancel-edit-cal-task" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer">Cancelar</button>
+                                </div>
+                              </form>
+                            `;
+                          }
                           return `
                             <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5">
                               <div class="flex items-center gap-2.5 min-w-0">
@@ -2769,10 +3045,17 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                                   }">${item.done ? '✓' : ''}</button>
                                 <div class="min-w-0">
                                   <p class="text-xs sm:text-sm font-bold truncate ${item.done ? 'line-through text-[#94A3B8]' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
-                                  ${isAdminMode ? `<p class="text-[11px] font-semibold text-[#FF7314] truncate">${escapeHtml(item.clientName)}</p>` : ''}
+                                  ${isAdminMode && !scopedToClient ? `<p class="text-[11px] font-semibold text-[#FF7314] truncate">${escapeHtml(item.clientName)}</p>` : ''}
                                 </div>
                               </div>
-                              ${!isPreview ? `<button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" title="Excluir tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer shrink-0">✕</button>` : ''}
+                              ${
+                                !isPreview
+                                  ? `<div class="flex items-center gap-1 shrink-0">
+                                       <button type="button" data-action="start-edit-cal-task" data-id="${escapeHtml(item.id)}" title="Editar tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#475569] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">✎</button>
+                                       <button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" title="Excluir tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">✕</button>
+                                     </div>`
+                                  : ''
+                              }
                             </div>
                           `;
                         }
@@ -2781,18 +3064,21 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                             <div class="p-3 rounded-2xl bg-[#FFF5EE]/70 border border-[#FFD7BA] space-y-1.5">
                               <div class="flex items-center justify-between gap-2">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF7314] text-white">Briefing</span>
-                                <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-[#FF7314] hover:underline cursor-pointer">Abrir →</button>
+                                <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-[#FF7314] hover:underline cursor-pointer">${isAdminMode ? 'Editar →' : 'Abrir →'}</button>
                               </div>
                               <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
-                              <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
+                              <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode && !scopedToClient ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
                             </div>
                           `;
                         }
                         return `
                           <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
+                              ${isAdminMode ? `<button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Editar →</button>` : ''}
+                            </div>
                             <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
-                            <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
+                            <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode && !scopedToClient ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
                           </div>
                         `;
                       })
@@ -3115,75 +3401,332 @@ function renderUnlinkedClientView() {
   `;
 }
 
+function getClientMetrics(client, ds) {
+  const emailLower = (client.clientEmail || '').toLowerCase();
+  const matchClient = (x) => x.clientId === client.id || (x.clientEmail || '').toLowerCase() === emailLower;
+  const briefings = ds.briefings.filter(matchClient);
+  const activeIdeas = ds.ideas.filter((i) => !i.deleted && matchClient(i));
+  const deletedIdeas = ds.ideas.filter((i) => Boolean(i.deleted) && matchClient(i));
+  const deliverables = ds.deliverables.filter(matchClient);
+  const calendarTasks = ds.calendarTasks.filter(matchClient);
+
+  const pendingBriefings = briefings.filter((b) => b.status === 'recebido').length;
+  const newClientIdeas = activeIdeas.filter((i) => i.authorRole === 'cliente' && i.status === 'ideia').length;
+  const revisionDeliverables = deliverables.filter((d) => d.status === 'ajustes').length;
+  const monthTasks = calendarTasks.filter((t) => (t.date || '').startsWith(state.calendarMonth)).length;
+  const totalAttention = pendingBriefings + newClientIdeas + revisionDeliverables;
+
+  return {
+    briefings,
+    activeIdeas,
+    deletedIdeas,
+    deliverables,
+    calendarTasks,
+    pendingBriefings,
+    newClientIdeas,
+    revisionDeliverables,
+    monthTasks,
+    totalAttention,
+  };
+}
+
 function renderAdminDashboard() {
   const ds = getActiveDataset();
-  const activeIdeas = ds.ideas.filter((i) => !i.deleted);
-  const deletedIdeas = ds.ideas.filter((i) => Boolean(i.deleted));
-  const pendingBriefings = ds.briefings.filter((b) => b.status === 'recebido').length;
-  const newClientIdeas = activeIdeas.filter((i) => i.authorRole === 'cliente' && i.status === 'ideia').length;
-  const deletedIdeasCount = deletedIdeas.length;
-  const revisionDeliverables = ds.deliverables.filter((d) => d.status === 'ajustes').length;
-  const pendingRequests = ds.accessRequests.filter((r) => r.status === 'pendente').length;
+  const selectedClient = state.adminSelectedClientId
+    ? ds.clients.find((c) => c.id === state.adminSelectedClientId) || null
+    : null;
 
+  if (selectedClient) {
+    return renderAdminClientWorkspace(selectedClient, ds);
+  }
+
+  const pendingRequests = ds.accessRequests.filter((r) => r.status === 'pendente').length;
   const q = state.searchQuery.trim().toLowerCase();
   const filteredClients = ds.clients.filter(
-    (c) => !q || (c.name || '').toLowerCase().includes(q) || (c.clientEmail || '').toLowerCase().includes(q) || (c.segment || '').toLowerCase().includes(q)
+    (c) =>
+      !q ||
+      (c.name || '').toLowerCase().includes(q) ||
+      (c.clientEmail || '').toLowerCase().includes(q) ||
+      (c.segment || '').toLowerCase().includes(q) ||
+      (c.plan || '').toLowerCase().includes(q)
   );
-  const filteredBriefings = ds.briefings.filter((b) => (state.filterClient === 'all' || b.clientId === state.filterClient) && (state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus));
-  const ideaPool = state.ideaShowDeleted ? deletedIdeas : activeIdeas;
-  const filteredIdeas = ideaPool.filter((i) => (state.filterClient === 'all' || i.clientId === state.filterClient) && (state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus) && (state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor));
-  const filteredDeliverables = ds.deliverables.filter((d) => (state.filterClient === 'all' || d.clientId === state.filterClient) && (state.deliverableFilterStatus === 'all' || d.status === state.deliverableFilterStatus));
-  const filteredCalendarTasks = ds.calendarTasks.filter((t) => state.filterClient === 'all' || t.clientId === state.filterClient);
+
+  const totalPendingBriefings = ds.briefings.filter((b) => b.status === 'recebido').length;
+  const totalNewIdeas = ds.ideas.filter((i) => !i.deleted && i.authorRole === 'cliente' && i.status === 'ideia').length;
+  const totalRevisions = ds.deliverables.filter((d) => d.status === 'ajustes').length;
 
   return `
     ${renderTopBar()}
     <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-8 sm:py-10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div>
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FF7314]">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
-              Central de Controle Yuuki
-            </span>
-            <h1 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">Briefings, Ideias &amp; Clientes</h1>
-            <p class="text-sm text-[#475569] mt-1">Receba briefings dos clientes, alimente o banco de ideias conjunto e gerencie aprovações em um só painel.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            ${!isOpenPreviewMode() && ds.clients.length === 0 ? `<button id="btn-seed-clients" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Importar 3 perfis (Canadá, Poliedro, Almir)</button>` : ''}
-            <button type="button" data-action="new-idea" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">+ Nova Ideia</button>
-            <button id="btn-open-new-deliverable" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">+ Nova Entrega</button>
-            <button id="btn-open-new-client" type="button" class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/25 cursor-pointer">+ Novo Cliente</button>
-          </div>
-        </div>
+        <section class="relative overflow-hidden rounded-3xl bg-white border border-[#FFD7BA] shadow-sm p-6 sm:p-7">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
+          <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-48 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
+          <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+               class="hidden md:block pointer-events-none select-none absolute -right-4 -top-2 w-44 opacity-[0.06] rotate-12" />
 
-        <section class="bg-[#131316] border border-[#27272A] text-white rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse shrink-0"></span>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-[#FFD7BA]">Pendências agora</span>
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+                Painel Admin Yuuki
+              </span>
+              <h1 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+                Seus Clientes <span class="text-[#FF7314]">(${ds.clients.length})</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-[#475569] mt-1">
+                Escolha um cliente abaixo para abrir e editar o calendário, briefings, ideias e entregas dele.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${!isOpenPreviewMode() && ds.clients.length === 0 ? `<button id="btn-seed-clients" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Importar 3 perfis base</button>` : ''}
+              <button type="button" data-action="toggle-admin-requests"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer flex items-center gap-2 ${
+                  state.adminShowRequests
+                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                    : pendingRequests > 0
+                      ? 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white'
+                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'
+                }">
+                <span>Solicitações</span>
+                ${pendingRequests > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${pendingRequests}</span>` : ''}
+              </button>
+              <button id="btn-open-new-client" type="button"
+                class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/25 cursor-pointer">
+                + Novo Cliente
+              </button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-jump="briefings:recebido" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingBriefings > 0 ? 'bg-[#FF7314] text-white' : 'bg-white/10 text-zinc-300'}">${pendingBriefings} briefings p/ analisar</button>
-            <button type="button" data-jump="ideas:cliente" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${newClientIdeas > 0 ? 'bg-[#00B4DF] text-[#131316]' : 'bg-white/10 text-zinc-300'}">${newClientIdeas} ideias novas de clientes</button>
-            <button type="button" data-jump="ideas:deleted" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${deletedIdeasCount > 0 ? 'bg-rose-500 text-white' : 'bg-white/10 text-zinc-300'}">${deletedIdeasCount} ideias apagadas</button>
-            <button type="button" data-jump="deliverables:ajustes" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${revisionDeliverables > 0 ? 'bg-amber-400 text-[#131316]' : 'bg-white/10 text-zinc-300'}">${revisionDeliverables} ajustes em entregas</button>
-            <button type="button" data-jump="requests:all" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingRequests > 0 ? 'bg-emerald-400 text-[#131316]' : 'bg-white/10 text-zinc-300'}">${pendingRequests} pedidos de acesso</button>
+
+          <div class="relative z-10 mt-5 pt-4 border-t border-[#FFF5EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <input id="input-client-search" type="search" value="${escapeHtml(state.searchQuery)}"
+              placeholder="Buscar cliente por nome, segmento ou plano..."
+              class="w-full sm:max-w-sm px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-xl border font-bold ${totalPendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA] text-[#C2410C]' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
+                ${totalPendingBriefings} ${totalPendingBriefings === 1 ? 'briefing p/ analisar' : 'briefings p/ analisar'}
+              </span>
+              <span class="px-3 py-1.5 rounded-xl border font-bold ${totalNewIdeas > 0 ? 'bg-cyan-50 border-cyan-200 text-cyan-800' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
+                ${totalNewIdeas} ${totalNewIdeas === 1 ? 'ideia nova' : 'ideias novas'}
+              </span>
+              <span class="px-3 py-1.5 rounded-xl border font-bold ${totalRevisions > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
+                ${totalRevisions} ${totalRevisions === 1 ? 'ajuste' : 'ajustes'}
+              </span>
+            </div>
           </div>
         </section>
 
+        ${
+          state.adminShowRequests
+            ? `<section class="space-y-3">
+                 <div class="flex items-center justify-between">
+                   <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Solicitações de Vínculo</h2>
+                   <button type="button" data-action="toggle-admin-requests" class="text-xs font-bold text-[#FF7314] hover:underline cursor-pointer">Fechar</button>
+                 </div>
+                 ${renderAdminRequestsTab(ds.accessRequests)}
+               </section>`
+            : ''
+        }
+
+        ${
+          filteredClients.length === 0
+            ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-12 text-center space-y-2">
+                 <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Nenhum cliente encontrado</h2>
+                 <p class="text-sm text-[#475569]">Cadastre um novo cliente ou limpe a busca acima.</p>
+               </div>`
+            : `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                ${filteredClients
+                  .map((c) => {
+                    const st = STATUS_BADGE[c.status] || STATUS_BADGE.ativo;
+                    const logo = safeLogoPath(c.logoUrl);
+                    const loginLabel = displayLoginLabel(c.clientEmail, c.name);
+                    const m = getClientMetrics(c, ds);
+
+                    return `
+                      <article class="group bg-white rounded-3xl border ${m.totalAttention > 0 ? 'border-[#FFD7BA]' : 'border-[#E2E8F0]'} shadow-sm hover:shadow-md hover:border-[#FF7314] transition-all p-5 sm:p-6 flex flex-col justify-between gap-5">
+                        <div data-action="open-admin-client" data-id="${escapeHtml(c.id)}" class="cursor-pointer space-y-4">
+                          <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                              ${
+                                logo
+                                  ? `<div class="w-14 h-14 rounded-2xl bg-white border border-[#E2E8F0] p-1.5 flex items-center justify-center shrink-0 group-hover:border-[#FFD7BA] transition-colors"><img src="${escapeHtml(logo)}" alt="" class="max-h-full max-w-full object-contain" /></div>`
+                                  : `<div class="w-14 h-14 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-lg font-extrabold flex items-center justify-center shrink-0">${escapeHtml((c.name || 'CL').slice(0, 2).toUpperCase())}</div>`
+                              }
+                              <div class="min-w-0">
+                                <h2 class="font-display text-lg font-extrabold text-[#0F172A] group-hover:text-[#FF7314] transition-colors truncate">${escapeHtml(c.name)}</h2>
+                                <p class="text-xs font-semibold text-[#64748B] truncate">${escapeHtml(c.segment || 'Instituição')}</p>
+                                <p class="text-[11px] text-[#64748B] truncate mt-0.5">Login: <strong class="text-[#334155]">${escapeHtml(loginLabel)}</strong></p>
+                              </div>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${st.cls}">${st.label}</span>
+                          </div>
+
+                          <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="px-3 py-2 rounded-2xl border ${m.pendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA]' : 'bg-[#F8FAFC] border-[#E2E8F0]'} flex items-center justify-between">
+                              <span class="${m.pendingBriefings > 0 ? 'text-[#C2410C] font-bold' : 'text-[#475569] font-medium'}">Briefings</span>
+                              <strong class="font-display text-sm font-extrabold ${m.pendingBriefings > 0 ? 'text-[#FF7314]' : 'text-[#0F172A]'}">${m.briefings.length}${m.pendingBriefings > 0 ? ` (${m.pendingBriefings})` : ''}</strong>
+                            </div>
+                            <div class="px-3 py-2 rounded-2xl border ${m.newClientIdeas > 0 ? 'bg-cyan-50/70 border-cyan-200' : 'bg-[#F8FAFC] border-[#E2E8F0]'} flex items-center justify-between">
+                              <span class="${m.newClientIdeas > 0 ? 'text-cyan-900 font-bold' : 'text-[#475569] font-medium'}">Ideias</span>
+                              <strong class="font-display text-sm font-extrabold ${m.newClientIdeas > 0 ? 'text-cyan-700' : 'text-[#0F172A]'}">${m.activeIdeas.length}</strong>
+                            </div>
+                            <div class="px-3 py-2 rounded-2xl border ${m.revisionDeliverables > 0 ? 'bg-amber-50 border-amber-200' : 'bg-[#F8FAFC] border-[#E2E8F0]'} flex items-center justify-between">
+                              <span class="${m.revisionDeliverables > 0 ? 'text-amber-900 font-bold' : 'text-[#475569] font-medium'}">Entregas</span>
+                              <strong class="font-display text-sm font-extrabold ${m.revisionDeliverables > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${m.deliverables.length}</strong>
+                            </div>
+                            <div class="px-3 py-2 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between">
+                              <span class="text-[#475569] font-medium">Tarefas/mês</span>
+                              <strong class="font-display text-sm font-extrabold text-[#0F172A]">${m.monthTasks}</strong>
+                            </div>
+                          </div>
+
+                          ${
+                            m.deletedIdeas.length > 0
+                              ? `<p class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5 inline-flex items-center gap-1.5">
+                                   <span>${m.deletedIdeas.length} ${m.deletedIdeas.length === 1 ? 'ideia apagada' : 'ideias apagadas'} na lixeira</span>
+                                 </p>`
+                              : ''
+                          }
+                        </div>
+
+                        <div class="pt-4 border-t border-[#E2E8F0] space-y-2.5">
+                          <button type="button" data-action="open-admin-client" data-id="${escapeHtml(c.id)}"
+                            class="btn-shine w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer flex items-center justify-center gap-2">
+                            <span>Abrir espaço do cliente</span>
+                            <span>→</span>
+                          </button>
+                          <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                              <button type="button" data-action="set-client-password" data-id="${escapeHtml(c.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">Senha</button>
+                              <button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#475569] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">Editar</button>
+                              <button type="button" data-action="preview-client" data-id="${escapeHtml(c.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Ver como cliente</button>
+                            </div>
+                            <button type="button" data-action="delete-client" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.name)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>
+                          </div>
+                        </div>
+                      </article>
+                    `;
+                  })
+                  .join('')}
+               </div>`
+        }
+      </div>
+    </main>
+  `;
+}
+
+function renderAdminClientWorkspace(clientRecord, ds) {
+  const m = getClientMetrics(clientRecord, ds);
+  const logo = safeLogoPath(clientRecord.logoUrl);
+  const loginLabel = displayLoginLabel(clientRecord.clientEmail, clientRecord.name);
+
+  const filteredBriefings = m.briefings.filter((b) => state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus);
+  const ideaPool = state.ideaShowDeleted ? m.deletedIdeas : m.activeIdeas;
+  const filteredIdeas = ideaPool.filter(
+    (i) => (state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus) && (state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor)
+  );
+  const filteredDeliverables = m.deliverables.filter((d) => state.deliverableFilterStatus === 'all' || d.status === state.deliverableFilterStatus);
+
+  return `
+    ${renderTopBar()}
+    <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-6 sm:py-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-[#FFD7BA]/80 px-4 py-3 shadow-xs">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <button type="button" data-action="back-admin-clients"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer shrink-0">
+              ← Todos os clientes
+            </button>
+            <span class="hidden sm:inline text-slate-300">|</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${ds.clients
+                .map((c) => {
+                  const isCurrent = c.id === clientRecord.id;
+                  const cm = getClientMetrics(c, ds);
+                  return `
+                    <button type="button" data-action="open-admin-client" data-id="${escapeHtml(c.id)}"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                        isCurrent
+                          ? 'bg-[#FF7314] text-white shadow-xs shadow-[#FF7314]/30'
+                          : 'bg-[#FFF5EE]/60 text-[#475569] border border-[#FFD7BA]/60 hover:bg-[#FFF5EE] hover:text-[#FF7314]'
+                      }">
+                      <span class="truncate max-w-[220px]">${escapeHtml(c.name)}</span>
+                      ${cm.totalAttention > 0 ? `<span class="w-2 h-2 rounded-full shrink-0 ${isCurrent ? 'bg-white' : 'bg-[#FF7314]'}"></span>` : ''}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+          <button id="btn-open-new-client" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer shrink-0">
+            + Novo cliente
+          </button>
+        </div>
+
+        <section class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-4 min-w-0">
+            ${
+              logo
+                ? `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-[#E2E8F0] p-2 flex items-center justify-center shrink-0">
+                     <img src="${escapeHtml(logo)}" alt="${escapeHtml(clientRecord.name)}" class="max-h-full max-w-full object-contain" />
+                   </div>`
+                : `<div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-xl font-extrabold flex items-center justify-center shrink-0">
+                     ${escapeHtml((clientRecord.name || 'CL').slice(0, 2).toUpperCase())}
+                   </div>`
+            }
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <select data-action="quick-client-status" data-id="${escapeHtml(clientRecord.id)}" aria-label="Status do cliente"
+                  class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA] focus:border-[#FF7314] focus:outline-none cursor-pointer">
+                  <option value="ativo" ${clientRecord.status === 'ativo' ? 'selected' : ''}>Ativo</option>
+                  <option value="onboarding" ${clientRecord.status === 'onboarding' ? 'selected' : ''}>Onboarding</option>
+                  <option value="pausado" ${clientRecord.status === 'pausado' ? 'selected' : ''}>Pausado</option>
+                </select>
+                <span class="text-xs font-semibold text-[#475569]">${escapeHtml(clientRecord.segment || 'Instituição')}</span>
+                <span class="text-xs text-[#94A3B8]">• Login: <strong class="text-[#334155]">${escapeHtml(loginLabel)}</strong></span>
+              </div>
+              <h1 class="mt-1 font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight truncate">${escapeHtml(clientRecord.name)}</h1>
+              <p class="text-xs sm:text-sm text-[#475569] truncate">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')} &bull; Meta: <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)} Reels/mês</strong></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" data-action="edit-client" data-id="${escapeHtml(clientRecord.id)}"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">
+              Editar dados
+            </button>
+            <button type="button" data-action="set-client-password" data-id="${escapeHtml(clientRecord.id)}"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">
+              Definir senha
+            </button>
+            <button type="button" data-action="preview-client" data-id="${escapeHtml(clientRecord.id)}"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer">
+              Ver como cliente
+            </button>
+          </div>
+        </section>
+
+        ${renderBrandKitStrip(clientRecord, true)}
+
         <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
           ${[
-            ['briefings', `Análise de Briefings (${ds.briefings.length})`, pendingBriefings],
-            ['ideas', `Banco de Ideias (${activeIdeas.length})`, newClientIdeas],
-            ['deliverables', `Entregas (${ds.deliverables.length})`, revisionDeliverables],
             ['calendar', 'Calendário', 0],
-            ['clients', `Clientes (${ds.clients.length})`, 0],
-            ['requests', 'Solicitações', pendingRequests],
+            ['briefings', `Briefings (${m.briefings.length})`, m.pendingBriefings],
+            ['ideas', `Ideias (${m.activeIdeas.length})`, m.newClientIdeas],
+            ['deliverables', `Entregas (${m.deliverables.length})`, m.revisionDeliverables],
           ]
             .map(
               ([id, label, badgeCount]) => `
-                <button type="button" data-tab="${id}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.adminTab === id ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
+                <button type="button" data-admin-client-tab="${id}"
+                  class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${
+                    state.adminClientTab === id
+                      ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25'
+                      : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'
+                  }">
                   <span>${label}</span>
-                  ${badgeCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.adminTab === id ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${badgeCount}</span>` : ''}
+                  ${badgeCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.adminClientTab === id ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${badgeCount}</span>` : ''}
                 </button>
               `
             )
@@ -3191,142 +3734,139 @@ function renderAdminDashboard() {
         </div>
 
         ${
-          state.adminTab === 'briefings'
-            ? renderBriefingsSection({ list: filteredBriefings, isAdminMode: true, isPreview: false, activeClient: null, allClients: ds.clients })
-            : state.adminTab === 'ideas'
-              ? renderIdeasSection({
-                  list: filteredIdeas,
+          state.adminClientTab === 'calendar'
+            ? renderCalendarSection({
+                deliverables: m.deliverables,
+                briefings: m.briefings,
+                calendarTasks: m.calendarTasks,
+                activeClient: clientRecord,
+                allClients: ds.clients,
+                isAdminMode: true,
+                isPreview: false,
+                scopedToClient: true,
+              })
+            : state.adminClientTab === 'briefings'
+              ? renderBriefingsSection({
+                  list: filteredBriefings,
                   isAdminMode: true,
                   isPreview: false,
-                  activeClient: null,
+                  activeClient: clientRecord,
                   allClients: ds.clients,
-                  activeCount: activeIdeas.filter((i) => state.filterClient === 'all' || i.clientId === state.filterClient).length,
-                  deletedCount: deletedIdeas.filter((i) => state.filterClient === 'all' || i.clientId === state.filterClient).length,
+                  scopedToClient: true,
                 })
-              : state.adminTab === 'deliverables'
-                ? renderAdminDeliverablesTab(filteredDeliverables, ds.clients)
-                : state.adminTab === 'calendar'
-                  ? renderCalendarSection({ deliverables: filteredDeliverables, briefings: filteredBriefings, calendarTasks: filteredCalendarTasks, activeClient: null, allClients: ds.clients, isAdminMode: true, isPreview: false })
-                  : state.adminTab === 'clients'
-                    ? renderAdminClientsTab(filteredClients, ds)
-                    : renderAdminRequestsTab(ds.accessRequests)
+              : state.adminClientTab === 'ideas'
+                ? renderIdeasSection({
+                    list: filteredIdeas,
+                    isAdminMode: true,
+                    isPreview: false,
+                    activeClient: clientRecord,
+                    allClients: ds.clients,
+                    activeCount: m.activeIdeas.length,
+                    deletedCount: m.deletedIdeas.length,
+                    scopedToClient: true,
+                  })
+                : renderAdminClientDeliverablesTab(clientRecord, filteredDeliverables)
         }
       </div>
     </main>
   `;
 }
 
-function renderAdminClientsTab(filteredClients, ds) {
+function renderAdminClientDeliverablesTab(clientRecord, deliverables) {
+  const loginLabel = displayLoginLabel(clientRecord.clientEmail, clientRecord.name);
   return `
-    <section class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <input id="input-client-search" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Buscar por instituição, login ou segmento..."
-          class="w-full sm:max-w-md px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm focus:border-[#FF7314] focus:outline-none" />
-        <p class="text-xs text-[#64748B]">Cada cliente entra em <strong>/login</strong> apenas com o nome da escola/professor + senha.</p>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        ${filteredClients
-          .map((c) => {
-            const st = STATUS_BADGE[c.status] || STATUS_BADGE.ativo;
-            const logo = safeLogoPath(c.logoUrl);
-            const delCount = ds.deliverables.filter((d) => d.clientId === c.id).length;
-            const briefCount = ds.briefings.filter((b) => b.clientId === c.id).length;
-            const ideaCount = ds.ideas.filter((i) => i.clientId === c.id && !i.deleted).length;
-            const loginLabel = displayLoginLabel(c.clientEmail, c.name);
-            return `
-              <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col justify-between gap-5 hover:border-[#FFD7BA]">
-                <div>
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      ${
-                        logo
-                          ? `<div class="w-12 h-12 rounded-2xl bg-white border border-[#E2E8F0] p-1.5 flex items-center justify-center shrink-0"><img src="${escapeHtml(logo)}" alt="" class="max-h-full max-w-full object-contain" /></div>`
-                          : `<div class="w-12 h-12 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display font-extrabold flex items-center justify-center shrink-0">${escapeHtml((c.name || 'CL').slice(0, 2).toUpperCase())}</div>`
-                      }
-                      <div class="min-w-0">
-                        <h3 class="font-display font-bold text-[#0F172A] truncate">${escapeHtml(c.name)}</h3>
-                        <p class="text-xs text-[#64748B] truncate">${escapeHtml(c.segment || 'Instituição')}</p>
-                      </div>
-                    </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${st.cls}">${st.label}</span>
-                  </div>
-                  <div class="mt-4 space-y-1.5 text-xs text-[#475569]">
-                    <p class="truncate"><strong class="text-[#0F172A]">Login:</strong> ${escapeHtml(loginLabel)}</p>
-                    <p class="truncate text-[11px] text-[#64748B]">ID Auth: ${escapeHtml(c.clientEmail)}</p>
-                    <p class="truncate"><strong class="text-[#0F172A]">Plano:</strong> ${escapeHtml(c.plan || '-')}</p>
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
-                      <span><strong class="text-[#FF7314]">${briefCount}</strong> briefings</span>
-                      <span><strong class="text-[#00B4DF]">${ideaCount}</strong> ideias</span>
-                      <span><strong class="text-[#0F172A]">${delCount}</strong> entregas</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" data-action="preview-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Ver como cliente</button>
-                    <button type="button" data-action="set-client-password" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#1C1917] hover:bg-[#FF7314] transition-colors cursor-pointer">Definir Senha</button>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
-                    <button type="button" data-action="delete-client" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.name)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 cursor-pointer">Excluir</button>
-                  </div>
-                </div>
-              </article>
-            `;
-          })
-          .join('')}
-      </div>
-    </section>
-  `;
-}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="lg:col-span-2 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+          <div>
+            <h2 class="font-display text-xl font-extrabold text-[#0F172A]">Entregas &amp; Aprovações</h2>
+            <p class="text-xs sm:text-sm text-[#475569] mt-0.5">Altere status ou prazo direto na lista ou publique novas entregas.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="select-del-status" class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+              <option value="all">Todos os status</option>
+              ${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${state.deliverableFilterStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+            <button type="button" data-action="new-deliverable-for-client" data-client-id="${escapeHtml(clientRecord.id)}"
+              class="btn-shine px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
+              + Nova Entrega
+            </button>
+          </div>
+        </div>
 
-function renderAdminDeliverablesTab(filteredDeliverables, allClients) {
-  return `
-    <section class="space-y-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm">
-          <option value="all">Todos os clientes</option>
-          ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-        </select>
-        <select id="select-del-status" class="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm">
-          <option value="all">Todos os status</option>
-          ${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${state.deliverableFilterStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}
-        </select>
-      </div>
-      ${
-        filteredDeliverables.length === 0
-          ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center"><h3 class="font-display text-lg font-bold">Nenhuma entrega encontrada</h3></div>`
-          : `<div class="space-y-3">
-              ${filteredDeliverables
-                .map((item) => {
-                  const st = DELIVERABLE_STATUS[item.status] || DELIVERABLE_STATUS.em_producao;
-                  const cat = CATEGORY_LABELS[item.category] || 'Entrega';
-                  const link = safeExternalUrl(item.previewUrl);
-                  return `
-                    <article class="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      <div class="space-y-1.5 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
-                          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${cat}</span>
-                          <span class="text-xs font-bold text-[#FF7314]">${escapeHtml(item.clientName)}</span>
-                          <span class="text-xs text-[#64748B]">• Prazo: ${formatDateBr(item.dueDate)}</span>
+        ${
+          deliverables.length === 0
+            ? `<div class="py-10 text-center space-y-1.5">
+                 <h3 class="font-display font-bold text-[#0F172A]">Nenhuma entrega ainda</h3>
+                 <p class="text-xs text-[#64748B]">Clique em <strong>+ Nova Entrega</strong> para enviar um Reel, arte ou relatório para aprovação.</p>
+               </div>`
+            : `<div class="space-y-3">
+                ${deliverables
+                  .map((item) => {
+                    const cat = CATEGORY_LABELS[item.category] || 'Entrega';
+                    const link = safeExternalUrl(item.previewUrl);
+                    return `
+                      <article class="p-4 sm:p-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-[#FFD7BA] space-y-3 transition-colors">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-[#E2E8F0] text-[#475569]">${cat}</span>
+                              ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#FF7314] hover:underline">Abrir prévia ↗</a>` : ''}
+                            </div>
+                            <h3 class="font-display text-base font-extrabold text-[#0F172A]">${escapeHtml(item.title)}</h3>
+                            ${item.description ? `<p class="text-xs sm:text-sm text-[#475569]">${escapeHtml(item.description)}</p>` : ''}
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">Editar</button>
+                            <button type="button" data-action="delete-deliverable" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>
+                          </div>
                         </div>
-                        <h3 class="font-display font-bold text-[#0F172A] text-base">${escapeHtml(item.title)}</h3>
-                        ${item.description ? `<p class="text-xs sm:text-sm text-[#475569]">${escapeHtml(item.description)}</p>` : ''}
-                        ${item.clientFeedback ? `<p class="text-xs text-[#C2410C] bg-[#FFF5EE] border border-[#FFD7BA] rounded-xl px-3 py-2 mt-2"><strong>Comentário do cliente:</strong> ${escapeHtml(item.clientFeedback)}</p>` : ''}
-                      </div>
-                      <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-slate-200">Abrir link ↗</a>` : ''}
-                        <button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
-                        <button type="button" data-action="delete-deliverable" data-id="${escapeHtml(item.id)}" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 cursor-pointer">Excluir</button>
-                      </div>
-                    </article>
-                  `;
-                })
-                .join('')}
-             </div>`
-      }
-    </section>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
+                          <select data-action="quick-del-status" data-id="${escapeHtml(item.id)}" aria-label="Status da entrega"
+                            class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                            ${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${item.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                          </select>
+                          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B]">
+                            <span>Prazo:</span>
+                            <input type="date" data-action="quick-del-date" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.dueDate || '')}"
+                              class="px-2.5 py-1 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none" />
+                          </label>
+                        </div>
+
+                        ${
+                          item.clientFeedback
+                            ? `<div class="p-3 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#334155]">
+                                 <span class="font-bold text-[#C2410C]">Feedback do cliente:</span> ${escapeHtml(item.clientFeedback)}
+                               </div>`
+                            : ''
+                        }
+                      </article>
+                    `;
+                  })
+                  .join('')}
+               </div>`
+        }
+      </section>
+
+      <aside class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 h-fit space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Dados &amp; Acesso</h2>
+          <button type="button" data-action="edit-client" data-id="${escapeHtml(clientRecord.id)}" class="text-xs font-bold text-[#FF7314] hover:underline cursor-pointer">Editar</button>
+        </div>
+        <dl class="space-y-3 text-sm">
+          <div class="pb-2.5 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Login (/login)</dt><dd class="font-bold text-[#0F172A] mt-0.5 break-all">${escapeHtml(loginLabel)}</dd></div>
+          <div class="pb-2.5 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Responsável</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.contactName || 'Não informado')}</dd></div>
+          <div class="pb-2.5 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">WhatsApp</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.whatsapp || 'Não informado')}</dd></div>
+          <div class="pb-2.5 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Instagram</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.instagram || 'Não informado')}</dd></div>
+          ${clientRecord.notes ? `<div><dt class="text-xs font-semibold text-[#64748B]">Observações</dt><dd class="text-xs text-[#475569] mt-1 leading-relaxed">${escapeHtml(clientRecord.notes)}</dd></div>` : ''}
+        </dl>
+        <div class="pt-2 flex flex-col gap-2">
+          <button type="button" data-action="set-client-password" data-id="${escapeHtml(clientRecord.id)}" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Definir / trocar senha</button>
+          <button type="button" data-action="delete-client" data-id="${escapeHtml(clientRecord.id)}" data-name="${escapeHtml(clientRecord.name)}" class="w-full py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir cliente</button>
+        </div>
+      </aside>
+    </div>
   `;
 }
 
@@ -3489,7 +4029,7 @@ function openClientModal(client = null) {
   });
 }
 
-function openDeliverableModal(item = null) {
+function openDeliverableModal(item = null, fixedClientId = '', prefillDate = '') {
   if (!requireAuthForMutation(true)) return;
   if (state.clients.length === 0) {
     showToast('Cadastre ao menos um cliente primeiro.', 'info');
@@ -3498,6 +4038,8 @@ function openDeliverableModal(item = null) {
   const root = document.getElementById('modal-root');
   if (!root) return;
   const isEdit = Boolean(item);
+  const selectedClientId = item?.clientId || fixedClientId || state.adminSelectedClientId || state.clients[0].id;
+  const initialDueDate = item?.dueDate || prefillDate || '';
   root.innerHTML = `
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
       <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-xl p-6 sm:p-8 my-auto">
@@ -3507,13 +4049,13 @@ function openDeliverableModal(item = null) {
         </div>
         <form id="modal-deliverable-form" class="mt-5 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${item?.clientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
             <div><label class="block text-xs font-bold mb-1">Categoria *</label><select name="category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(CATEGORY_LABELS).map(([k, v]) => `<option value="${k}" ${item?.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
           </div>
           <div><label class="block text-xs font-bold mb-1">Título *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(item?.title || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-bold mb-1">Status *</label><select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${(item?.status || 'aguardando_cliente') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
-            <div><label class="block text-xs font-bold mb-1">Prazo</label><input name="dueDate" type="date" value="${escapeHtml(item?.dueDate || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Prazo</label><input name="dueDate" type="date" value="${escapeHtml(initialDueDate)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           <div><label class="block text-xs font-bold mb-1">Link da prévia (https://)</label><input name="previewUrl" type="url" maxlength="500" value="${escapeHtml(item?.previewUrl || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           <div><label class="block text-xs font-bold mb-1">Resumo</label><textarea name="description" rows="3" maxlength="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${escapeHtml(item?.description || '')}</textarea></div>
@@ -3544,7 +4086,7 @@ function openBriefingModal(existingItem = null, fixedClientId = '', prefill = {}
   const root = document.getElementById('modal-root');
   if (!root) return;
   const isEdit = Boolean(existingItem);
-  const selectedClientId = existingItem?.clientId || fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+  const selectedClientId = existingItem?.clientId || fixedClientId || state.adminSelectedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
   const initialTitle = existingItem?.title || prefill.title || '';
   const initialDate = existingItem?.desiredDate || prefill.desiredDate || '';
 
@@ -3552,7 +4094,7 @@ function openBriefingModal(existingItem = null, fixedClientId = '', prefill = {}
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
       <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-2xl p-6 sm:p-8 my-auto">
         <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-          <h2 class="font-display text-xl font-extrabold">${state.isAdmin && isEdit ? 'Analisar Briefing' : isEdit ? 'Complementar Briefing' : 'Solicitar Análise de Briefing'}</h2>
+          <h2 class="font-display text-xl font-extrabold">${state.isAdmin && isEdit ? 'Analisar / Editar Briefing' : isEdit ? 'Complementar Briefing' : 'Solicitar Análise de Briefing'}</h2>
           <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
         </div>
         <form id="modal-briefing-form" class="mt-5 space-y-4">
@@ -3610,7 +4152,7 @@ function openCalendarTaskModal(prefillDate = '', fixedClientId = '') {
   }
   const root = document.getElementById('modal-root');
   if (!root) return;
-  const selectedClientId = fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+  const selectedClientId = fixedClientId || state.adminSelectedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
   const dateVal = prefillDate || state.selectedCalendarDate || todayIso();
 
   root.innerHTML = `
@@ -3659,7 +4201,7 @@ function openIdeaModal(existingItem = null, fixedClientId = '') {
   const root = document.getElementById('modal-root');
   if (!root) return;
   const isEdit = Boolean(existingItem);
-  const selectedClientId = existingItem?.clientId || fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+  const selectedClientId = existingItem?.clientId || fixedClientId || state.adminSelectedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
 
   root.innerHTML = `
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
@@ -3893,6 +4435,34 @@ function wireSharedPortalEvents() {
   document.querySelectorAll('[data-action="quick-idea-status"]').forEach((sel) => {
     sel.addEventListener('change', (e) => quickUpdateIdeaStatus(sel.dataset.id, e.target.value));
   });
+  document.querySelectorAll('[data-action="quick-idea-priority"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateIdeaField(sel.dataset.id, { priority: e.target.value }, 'Prioridade atualizada.'));
+  });
+  document.getElementById('form-quick-admin-idea')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const title = String(fd.get('title') || '').trim();
+    const category = String(fd.get('category') || 'reels');
+    const clientRecord = state.clients.find((c) => c.id === form.dataset.clientId);
+    if (!title) return;
+    await quickCreateIdea(title, category, clientRecord);
+    form.reset();
+  });
+  document.querySelectorAll('[data-action="quick-briefing-status"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateBriefing(sel.dataset.id, { status: e.target.value }, 'Status do briefing atualizado.'));
+  });
+  document.querySelectorAll('[data-action="quick-briefing-verdict"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateBriefing(sel.dataset.id, { agencyVerdict: e.target.value }, 'Veredito atualizado.'));
+  });
+  document.querySelectorAll('[data-form="quick-briefing-analysis"]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const agencyAnalysis = String(fd.get('agencyAnalysis') || '').trim();
+      await quickUpdateBriefing(form.dataset.id, { agencyAnalysis }, 'Parecer da Yuuki salvo!');
+    });
+  });
   document.querySelectorAll('[data-action="promote-idea"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const i = ds.ideas.find((x) => x.id === btn.dataset.id);
@@ -3956,16 +4526,24 @@ function wireSharedPortalEvents() {
       });
     });
   });
+  document.querySelectorAll('[data-action="new-deliverable-for-date"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDeliverableModal(null, btn.dataset.clientId || '', btn.dataset.date || '');
+    });
+  });
   document.querySelectorAll('[data-action="select-cal-day"]').forEach((cell) => {
     cell.addEventListener('click', (e) => {
       if (
         e.target.closest('button[data-action="new-cal-task"]') ||
         e.target.closest('[data-action="jump-to-briefing"]') ||
+        e.target.closest('[data-action="edit-deliverable"]') ||
         e.target.closest('[data-action="new-briefing-for-date"]')
       ) {
         return;
       }
       state.selectedCalendarDate = cell.dataset.date;
+      state.editingCalTaskId = null;
       render();
     });
   });
@@ -3985,6 +4563,26 @@ function wireSharedPortalEvents() {
     const clientRecord = state.clients.find((c) => c.id === clientId) || state.clients[0];
     await saveCalendarTask({ title, date }, clientRecord);
   });
+  document.querySelectorAll('[data-action="start-edit-cal-task"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!requireAuthForMutation(state.isAdmin)) return;
+      state.editingCalTaskId = btn.dataset.id;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="cancel-edit-cal-task"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.editingCalTaskId = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-form="inline-edit-cal-task"]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      await updateCalendarTask(form.dataset.id, String(fd.get('title') || ''), String(fd.get('date') || ''));
+    });
+  });
   document.querySelectorAll('[data-action="toggle-cal-task"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const task = ds.calendarTasks.find((t) => t.id === btn.dataset.id);
@@ -3999,10 +4597,8 @@ function wireSharedPortalEvents() {
       const iso = btn.dataset.date || todayIso();
       state.calendarMonth = iso.slice(0, 7);
       state.selectedCalendarDate = iso;
-      if (state.isAdmin && !state.previewClientId) {
-        state.adminTab = 'calendar';
-      } else if (isOpenPreviewMode() && state.view === 'open-admin') {
-        state.adminTab = 'calendar';
+      if ((state.isAdmin && !state.previewClientId) || (isOpenPreviewMode() && state.view === 'open-admin')) {
+        state.adminClientTab = 'calendar';
       } else {
         state.clientTab = 'calendar';
       }
@@ -4017,10 +4613,8 @@ function wireSharedPortalEvents() {
         openBriefingModal(b);
         return;
       }
-      if (state.isAdmin && !state.previewClientId) {
-        state.adminTab = 'briefings';
-      } else if (isOpenPreviewMode() && state.view === 'open-admin') {
-        state.adminTab = 'briefings';
+      if ((state.isAdmin && !state.previewClientId) || (isOpenPreviewMode() && state.view === 'open-admin')) {
+        state.adminClientTab = 'briefings';
       } else {
         state.clientTab = 'briefings';
       }
@@ -4042,29 +4636,57 @@ function wireAdminEvents() {
   const ds = getActiveDataset();
   document.getElementById('btn-seed-clients')?.addEventListener('click', seedPortfolioClients);
   document.getElementById('btn-open-new-client')?.addEventListener('click', () => openClientModal(null));
-  document.getElementById('btn-open-new-deliverable')?.addEventListener('click', () => openDeliverableModal(null));
+  document.getElementById('btn-open-new-deliverable')?.addEventListener('click', () => openDeliverableModal(null, state.adminSelectedClientId || ''));
 
-  document.querySelectorAll('[data-tab]').forEach((btn) => {
+  document.querySelectorAll('[data-action="open-admin-client"]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const nextId = el.dataset.id;
+      if (!nextId) return;
+      if (state.adminSelectedClientId !== nextId) {
+        state.adminSelectedClientId = nextId;
+        state.adminClientTab = 'calendar';
+        state.ideaShowDeleted = false;
+        state.briefingFilterStatus = 'all';
+        state.ideaFilterStatus = 'all';
+        state.ideaFilterAuthor = 'all';
+        state.deliverableFilterStatus = 'all';
+        state.editingCalTaskId = null;
+      }
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="back-admin-clients"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.adminTab = btn.dataset.tab;
+      state.adminSelectedClientId = null;
+      state.editingCalTaskId = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="toggle-admin-requests"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminShowRequests = !state.adminShowRequests;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-admin-client-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminClientTab = btn.dataset.adminClientTab;
+      state.editingCalTaskId = null;
       render();
     });
   });
 
-  document.querySelectorAll('[data-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const [tab, filter] = btn.dataset.jump.split(':');
-      state.adminTab = tab;
-      state.filterClient = 'all';
-      if (tab === 'briefings') state.briefingFilterStatus = filter === 'recebido' ? 'recebido' : 'all';
-      if (tab === 'ideas') {
-        state.ideaShowDeleted = filter === 'deleted';
-        state.ideaFilterAuthor = filter === 'cliente' ? 'cliente' : 'all';
-        state.ideaFilterStatus = filter === 'cliente' ? 'ideia' : 'all';
-      }
-      if (tab === 'deliverables') state.deliverableFilterStatus = filter === 'ajustes' ? 'ajustes' : 'all';
-      render();
-    });
+  document.querySelectorAll('[data-action="quick-client-status"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateClientStatus(sel.dataset.id, e.target.value));
+  });
+  document.querySelectorAll('[data-action="new-deliverable-for-client"]').forEach((btn) => {
+    btn.addEventListener('click', () => openDeliverableModal(null, btn.dataset.clientId || state.adminSelectedClientId || ''));
+  });
+  document.querySelectorAll('[data-action="quick-del-status"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateDeliverable(sel.dataset.id, { status: e.target.value }, 'Status da entrega atualizado.'));
+  });
+  document.querySelectorAll('[data-action="quick-del-date"]').forEach((inp) => {
+    inp.addEventListener('change', (e) => quickUpdateDeliverable(inp.dataset.id, { dueDate: e.target.value }, 'Prazo atualizado no calendário!'));
   });
 
   const searchInput = document.getElementById('input-client-search');
@@ -4113,7 +4735,8 @@ function wireAdminEvents() {
     btn.addEventListener('click', () => removeClient(btn.dataset.id, btn.dataset.name));
   });
   document.querySelectorAll('[data-action="edit-deliverable"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const item = ds.deliverables.find((d) => d.id === btn.dataset.id);
       if (item) openDeliverableModal(item);
     });

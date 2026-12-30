@@ -1,0 +1,166 @@
+import express from 'express';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const ADMIN_EMAIL = 'gabriel.yuuki.okuno@gmail.com';
+const firebaseConfig = JSON.parse(
+  readFileSync(path.join(__dirname, 'firebase-applet-config.json'), 'utf8')
+);
+
+const adminApp = getApps().length
+  ? getApps()[0]
+  : initializeApp({ projectId: firebaseConfig.projectId });
+const adminAuth = getAuth(adminApp);
+
+const app = express();
+const port = Number(process.env.PORT) || 8080;
+const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+
+app.disable('x-powered-by');
+app.use(express.json({ limit: '64kb' }));
+
+// Security headers (COOP compatible with Firebase Auth popup)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+
+// Health endpoint
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
+// Admin-only endpoint to provision or update a client's Firebase Auth login (verified by Admin SDK)
+app.post('/api/admin/provision-client-auth', async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || '');
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) {
+      return res.status(401).json({ error: 'Token de autenticação ausente.' });
+    }
+
+    const decoded = await adminAuth.verifyIdToken(match[1]);
+    const callerEmail = String(decoded.email || '').trim().toLowerCase();
+    if (!decoded.email_verified || callerEmail !== ADMIN_EMAIL) {
+      return res.status(403).json({ error: 'Apenas o administrador pode configurar acessos de clientes.' });
+    }
+
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const displayName = String(req.body?.displayName || '').trim().slice(0, 120);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+      return res.status(400).json({ error: 'E-mail de login inválido.' });
+    }
+    if (email === ADMIN_EMAIL) {
+      return res.status(400).json({ error: 'Não é permitido alterar a conta de administrador por este formulário.' });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ error: 'A senha precisa ter no mínimo 6 caracteres (regra do Firebase Auth).' });
+    }
+
+    let userRecord;
+    try {
+      const existing = await adminAuth.getUserByEmail(email);
+      userRecord = await adminAuth.updateUser(existing.uid, {
+        password,
+        displayName: displayName || existing.displayName,
+        emailVerified: true,
+        disabled: false,
+      });
+    } catch (lookupErr) {
+      if (lookupErr?.code === 'auth/user-not-found') {
+        userRecord = await adminAuth.createUser({
+          email,
+          password,
+          displayName: displayName || email.split('@')[0],
+          emailVerified: true,
+        });
+      } else {
+        throw lookupErr;
+      }
+    }
+
+    return res.json({
+      ok: true,
+      uid: userRecord.uid,
+      email: userRecord.email,
+    });
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/id-token-expired' || code === 'auth/argument-error') {
+      return res.status(401).json({ error: 'Sessão expirada. Faça login novamente como admin.' });
+    }
+    if (code === 'auth/insufficient-permission' || String(err?.message || '').includes('PERMISSION_DENIED')) {
+      return res.status(403).json({
+        error: 'Permissão insuficiente no servidor para criar usuários automaticamente. Crie o e-mail na aba Users do Console do Firebase.',
+      });
+    }
+    return res.status(500).json({
+      error: 'Não foi possível criar/atualizar o login agora. Verifique se o provedor Email/Password está ativado no Firebase Console.',
+    });
+  }
+});
+
+// Dedicated client login, admin login, and open portal preview routes
+app.get(['/login', '/login.html', '/admin-login', '/portal', '/clientes', '/admin'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.sendFile(path.join(__dirname, 'login.html'));
+});
+
+// Serve built portal assets and public media safely (never expose config/source files)
+app.use('/public', express.static(path.join(__dirname, 'public'), {
+  maxAge: 0,
+  etag: true,
+  lastModified: true,
+  dotfiles: 'ignore',
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  },
+}));
+
+app.use('/thumbs', express.static(path.join(__dirname, 'thumbs'), {
+  maxAge: '7d',
+  dotfiles: 'ignore',
+}));
+
+const ALLOWED_ROOT_ASSETS = new Set([
+  '/logo-yuuki.png',
+  '/og-cover.png',
+  '/foto-gabriel.png',
+  '/foto-almir-vieira.png',
+  '/logo-colegio-canada.png',
+  '/logo-poliedro-guarulhos.png',
+  '/logo-poliedro-sistema.png',
+  '/robots.txt',
+  '/sitemap.xml',
+]);
+
+app.use((req, res, next) => {
+  if (req.method === 'GET' && ALLOWED_ROOT_ASSETS.has(req.path)) {
+    return res.sendFile(path.join(__dirname, req.path.slice(1)));
+  }
+  return next();
+});
+
+// Main marketing site
+app.get(['/', '/index.html'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Fallback for unknown routes
+app.use((_req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'login.html'));
+});
+
+app.listen(port, host, () => {
+  console.log(`Yuuki server listening at http://localhost:${port}`);
+});

@@ -1,0 +1,3848 @@
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from './firebase.js';
+
+const ADMIN_EMAIL = 'gabriel.yuuki.okuno@gmail.com';
+const CLIENT_LOGIN_DOMAIN = 'clientes.yuukimarketing.com';
+const WHATSAPP_BASE = 'https://wa.me/5511989594217';
+
+/**
+ * Converts a school/client login name (e.g. "Colégio Canadá") into a deterministic
+ * Firebase Auth email ("colegio-canada@clientes.yuukimarketing.com"), or returns
+ * the lowercased email directly if the input already contains "@".
+ */
+function loginNameToEmail(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('@')) {
+    return trimmed.toLowerCase();
+  }
+  const slug = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug ? `${slug}@${CLIENT_LOGIN_DOMAIN}` : '';
+}
+
+function displayLoginLabel(clientEmail, fallbackName = '') {
+  const email = String(clientEmail || '').trim().toLowerCase();
+  if (email.endsWith(`@${CLIENT_LOGIN_DOMAIN}`)) {
+    return fallbackName || email.split('@')[0];
+  }
+  return email;
+}
+
+// Normalize 127.0.0.1 -> localhost on load so Firebase Auth domain matches
+(function ensureLocalhostHost() {
+  const url = new URL(window.location.href);
+  if (url.hostname === '127.0.0.1') {
+    url.hostname = 'localhost';
+    window.location.replace(url.toString());
+  }
+})();
+
+const currentMonthStr = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const todayIso = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const addDaysIso = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+// Read-only showcase data used ONLY in Open Preview mode (and as 1-click portfolio import for Admin)
+const PREVIEW_CLIENTS = [
+  {
+    id: 'preview-colegio-canada',
+    name: 'Colégio Canadá',
+    segment: 'Escola Particular',
+    clientEmail: 'colegio-canada@clientes.yuukimarketing.com',
+    status: 'ativo',
+    plan: 'Gestão Completa + Reels',
+    monthlyReelsGoal: 8,
+    contactName: 'Coordenação Colégio Canadá',
+    whatsapp: '(11) 99999-0001',
+    instagram: '@colegiocanada',
+    logoUrl: '/logo-colegio-canada.png',
+    notes: 'Login: Colégio Canadá | Campanha de matrículas e produção recorrente de Reels institucionais.',
+    driveUrl: 'https://drive.google.com',
+    canvaUrl: 'https://www.canva.com',
+    adsReportUrl: 'https://lookerstudio.google.com',
+    brandGuidelines: 'Tom acolhedor, foco em resultados acadêmicos, segurança e rotina dos laboratórios.',
+  },
+  {
+    id: 'preview-poliedro-guarulhos',
+    name: 'Curso Poliedro Guarulhos',
+    segment: 'Pré-Vestibular',
+    clientEmail: 'curso-poliedro-guarulhos@clientes.yuukimarketing.com',
+    status: 'ativo',
+    plan: 'Captação + Produção de Reels',
+    monthlyReelsGoal: 10,
+    contactName: 'Equipe Poliedro Guarulhos',
+    whatsapp: '(11) 99999-0002',
+    instagram: '@poliedroguarulhos',
+    logoUrl: '/logo-poliedro-guarulhos.png',
+    notes: 'Login: Curso Poliedro Guarulhos | Foco em aprovações, vestibulares e aulas abertas.',
+    driveUrl: 'https://drive.google.com',
+    canvaUrl: '',
+    adsReportUrl: 'https://lookerstudio.google.com',
+    brandGuidelines: 'Tom de alta performance, foco em aprovações USP/Unicamp/ITA e simulados.',
+  },
+  {
+    id: 'preview-prof-almir',
+    name: 'Almir Vieira',
+    segment: 'Professor Independente',
+    clientEmail: 'almir-vieira@clientes.yuukimarketing.com',
+    status: 'ativo',
+    plan: 'Posicionamento & Reels de Química',
+    monthlyReelsGoal: 12,
+    contactName: 'Prof. Almir Vieira',
+    whatsapp: '(11) 99999-0004',
+    instagram: '@profalmirvieira',
+    logoUrl: '/foto-almir-vieira.png',
+    notes: 'Login: Almir Vieira | Série de Reels de Química para ENEM e Fuvest.',
+    driveUrl: '',
+    canvaUrl: '',
+    adsReportUrl: '',
+    brandGuidelines: 'Didática direta, experimentos rápidos e dicas certeiras de vestibular.',
+  },
+];
+
+const PREVIEW_BRIEFINGS = [
+  {
+    id: 'prev-brief-1',
+    clientId: 'preview-colegio-canada',
+    clientName: 'Colégio Canadá',
+    clientEmail: 'contato@colegiocanada.com.br',
+    createdByUid: 'preview',
+    title: 'Campanha Matrículas 2027 — Ensino Médio',
+    objective: 'matriculas',
+    format: 'reels',
+    targetAudience: 'Pais de alunos do 9º ano e 1º ano em Guarulhos',
+    coreMessage: 'Mostrar os diferenciais dos laboratórios de ciências, orientação vocacional e aprovações nos principais vestibulares.',
+    cta: 'Agendar visita presencial pelo WhatsApp',
+    referenceUrl: 'https://instagram.com/agencia.yuuki',
+    desiredDate: addDaysIso(5),
+    urgency: 'campanha_critica',
+    status: 'em_analise',
+    agencyVerdict: 'viavel',
+    agencyAnalysis: 'Excelente pauta! Sugiro abrirmos os primeiros 3 segundos dentro do laboratório com um aluno apresentando o experimento, e fecharmos com convite direto da coordenação para visita.',
+    linkedDeliverableId: '',
+  },
+  {
+    id: 'prev-brief-2',
+    clientId: 'preview-poliedro-guarulhos',
+    clientName: 'Curso Poliedro Guarulhos',
+    clientEmail: 'marketing@poliedroguarulhos.com.br',
+    createdByUid: 'preview',
+    title: 'Aulão Aberto de Revisão Fuvest & ENEM',
+    objective: 'evento',
+    format: 'ads',
+    targetAudience: 'Vestibulandos de Guarulhos e região (16 a 21 anos)',
+    coreMessage: 'Divulgar inscrições gratuitas para o aulão presencial com professores especialistas e material incluso.',
+    cta: 'Garantir vaga gratuita no link da bio',
+    referenceUrl: '',
+    desiredDate: addDaysIso(8),
+    urgency: 'alta',
+    status: 'recebido',
+    agencyVerdict: 'pendente',
+    agencyAnalysis: '',
+    linkedDeliverableId: '',
+  },
+];
+
+const PREVIEW_IDEAS = [
+  {
+    id: 'prev-idea-1',
+    clientId: 'preview-colegio-canada',
+    clientName: 'Colégio Canadá',
+    clientEmail: 'contato@colegiocanada.com.br',
+    title: 'Reel: "3 perguntas que todo pai faz na visita à escola"',
+    hook: 'Começar no portão com a coordenadora respondendo de forma objetiva sobre acolhimento, segurança e ensino médio.',
+    category: 'reels',
+    status: 'aprovada_calendario',
+    priority: 'alta',
+    authorRole: 'agencia',
+    authorUid: 'preview-admin',
+    authorName: 'Gabriel Yuuki',
+    authorEmail: ADMIN_EMAIL,
+    upvoterIds: ['u1', 'u2'],
+    upvoteCount: 2,
+    targetMonth: currentMonthStr(),
+    referenceUrl: '',
+    agencyNotes: 'Gravação rápida de 15 min com microfone lapela — ótimo para rodar em tráfego local.',
+  },
+  {
+    id: 'prev-idea-2',
+    clientId: 'preview-colegio-canada',
+    clientName: 'Colégio Canadá',
+    clientEmail: 'contato@colegiocanada.com.br',
+    title: 'Bastidores da Feira de Ciências com depoimento dos pais',
+    hook: 'Captar reações espontâneas das famílias visitando os estandes dos alunos do Ensino Fundamental II.',
+    category: 'bastidores',
+    status: 'ideia',
+    priority: 'media',
+    authorRole: 'cliente',
+    authorUid: 'preview-client',
+    authorName: 'Coordenação Colégio Canadá',
+    authorEmail: 'contato@colegiocanada.com.br',
+    upvoterIds: ['u1'],
+    upvoteCount: 1,
+    targetMonth: currentMonthStr(),
+    referenceUrl: '',
+    agencyNotes: '',
+  },
+  {
+    id: 'prev-idea-3',
+    clientId: 'preview-poliedro-guarulhos',
+    clientName: 'Curso Poliedro Guarulhos',
+    clientEmail: 'marketing@poliedroguarulhos.com.br',
+    title: 'Série "1 minuto de aprovação" com ex-alunos na USP',
+    hook: 'Entrevistas curtas contando a rotina de simulados e qual conselho dariam para quem está estudando agora.',
+    category: 'depoimento',
+    status: 'em_producao',
+    priority: 'alta',
+    authorRole: 'agencia',
+    authorUid: 'preview-admin',
+    authorName: 'Gabriel Yuuki',
+    authorEmail: ADMIN_EMAIL,
+    upvoterIds: ['u1', 'u2', 'u3'],
+    upvoteCount: 3,
+    targetMonth: currentMonthStr(),
+    referenceUrl: '',
+    agencyNotes: 'Formato com maior retenção e compartilhamento entre estudantes.',
+  },
+];
+
+const PREVIEW_DELIVERABLES = [
+  {
+    id: 'prev-del-1',
+    clientId: 'preview-colegio-canada',
+    clientName: 'Colégio Canadá',
+    clientEmail: 'contato@colegiocanada.com.br',
+    title: 'Reel — Tour pelos laboratórios e rotina escolar',
+    category: 'reels',
+    status: 'aguardando_cliente',
+    dueDate: addDaysIso(3),
+    previewUrl: 'https://instagram.com/agencia.yuuki',
+    description: 'Edição finalizada com legenda dinâmica e chamada para agendamento de visita.',
+    clientFeedback: '',
+  },
+  {
+    id: 'prev-del-2',
+    clientId: 'preview-poliedro-guarulhos',
+    clientName: 'Curso Poliedro Guarulhos',
+    clientEmail: 'marketing@poliedroguarulhos.com.br',
+    title: 'Relatório Mensal de Captação e Reels',
+    category: 'relatorio',
+    status: 'aprovado',
+    dueDate: addDaysIso(1),
+    previewUrl: 'https://instagram.com/agencia.yuuki',
+    description: 'Consolidado de alcance orgânico, leads qualificados e custo por matrícula.',
+    clientFeedback: 'Aprovado pela direção!',
+  },
+];
+
+const PREVIEW_CALENDAR_TASKS = [
+  {
+    id: 'prev-task-1',
+    clientId: 'preview-colegio-canada',
+    clientName: 'Colégio Canadá',
+    clientEmail: 'colegio-canada@clientes.yuukimarketing.com',
+    title: 'Gravar vídeo tour nos laboratórios',
+    date: addDaysIso(2),
+    done: false,
+  },
+  {
+    id: 'prev-task-2',
+    clientId: 'preview-poliedro-guarulhos',
+    clientName: 'Curso Poliedro Guarulhos',
+    clientEmail: 'curso-poliedro-guarulhos@clientes.yuukimarketing.com',
+    title: 'Publicar Reel de depoimento de ex-aluno',
+    date: addDaysIso(4),
+    done: false,
+  },
+];
+
+function getInitialRouteView() {
+  const p = window.location.pathname.toLowerCase();
+  if (p === '/admin-login') return 'admin-login';
+  if (p === '/login' || p === '/login.html') return 'client-login';
+  if (p === '/admin') return 'open-admin';
+  return 'open-client';
+}
+
+const state = {
+  authReady: false,
+  user: null,
+  isAdmin: false,
+  view: getInitialRouteView(), // 'open-client' | 'open-admin' | 'client-login' | 'admin-login'
+  openClientId: PREVIEW_CLIENTS[0].id,
+  showPassword: false,
+  signingIn: false,
+  authError: null,
+  showBrowserFallback: window.self !== window.top,
+  adminTab: 'briefings',
+  clientTab: 'briefings',
+  previewClientId: null,
+  searchQuery: '',
+  filterClient: 'all',
+  deliverableFilterStatus: 'all',
+  briefingFilterStatus: 'all',
+  ideaFilterStatus: 'all',
+  ideaFilterAuthor: 'all',
+  ideaSort: 'votes',
+  ideaShowDeleted: false,
+  calendarMonth: currentMonthStr(),
+  selectedCalendarDate: todayIso(),
+  clients: [],
+  deliverables: [],
+  briefings: [],
+  ideas: [],
+  calendarTasks: [],
+  accessRequests: [],
+  loadingData: false,
+  editingProfile: false,
+  revisionTargetId: null,
+};
+
+let unsubClients = null;
+let unsubDeliverables = null;
+let unsubBriefings = null;
+let unsubIdeas = null;
+let unsubCalendarTasks = null;
+let unsubRequests = null;
+
+function clearListeners() {
+  [unsubClients, unsubDeliverables, unsubBriefings, unsubIdeas, unsubCalendarTasks, unsubRequests].forEach((fn) => {
+    if (fn) fn();
+  });
+  unsubClients = null;
+  unsubDeliverables = null;
+  unsubBriefings = null;
+  unsubIdeas = null;
+  unsubCalendarTasks = null;
+  unsubRequests = null;
+}
+
+function setRouteView(nextView, urlPath = null) {
+  state.view = nextView;
+  state.authError = null;
+  if (urlPath && window.location.pathname !== urlPath) {
+    window.history.pushState({}, '', urlPath);
+  }
+  render();
+}
+
+window.addEventListener('popstate', () => {
+  if (!state.user) {
+    state.view = getInitialRouteView();
+    render();
+  }
+});
+
+function getStandaloneUrl() {
+  const url = new URL(window.location.href);
+  if (url.hostname === '127.0.0.1') {
+    url.hostname = 'localhost';
+  }
+  return url.toString();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeExternalUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function safeLogoPath(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  return safeExternalUrl(trimmed);
+}
+
+function toMillis(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  const d = Date.parse(String(ts));
+  return Number.isNaN(d) ? 0 : d;
+}
+
+function formatDateBr(raw) {
+  if (!raw) return 'Sem prazo';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  const ms = toMillis(raw);
+  if (!ms) return escapeHtml(raw);
+  return new Date(ms).toLocaleDateString('pt-BR');
+}
+
+function formatMonthLabel(ym) {
+  if (!/^\d{4}-\d{2}$/.test(ym || '')) return ym || '';
+  const [y, m] = ym.split('-').map(Number);
+  const months = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ];
+  return `${months[(m - 1) % 12]} ${y}`;
+}
+
+function shiftMonth(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatWhatsApp(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
+
+function showToast(message, variant = 'success') {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const el = document.createElement('div');
+  const styles =
+    variant === 'error'
+      ? 'bg-red-50 text-red-800 border-red-200'
+      : variant === 'info'
+        ? 'bg-[#FFF5EE] text-[#0F172A] border-[#FFD7BA]'
+        : 'bg-[#0F172A] text-white border-slate-800';
+  el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all ${styles}`;
+  el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  root.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(8px)';
+    setTimeout(() => el.remove(), 250);
+  }, 3800);
+}
+
+function isOpenPreviewMode() {
+  return !state.user;
+}
+
+function getActiveDataset() {
+  if (isOpenPreviewMode()) {
+    return {
+      clients: PREVIEW_CLIENTS,
+      deliverables: PREVIEW_DELIVERABLES,
+      briefings: PREVIEW_BRIEFINGS,
+      ideas: PREVIEW_IDEAS,
+      calendarTasks: PREVIEW_CALENDAR_TASKS,
+      accessRequests: [],
+    };
+  }
+  return {
+    clients: state.clients,
+    deliverables: state.deliverables,
+    briefings: state.briefings,
+    ideas: state.ideas,
+    calendarTasks: state.calendarTasks,
+    accessRequests: state.accessRequests,
+  };
+}
+
+function requireAuthForMutation(preferAdmin = false) {
+  if (state.user) return true;
+  showToast('Faça login para salvar alterações no portal.', 'info');
+  setRouteView(preferAdmin ? 'admin-login' : 'client-login', preferAdmin ? '/admin-login' : '/login');
+  return false;
+}
+
+// ========================
+// CONSTANTS & MAPS
+// ========================
+
+const STATUS_BADGE = {
+  ativo: { label: 'Ativo', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  onboarding: { label: 'Onboarding', cls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]' },
+  pausado: { label: 'Pausado', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+};
+
+const DELIVERABLE_STATUS = {
+  em_producao: { label: 'Em produção', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  aguardando_cliente: { label: 'Aguardando você', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  ajustes: { label: 'Ajustes solicitados', cls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]' },
+  aprovado: { label: 'Aprovado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+};
+
+const CATEGORY_LABELS = {
+  reels: 'Reels',
+  campanha: 'Campanha / Ads',
+  relatorio: 'Relatório Mensal',
+  arte: 'Design / Arte',
+};
+
+const BRIEFING_OBJECTIVES = {
+  matriculas: 'Captação de Matrículas',
+  autoridade: 'Autoridade & Posicionamento',
+  evento: 'Evento / Feira / Aula Aberta',
+  lancamento: 'Lançamento / Curso Novo',
+  institucional: 'Institucional / Aviso',
+};
+
+const BRIEFING_FORMATS = {
+  reels: 'Reels / Vídeo Curto',
+  ads: 'Campanha de Tráfego (Ads)',
+  carrossel: 'Carrossel / Artes',
+  youtube: 'Vídeo Longo / YouTube',
+  cobertura: 'Cobertura Presencial',
+};
+
+const BRIEFING_URGENCY = {
+  normal: { label: 'Normal', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+  alta: { label: 'Alta prioridade', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  campanha_critica: { label: 'Campanha crítica', cls: 'bg-red-50 text-red-700 border-red-200' },
+};
+
+const BRIEFING_STATUS = {
+  recebido: { label: 'Recebido', step: 1, cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  em_analise: { label: 'Em análise', step: 2, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  precisa_info: { label: 'Precisa de info', step: 2, cls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]' },
+  aprovado_producao: { label: 'Aprovado p/ produção', step: 4, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  arquivado: { label: 'Arquivado', step: 0, cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+};
+
+const BRIEFING_VERDICT = {
+  pendente: { label: 'Aguardando parecer', cls: 'bg-slate-100 text-slate-600' },
+  viavel: { label: 'Viável — pronto p/ produzir', cls: 'bg-emerald-100 text-emerald-800' },
+  ajustar_escopo: { label: 'Ajustar escopo / gancho', cls: 'bg-amber-100 text-amber-900' },
+  aguardar_calendario: { label: 'Encaixar no próximo ciclo', cls: 'bg-sky-100 text-sky-800' },
+};
+
+const IDEA_CATEGORIES = {
+  reels: 'Reels',
+  ads: 'Campanha / Ads',
+  institucional: 'Institucional',
+  bastidores: 'Bastidores da Escola',
+  depoimento: 'Depoimento / Prova Social',
+};
+
+const IDEA_STATUS = {
+  ideia: { label: 'Nova ideia', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+  aprovada_calendario: { label: 'Aprovada p/ pauta', cls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]' },
+  em_producao: { label: 'Em produção', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  publicada: { label: 'Publicada', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  descartada: { label: 'Arquivada', cls: 'bg-slate-100 text-slate-500 border-slate-200' },
+};
+
+const IDEA_PRIORITY = {
+  baixa: { label: 'Baixa', cls: 'text-slate-500' },
+  media: { label: 'Média', cls: 'text-amber-700' },
+  alta: { label: 'Alta', cls: 'text-[#FF7314]' },
+};
+
+const REQUEST_STATUS = {
+  pendente: { label: 'Pendente', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  aprovado: { label: 'Aprovado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  recusado: { label: 'Recusado', cls: 'bg-red-50 text-red-700 border-red-200' },
+};
+
+// ========================
+// GOOGLE SIGN-IN HANDLERS
+// ========================
+
+async function handleGoogleSignIn(expectedRole = 'any') {
+  const standaloneUrl = new URL(window.location.href);
+  if (standaloneUrl.hostname === '127.0.0.1') {
+    standaloneUrl.hostname = 'localhost';
+    window.location.replace(standaloneUrl.toString());
+    return;
+  }
+
+  state.signingIn = true;
+  state.authError = null;
+  render();
+
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await signInWithPopup(auth, provider);
+    const emailLower = (cred.user.email || '').trim().toLowerCase();
+
+    if (expectedRole === 'admin' && emailLower !== ADMIN_EMAIL) {
+      await signOut(auth);
+      state.authError = 'Esta conta Google não tem permissão de administrador. Use a página de Login do Cliente.';
+    } else if (expectedRole === 'client' && emailLower === ADMIN_EMAIL) {
+      showToast('Conta de administrador detectada — abrindo Painel da Agência.', 'info');
+    }
+  } catch (err) {
+    const code = err?.code || '';
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/popup-closed-by-user' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/unauthorized-domain'
+    ) {
+      state.showBrowserFallback = true;
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      state.authError = 'A janela de login foi fechada antes de concluir. Tente novamente ou abra o portal diretamente no navegador.';
+    } else if (code === 'auth/popup-blocked') {
+      state.authError = 'O navegador bloqueou o pop-up de login. Permita pop-ups ou abra o portal em uma nova aba.';
+    } else if (code === 'auth/unauthorized-domain') {
+      state.authError = 'Este domínio ainda está sincronizando a autorização de login. Aguarde alguns segundos e recarregue.';
+    } else {
+      state.authError = 'Não foi possível concluir o login agora. Tente novamente em instantes.';
+    }
+  } finally {
+    state.signingIn = false;
+    render();
+  }
+}
+
+async function handleSchoolPasswordSignIn(loginInput, password) {
+  const email = loginNameToEmail(loginInput);
+  if (!email) {
+    state.authError = 'Informe o login (nome da escola ou professor).';
+    render();
+    return;
+  }
+  if (!password || password.length < 6) {
+    state.authError = 'A senha precisa ter no mínimo 6 caracteres.';
+    render();
+    return;
+  }
+
+  state.signingIn = true;
+  state.authError = null;
+  render();
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/operation-not-allowed') {
+      state.authError = 'Login por senha temporariamente indisponível. Fale com a equipe Yuuki.';
+    } else if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/user-not-found'
+    ) {
+      state.authError = 'Login ou senha incorretos. Confira com a equipe Yuuki.';
+    } else if (code === 'auth/too-many-requests') {
+      state.authError = 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
+    } else {
+      state.authError = 'Não foi possível entrar agora. Tente novamente em instantes.';
+    }
+  } finally {
+    state.signingIn = false;
+    render();
+  }
+}
+
+async function provisionClientAuthPassword(email, password, displayName) {
+  if (!state.user) {
+    throw new Error('Faça login como administrador primeiro.');
+  }
+  const idToken = await state.user.getIdToken();
+  const resp = await fetch('/api/admin/provision-client-auth', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ email, password, displayName }),
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(body.error || 'Erro ao configurar senha no servidor.');
+  }
+  return body;
+}
+
+async function handleSignOut() {
+  clearListeners();
+  state.clients = [];
+  state.deliverables = [];
+  state.briefings = [];
+  state.ideas = [];
+  state.calendarTasks = [];
+  state.accessRequests = [];
+  state.previewClientId = null;
+  state.authError = null;
+  await signOut(auth);
+  setRouteView('open-client', '/portal');
+}
+
+function attachListeners(user) {
+  clearListeners();
+  if (!user) return;
+
+  const emailLower = (user.email || '').trim().toLowerCase();
+  const isAdmin = Boolean(user.emailVerified && emailLower === ADMIN_EMAIL);
+  state.isAdmin = isAdmin;
+  state.loadingData = true;
+  render();
+
+  const clientsQuery = isAdmin
+    ? collection(db, 'clients')
+    : query(collection(db, 'clients'), where('clientEmail', '==', emailLower));
+
+  const deliverablesQuery = isAdmin
+    ? collection(db, 'deliverables')
+    : query(collection(db, 'deliverables'), where('clientEmail', '==', emailLower));
+
+  const briefingsQuery = isAdmin
+    ? collection(db, 'briefings')
+    : query(collection(db, 'briefings'), where('clientEmail', '==', emailLower));
+
+  const ideasQuery = isAdmin
+    ? collection(db, 'ideas')
+    : query(collection(db, 'ideas'), where('clientEmail', '==', emailLower));
+
+  const calendarTasksQuery = isAdmin
+    ? collection(db, 'calendarTasks')
+    : query(collection(db, 'calendarTasks'), where('clientEmail', '==', emailLower));
+
+  const requestsQuery = isAdmin
+    ? collection(db, 'accessRequests')
+    : query(collection(db, 'accessRequests'), where('ownerId', '==', user.uid));
+
+  let loadedCount = 0;
+  const markLoaded = () => {
+    loadedCount += 1;
+    if (loadedCount >= 4) {
+      state.loadingData = false;
+    }
+    render();
+  };
+
+  unsubClients = onSnapshot(
+    clientsQuery,
+    (snap) => {
+      state.clients = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
+      markLoaded();
+    },
+    (err) => {
+      state.loadingData = false;
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'clients');
+    }
+  );
+
+  unsubDeliverables = onSnapshot(
+    deliverablesQuery,
+    (snap) => {
+      state.deliverables = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+      markLoaded();
+    },
+    (err) => {
+      state.loadingData = false;
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'deliverables');
+    }
+  );
+
+  unsubBriefings = onSnapshot(
+    briefingsQuery,
+    (snap) => {
+      state.briefings = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+      markLoaded();
+    },
+    (err) => {
+      state.loadingData = false;
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'briefings');
+    }
+  );
+
+  unsubIdeas = onSnapshot(
+    ideasQuery,
+    (snap) => {
+      state.ideas = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+      markLoaded();
+    },
+    (err) => {
+      state.loadingData = false;
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'ideas');
+    }
+  );
+
+  unsubCalendarTasks = onSnapshot(
+    calendarTasksQuery,
+    (snap) => {
+      state.calendarTasks = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.date || '').localeCompare(b.date || '') || toMillis(a.createdAt) - toMillis(b.createdAt));
+      render();
+    },
+    (err) => {
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'calendarTasks');
+    }
+  );
+
+  unsubRequests = onSnapshot(
+    requestsQuery,
+    (snap) => {
+      state.accessRequests = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+      render();
+    },
+    (err) => {
+      render();
+      handleFirestoreError(err, OperationType.LIST, 'accessRequests');
+    }
+  );
+}
+
+onAuthStateChanged(auth, (user) => {
+  state.authReady = true;
+  state.user = user;
+  if (user) {
+    attachListeners(user);
+  } else {
+    clearListeners();
+    state.isAdmin = false;
+    state.clients = [];
+    state.deliverables = [];
+    state.briefings = [];
+    state.ideas = [];
+    state.calendarTasks = [];
+    state.accessRequests = [];
+    state.previewClientId = null;
+    state.loadingData = false;
+    render();
+  }
+});
+
+// ========================
+// DATA MUTATIONS (Gated by Real Auth)
+// ========================
+
+async function seedPortfolioClients() {
+  if (!requireAuthForMutation(true)) return;
+  const presets = PREVIEW_CLIENTS.map(({ id: _omit, ...rest }) => rest);
+  const existingEmails = new Set(state.clients.map((c) => (c.clientEmail || '').toLowerCase()));
+  let created = 0;
+
+  try {
+    for (const item of presets) {
+      if (existingEmails.has(item.clientEmail.toLowerCase())) continue;
+      const clientRef = await addDoc(collection(db, 'clients'), {
+        ...item,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      created += 1;
+
+      if (created === 1) {
+        await addDoc(collection(db, 'deliverables'), {
+          clientId: clientRef.id,
+          clientName: item.name,
+          clientEmail: item.clientEmail,
+          title: 'Reel — Tour pelos laboratórios e rotina escolar',
+          category: 'reels',
+          status: 'aguardando_cliente',
+          dueDate: addDaysIso(3),
+          previewUrl: 'https://instagram.com/agencia.yuuki',
+          description: 'Edição finalizada com legenda dinâmica e chamada para agendamento de visita.',
+          clientFeedback: '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        await addDoc(collection(db, 'ideas'), {
+          clientId: clientRef.id,
+          clientName: item.name,
+          clientEmail: item.clientEmail,
+          title: 'Reel: "3 perguntas que todo pai faz na visita à escola"',
+          hook: 'Começar no portão da escola com a coordenadora respondendo de forma direta sobre acolhimento, segurança e ensino médio.',
+          category: 'reels',
+          status: 'aprovada_calendario',
+          priority: 'alta',
+          authorRole: 'agencia',
+          authorUid: state.user.uid,
+          authorName: state.user.displayName || 'Gabriel Yuuki',
+          authorEmail: (state.user.email || '').toLowerCase(),
+          upvoterIds: [],
+          upvoteCount: 0,
+          targetMonth: currentMonthStr(),
+          referenceUrl: '',
+          agencyNotes: 'Gravação rápida de 15 min com microfone lapela — ótimo para rodar em tráfego local.',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    showToast(created > 0 ? `${created} perfis carregados (Colégio Canadá, Curso Poliedro Guarulhos e Almir Vieira)! Clique em "Definir Senha" em cada card.` : 'Os 3 perfis já estão cadastrados.');
+  } catch (err) {
+    showToast('Erro ao carregar clientes base.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'clients');
+  }
+}
+
+async function saveClientForm(data, existingId = null) {
+  if (!requireAuthForMutation(true)) return;
+  const resolvedEmail = loginNameToEmail(data.clientEmail || data.name);
+  if (!resolvedEmail) {
+    showToast('Informe o login (nome da escola ou professor).', 'error');
+    return;
+  }
+
+  const optionalPassword = String(data.clientPassword || '');
+  if (optionalPassword && optionalPassword.length < 6) {
+    showToast('A senha do cliente precisa ter no mínimo 6 caracteres.', 'error');
+    return;
+  }
+
+  const payload = {
+    name: data.name.trim(),
+    segment: data.segment.trim(),
+    clientEmail: resolvedEmail,
+    status: data.status,
+    plan: data.plan.trim() || 'Gestão de Marketing Educacional',
+    monthlyReelsGoal: Math.max(0, Math.min(100, Number.parseInt(data.monthlyReelsGoal, 10) || 0)),
+    contactName: (data.contactName || '').trim(),
+    whatsapp: (data.whatsapp || '').trim(),
+    instagram: (data.instagram || '').trim(),
+    logoUrl: (data.logoUrl || '').trim(),
+    notes: (data.notes || '').trim(),
+    driveUrl: (data.driveUrl || '').trim(),
+    canvaUrl: (data.canvaUrl || '').trim(),
+    adsReportUrl: (data.adsReportUrl || '').trim(),
+    brandGuidelines: (data.brandGuidelines || '').trim(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'clients', existingId), payload);
+      const syncCollections = [
+        ['deliverables', state.deliverables],
+        ['briefings', state.briefings],
+        ['ideas', state.ideas],
+        ['calendarTasks', state.calendarTasks],
+      ];
+      for (const [colName, list] of syncCollections) {
+        for (const item of list.filter((x) => x.clientId === existingId)) {
+          if (item.clientEmail !== payload.clientEmail || item.clientName !== payload.name) {
+            batch.update(doc(db, colName, item.id), {
+              clientEmail: payload.clientEmail,
+              clientName: payload.name,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+      }
+      await batch.commit();
+    } else {
+      await addDoc(collection(db, 'clients'), { ...payload, createdAt: serverTimestamp() });
+    }
+
+    if (optionalPassword) {
+      try {
+        await provisionClientAuthPassword(payload.clientEmail, optionalPassword, payload.name);
+        showToast(existingId ? 'Cliente e senha atualizados com sucesso!' : 'Cliente cadastrado e senha criada!');
+      } catch (pwdErr) {
+        showToast(`Cliente salvo, mas a senha falhou: ${pwdErr.message}`, 'error');
+      }
+    } else {
+      showToast(existingId ? 'Cliente atualizado com sucesso.' : 'Novo cliente cadastrado!');
+    }
+    closeModal();
+  } catch (err) {
+    showToast('Não foi possível salvar os dados do cliente. Verifique os links (https://).', 'error');
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, 'clients');
+  }
+}
+
+async function removeClient(clientId, name) {
+  if (!requireAuthForMutation(true)) return;
+  if (!window.confirm(`Remover "${name}" junto com entregas, briefings, tarefas e ideias vinculadas?`)) return;
+  try {
+    const batch = writeBatch(db);
+    state.deliverables.filter((d) => d.clientId === clientId).forEach((d) => batch.delete(doc(db, 'deliverables', d.id)));
+    state.briefings.filter((b) => b.clientId === clientId).forEach((b) => batch.delete(doc(db, 'briefings', b.id)));
+    state.ideas.filter((i) => i.clientId === clientId).forEach((i) => batch.delete(doc(db, 'ideas', i.id)));
+    state.calendarTasks.filter((t) => t.clientId === clientId).forEach((t) => batch.delete(doc(db, 'calendarTasks', t.id)));
+    batch.delete(doc(db, 'clients', clientId));
+    await batch.commit();
+    if (state.previewClientId === clientId) state.previewClientId = null;
+    showToast('Cliente e dados vinculados removidos.');
+  } catch (err) {
+    showToast('Erro ao remover cliente.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `clients/${clientId}`);
+  }
+}
+
+async function saveDeliverableForm(data, existingId = null) {
+  if (!requireAuthForMutation(true)) return;
+  const client = state.clients.find((c) => c.id === data.clientId);
+  if (!client) {
+    showToast('Selecione um cliente válido.', 'error');
+    return;
+  }
+
+  const payload = {
+    clientId: client.id,
+    clientName: client.name,
+    clientEmail: client.clientEmail.toLowerCase(),
+    title: data.title.trim(),
+    category: data.category,
+    status: data.status,
+    dueDate: (data.dueDate || '').trim(),
+    previewUrl: (data.previewUrl || '').trim(),
+    description: (data.description || '').trim(),
+    clientFeedback: (data.clientFeedback || '').trim(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (existingId) {
+      await updateDoc(doc(db, 'deliverables', existingId), payload);
+      showToast('Entrega atualizada.');
+    } else {
+      await addDoc(collection(db, 'deliverables'), { ...payload, createdAt: serverTimestamp() });
+      showToast('Entrega criada para o cliente.');
+    }
+    closeModal();
+  } catch (err) {
+    showToast('Erro ao salvar entrega.', 'error');
+    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, 'deliverables');
+  }
+}
+
+async function removeDeliverable(deliverableId) {
+  if (!requireAuthForMutation(true)) return;
+  if (!window.confirm('Excluir esta entrega permanentemente?')) return;
+  try {
+    await deleteDoc(doc(db, 'deliverables', deliverableId));
+    showToast('Entrega excluída.');
+  } catch (err) {
+    showToast('Erro ao excluir entrega.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `deliverables/${deliverableId}`);
+  }
+}
+
+async function clientReviewDeliverable(deliverableId, newStatus, feedbackText = '') {
+  if (!requireAuthForMutation(false)) return;
+  try {
+    await updateDoc(doc(db, 'deliverables', deliverableId), {
+      status: newStatus,
+      clientFeedback: feedbackText.trim(),
+      updatedAt: serverTimestamp(),
+    });
+    state.revisionTargetId = null;
+    showToast(newStatus === 'aprovado' ? 'Entrega aprovada!' : 'Pedido de ajuste enviado!');
+    render();
+  } catch (err) {
+    showToast('Não foi possível registrar sua revisão.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `deliverables/${deliverableId}`);
+  }
+}
+
+async function saveBriefingForm(data, clientRecord, existingItem = null) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const user = state.user;
+  if (!user || !clientRecord) return;
+  const coreMessageVal = String(data.coreMessage ?? existingItem?.coreMessage ?? '').trim();
+
+  try {
+    if (existingItem && !state.isAdmin) {
+      await updateDoc(doc(db, 'briefings', existingItem.id), {
+        title: data.title.trim(),
+        objective: data.objective,
+        format: data.format,
+        targetAudience: data.targetAudience.trim(),
+        coreMessage: coreMessageVal,
+        cta: (data.cta || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        desiredDate: (data.desiredDate || '').trim(),
+        urgency: data.urgency,
+        status: 'recebido',
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Briefing atualizado e reenviado para análise!');
+    } else if (existingItem && state.isAdmin) {
+      await updateDoc(doc(db, 'briefings', existingItem.id), {
+        clientId: clientRecord.id,
+        clientName: clientRecord.name,
+        clientEmail: clientRecord.clientEmail.toLowerCase(),
+        title: data.title.trim(),
+        objective: data.objective,
+        format: data.format,
+        targetAudience: data.targetAudience.trim(),
+        coreMessage: coreMessageVal,
+        cta: (data.cta || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        desiredDate: (data.desiredDate || '').trim(),
+        urgency: data.urgency,
+        status: data.status,
+        agencyVerdict: data.agencyVerdict,
+        agencyAnalysis: (data.agencyAnalysis || '').trim(),
+        linkedDeliverableId: existingItem.linkedDeliverableId || '',
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Análise de briefing salva!');
+    } else {
+      await addDoc(collection(db, 'briefings'), {
+        clientId: clientRecord.id,
+        clientName: clientRecord.name,
+        clientEmail: clientRecord.clientEmail.toLowerCase(),
+        createdByUid: user.uid,
+        title: data.title.trim(),
+        objective: data.objective,
+        format: data.format,
+        targetAudience: data.targetAudience.trim(),
+        coreMessage: coreMessageVal,
+        cta: (data.cta || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        desiredDate: (data.desiredDate || '').trim(),
+        urgency: data.urgency,
+        status: state.isAdmin ? (data.status || 'em_analise') : 'recebido',
+        agencyVerdict: state.isAdmin ? (data.agencyVerdict || 'pendente') : 'pendente',
+        agencyAnalysis: state.isAdmin ? (data.agencyAnalysis || '').trim() : '',
+        linkedDeliverableId: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      showToast(data.desiredDate ? 'Briefing enviado e marcado no calendário!' : 'Solicitação de briefing enviada!');
+    }
+    closeModal();
+  } catch (err) {
+    showToast('Erro ao salvar briefing. Verifique os campos.', 'error');
+    handleFirestoreError(err, existingItem ? OperationType.UPDATE : OperationType.CREATE, 'briefings');
+  }
+}
+
+async function removeBriefing(briefingId) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  if (!window.confirm('Excluir esta solicitação de briefing?')) return;
+  try {
+    await deleteDoc(doc(db, 'briefings', briefingId));
+    showToast('Briefing excluído.');
+  } catch (err) {
+    showToast('Erro ao excluir briefing.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `briefings/${briefingId}`);
+  }
+}
+
+async function promoteBriefingToDeliverable(briefing) {
+  if (!requireAuthForMutation(true)) return;
+  const categoryMap = { reels: 'reels', ads: 'campanha', carrossel: 'arte', youtube: 'reels', cobertura: 'reels' };
+  const descParts = [
+    briefing.coreMessage,
+    briefing.targetAudience ? `Público: ${briefing.targetAudience}` : '',
+    briefing.cta ? `CTA: ${briefing.cta}` : '',
+  ].filter(Boolean);
+  try {
+    const delRef = await addDoc(collection(db, 'deliverables'), {
+      clientId: briefing.clientId,
+      clientName: briefing.clientName,
+      clientEmail: briefing.clientEmail.toLowerCase(),
+      title: briefing.title.slice(0, 140),
+      category: categoryMap[briefing.format] || 'reels',
+      status: 'em_producao',
+      dueDate: briefing.desiredDate || '',
+      previewUrl: briefing.referenceUrl || '',
+      description: descParts.join(' | ').slice(0, 1000),
+      clientFeedback: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await updateDoc(doc(db, 'briefings', briefing.id), {
+      status: 'aprovado_producao',
+      agencyVerdict: briefing.agencyVerdict === 'pendente' ? 'viavel' : briefing.agencyVerdict,
+      linkedDeliverableId: delRef.id,
+      updatedAt: serverTimestamp(),
+    });
+    showToast('Briefing promovido para Entregas!');
+  } catch (err) {
+    showToast('Erro ao promover briefing.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'deliverables');
+  }
+}
+
+async function saveCalendarTask(data, clientRecord) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const user = state.user;
+  if (!user || !clientRecord) return;
+  const title = String(data.title || '').trim();
+  const date = String(data.date || '').trim();
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    showToast('Informe o título e a data da tarefa.', 'error');
+    return;
+  }
+  try {
+    await addDoc(collection(db, 'calendarTasks'), {
+      clientId: clientRecord.id,
+      clientName: clientRecord.name,
+      clientEmail: clientRecord.clientEmail.toLowerCase(),
+      createdByUid: user.uid,
+      title: title.slice(0, 140),
+      date,
+      done: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    state.calendarMonth = date.slice(0, 7);
+    state.selectedCalendarDate = date;
+    showToast('Tarefa adicionada ao calendário!');
+    render();
+  } catch (err) {
+    showToast('Erro ao adicionar tarefa.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'calendarTasks');
+  }
+}
+
+async function toggleCalendarTaskDone(task) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  try {
+    await updateDoc(doc(db, 'calendarTasks', task.id), {
+      done: !task.done,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    showToast('Erro ao atualizar tarefa.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `calendarTasks/${task.id}`);
+  }
+}
+
+async function removeCalendarTask(taskId) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  try {
+    await deleteDoc(doc(db, 'calendarTasks', taskId));
+    showToast('Tarefa removida.');
+  } catch (err) {
+    showToast('Erro ao remover tarefa.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `calendarTasks/${taskId}`);
+  }
+}
+
+async function saveIdeaForm(data, clientRecord, existingItem = null) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const user = state.user;
+  if (!user || !clientRecord) return;
+
+  try {
+    if (existingItem && !state.isAdmin) {
+      await updateDoc(doc(db, 'ideas', existingItem.id), {
+        title: data.title.trim(),
+        hook: (data.hook || '').trim(),
+        category: data.category,
+        priority: data.priority,
+        targetMonth: (data.targetMonth || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Ideia atualizada!');
+    } else if (existingItem && state.isAdmin) {
+      await updateDoc(doc(db, 'ideas', existingItem.id), {
+        clientId: clientRecord.id,
+        clientName: clientRecord.name,
+        clientEmail: clientRecord.clientEmail.toLowerCase(),
+        title: data.title.trim(),
+        hook: (data.hook || '').trim(),
+        category: data.category,
+        status: data.status,
+        priority: data.priority,
+        targetMonth: (data.targetMonth || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        agencyNotes: (data.agencyNotes || '').trim(),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Ideia atualizada no banco!');
+    } else {
+      await addDoc(collection(db, 'ideas'), {
+        clientId: clientRecord.id,
+        clientName: clientRecord.name,
+        clientEmail: clientRecord.clientEmail.toLowerCase(),
+        title: data.title.trim(),
+        hook: (data.hook || '').trim(),
+        category: data.category,
+        status: state.isAdmin ? (data.status || 'ideia') : 'ideia',
+        priority: data.priority || 'media',
+        authorRole: state.isAdmin ? 'agencia' : 'cliente',
+        authorUid: user.uid,
+        authorName: (user.displayName || (state.isAdmin ? 'Equipe Yuuki' : clientRecord.contactName || clientRecord.name)).slice(0, 120),
+        authorEmail: (user.email || '').trim().toLowerCase(),
+        upvoterIds: [],
+        upvoteCount: 0,
+        targetMonth: (data.targetMonth || '').trim(),
+        referenceUrl: (data.referenceUrl || '').trim(),
+        agencyNotes: state.isAdmin ? (data.agencyNotes || '').trim() : '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Nova ideia adicionada!');
+    }
+    closeModal();
+  } catch (err) {
+    showToast('Erro ao salvar ideia.', 'error');
+    handleFirestoreError(err, existingItem ? OperationType.UPDATE : OperationType.CREATE, 'ideas');
+  }
+}
+
+async function toggleIdeaUpvote(idea) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const uid = state.user?.uid;
+  if (!uid) return;
+  const currentIds = Array.isArray(idea.upvoterIds) ? idea.upvoterIds : [];
+  const hasVoted = currentIds.includes(uid);
+  const nextIds = hasVoted ? currentIds.filter((x) => x !== uid) : [...currentIds, uid];
+  const nextCount = hasVoted ? Math.max(0, (idea.upvoteCount || 0) - 1) : (idea.upvoteCount || 0) + 1;
+
+  try {
+    await updateDoc(doc(db, 'ideas', idea.id), {
+      upvoterIds: nextIds,
+      upvoteCount: nextCount,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    showToast('Não foi possível registrar seu voto agora.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `ideas/${idea.id}`);
+  }
+}
+
+async function quickUpdateIdeaStatus(ideaId, status) {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'ideas', ideaId), { status, updatedAt: serverTimestamp() });
+    showToast('Status da ideia atualizado.');
+  } catch (err) {
+    showToast('Erro ao atualizar status.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `ideas/${ideaId}`);
+  }
+}
+
+async function promoteIdeaToDeliverable(idea) {
+  if (!requireAuthForMutation(true)) return;
+  const categoryMap = { reels: 'reels', ads: 'campanha', institucional: 'reels', bastidores: 'reels', depoimento: 'reels' };
+  try {
+    await addDoc(collection(db, 'deliverables'), {
+      clientId: idea.clientId,
+      clientName: idea.clientName,
+      clientEmail: idea.clientEmail.toLowerCase(),
+      title: idea.title.slice(0, 140),
+      category: categoryMap[idea.category] || 'reels',
+      status: 'em_producao',
+      dueDate: '',
+      previewUrl: idea.referenceUrl || '',
+      description: `${idea.hook || ''}${idea.agencyNotes ? ` | Nota Yuuki: ${idea.agencyNotes}` : ''}`.trim().slice(0, 1000),
+      clientFeedback: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await updateDoc(doc(db, 'ideas', idea.id), { status: 'em_producao', updatedAt: serverTimestamp() });
+    showToast('Ideia enviada para produção (Entregas)!');
+  } catch (err) {
+    showToast('Erro ao enviar ideia para produção.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'deliverables');
+  }
+}
+
+async function softDeleteIdea(idea) {
+  if (!requireAuthForMutation(state.isAdmin)) return;
+  const user = state.user;
+  if (!user || !idea) return;
+  const msg = state.isAdmin
+    ? 'Mover esta ideia para a aba Apagadas? Você poderá restaurá-la depois.'
+    : 'Apagar esta ideia do seu Banco de Ideias?';
+  if (!window.confirm(msg)) return;
+
+  const actorName = (
+    user.displayName ||
+    (state.isAdmin ? 'Equipe Yuuki' : idea.clientName || 'Cliente')
+  ).slice(0, 120);
+
+  try {
+    await updateDoc(doc(db, 'ideas', idea.id), {
+      deleted: true,
+      deletedAt: serverTimestamp(),
+      deletedByUid: user.uid,
+      deletedByName: actorName,
+      deletedByRole: state.isAdmin ? 'agencia' : 'cliente',
+      updatedAt: serverTimestamp(),
+    });
+    showToast(state.isAdmin ? 'Ideia movida para Apagadas.' : 'Ideia apagada do Banco de Ideias.');
+  } catch (err) {
+    showToast('Erro ao apagar ideia.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `ideas/${idea.id}`);
+  }
+}
+
+async function restoreIdea(idea) {
+  if (!requireAuthForMutation(true)) return;
+  if (!idea) return;
+  try {
+    await updateDoc(doc(db, 'ideas', idea.id), {
+      deleted: false,
+      deletedAt: null,
+      deletedByUid: '',
+      deletedByName: '',
+      deletedByRole: '',
+      updatedAt: serverTimestamp(),
+    });
+    showToast('Ideia restaurada para o Banco de Ideias!');
+  } catch (err) {
+    showToast('Erro ao restaurar ideia.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `ideas/${idea.id}`);
+  }
+}
+
+async function hardDeleteIdea(ideaId) {
+  if (!requireAuthForMutation(true)) return;
+  if (!window.confirm('Excluir esta ideia DEFINITIVAMENTE? Essa ação não pode ser desfeita.')) return;
+  try {
+    await deleteDoc(doc(db, 'ideas', ideaId));
+    showToast('Ideia excluída definitivamente.');
+  } catch (err) {
+    showToast('Erro ao excluir ideia.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `ideas/${ideaId}`);
+  }
+}
+
+async function clientUpdateContact(clientId, contactName, whatsapp, instagram) {
+  if (!requireAuthForMutation(false)) return;
+  try {
+    await updateDoc(doc(db, 'clients', clientId), {
+      contactName: contactName.trim(),
+      whatsapp: whatsapp.trim(),
+      instagram: instagram.trim(),
+      updatedAt: serverTimestamp(),
+    });
+    state.editingProfile = false;
+    showToast('Dados de contato atualizados.');
+    render();
+  } catch (err) {
+    showToast('Erro ao atualizar contato.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `clients/${clientId}`);
+  }
+}
+
+async function submitAccessRequest(formData) {
+  if (!requireAuthForMutation(false)) return;
+  const user = state.user;
+  try {
+    await addDoc(collection(db, 'accessRequests'), {
+      ownerId: user.uid,
+      name: formData.name.trim(),
+      email: (user.email || '').trim().toLowerCase(),
+      institution: formData.institution.trim(),
+      roleTitle: formData.roleTitle.trim(),
+      whatsapp: formData.whatsapp.trim(),
+      message: (formData.message || '').trim(),
+      status: 'pendente',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    showToast('Solicitação enviada! A equipe Yuuki vai liberar seu acesso em breve.');
+  } catch (err) {
+    showToast('Não foi possível enviar a solicitação.', 'error');
+    handleFirestoreError(err, OperationType.CREATE, 'accessRequests');
+  }
+}
+
+async function approveAccessRequest(reqItem) {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    const emailLower = reqItem.email.toLowerCase();
+    const alreadyExists = state.clients.some((c) => c.clientEmail?.toLowerCase() === emailLower);
+    if (!alreadyExists) {
+      await addDoc(collection(db, 'clients'), {
+        name: reqItem.institution,
+        segment: 'Escola Particular',
+        clientEmail: emailLower,
+        status: 'ativo',
+        plan: 'Gestão de Marketing Educacional',
+        monthlyReelsGoal: 8,
+        contactName: reqItem.name,
+        whatsapp: reqItem.whatsapp,
+        instagram: '',
+        logoUrl: '',
+        notes: reqItem.message || `Vinculado via solicitação (${reqItem.roleTitle}).`,
+        driveUrl: '',
+        canvaUrl: '',
+        adsReportUrl: '',
+        brandGuidelines: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await updateDoc(doc(db, 'accessRequests', reqItem.id), { status: 'aprovado', updatedAt: serverTimestamp() });
+    showToast(`Acesso aprovado e cliente "${reqItem.institution}" vinculado!`);
+  } catch (err) {
+    showToast('Erro ao aprovar solicitação.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `accessRequests/${reqItem.id}`);
+  }
+}
+
+async function declineAccessRequest(reqId) {
+  if (!requireAuthForMutation(true)) return;
+  try {
+    await updateDoc(doc(db, 'accessRequests', reqId), { status: 'recusado', updatedAt: serverTimestamp() });
+    showToast('Solicitação recusada.');
+  } catch (err) {
+    showToast('Erro ao atualizar solicitação.', 'error');
+    handleFirestoreError(err, OperationType.UPDATE, `accessRequests/${reqId}`);
+  }
+}
+
+async function cancelOwnRequest(reqId) {
+  if (!requireAuthForMutation(false)) return;
+  try {
+    await deleteDoc(doc(db, 'accessRequests', reqId));
+    showToast('Solicitação cancelada.');
+  } catch (err) {
+    showToast('Erro ao cancelar solicitação.', 'error');
+    handleFirestoreError(err, OperationType.DELETE, `accessRequests/${reqId}`);
+  }
+}
+
+// ========================
+// SEPARATE GOOGLE LOGIN SCREENS (CLIENT vs ADMIN)
+// ========================
+
+const GOOGLE_G_ICON = `
+  <span class="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"/>
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24Z"/>
+      <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.63H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.37l3.99-3.09Z"/>
+      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.63l3.99 3.09c.95-2.85 3.6-4.97 6.72-4.97Z"/>
+    </svg>
+  </span>
+`;
+
+function renderBrowserFallbackBox() {
+  if (!state.showBrowserFallback) return '';
+  return `
+    <div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-sm text-[#0F172A] flex flex-col gap-2">
+      <p class="font-semibold">Está em uma janela incorporada ou o pop-up foi bloqueado?</p>
+      <a href="${escapeHtml(getStandaloneUrl())}" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-all">
+        <span>Abrir no Navegador para Entrar ↗</span>
+      </a>
+    </div>
+  `;
+}
+
+function renderClientLoginScreen() {
+  const waHelp = `${WHATSAPP_BASE}?text=${encodeURIComponent('Olá! Preciso de ajuda para acessar a Área do Cliente da Yuuki.')}`;
+
+  return `
+    <div class="min-h-screen flex flex-col lg:flex-row bg-white">
+      <div class="w-full lg:w-1/2 flex flex-col justify-between px-5 sm:px-10 lg:px-14 py-6 sm:py-8">
+        <div class="flex items-center justify-between gap-2">
+          <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Voltar para o site</span>
+          </a>
+          <div class="flex items-center gap-2">
+            <button type="button" data-nav-view="open-client:/portal"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer">
+              Abrir prévia
+            </button>
+            <button type="button" data-nav-view="admin-login:/admin-login"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] transition-colors cursor-pointer">
+              Login Admin →
+            </button>
+          </div>
+        </div>
+
+        <div class="w-full max-w-md mx-auto my-10 lg:my-auto">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+            Login do Cliente
+          </span>
+
+          <h1 class="mt-4 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            Acesse o portal da sua instituição
+          </h1>
+          <p class="mt-3 text-[#475569] text-sm sm:text-base leading-relaxed">
+            Entre com o <strong>nome da escola ou professor</strong> e a senha fornecida pela Yuuki para enviar briefings, lançar ideias e aprovar Reels.
+          </p>
+
+          ${state.authError ? `<div role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
+
+          <form id="form-school-login" class="mt-6 space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-[#0F172A] mb-1.5">Login (Nome da Escola ou Professor) *</label>
+              <input name="login" type="text" autocomplete="username" required maxlength="160"
+                placeholder="Ex: Colégio Canadá, Curso Poliedro Guarulhos, Almir Vieira"
+                class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
+              <div class="relative">
+                <input name="password" type="${state.showPassword ? 'text' : 'password'}" autocomplete="current-password" required minlength="6" maxlength="128"
+                  placeholder="Digite sua senha"
+                  class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                <button type="button" data-toggle-pass class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#475569] hover:text-[#0F172A] cursor-pointer">
+                  ${state.showPassword ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" ${state.signingIn ? 'disabled' : ''}
+              class="btn-shine w-full min-h-[52px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer">
+              ${state.signingIn ? 'Entrando...' : 'Entrar no Portal do Cliente'}
+            </button>
+          </form>
+
+          <div class="mt-7 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm">
+            <span class="text-[#475569]">Esqueceu a senha ou precisa liberar acesso?</span>
+            <a href="${waHelp}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#FF7314] hover:text-[#E55F06]">
+              Falar no WhatsApp →
+            </a>
+          </div>
+        </div>
+
+        <p class="text-xs text-[#64748B]">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional &bull; CNPJ: 65.564.010/0001-03</p>
+      </div>
+
+      <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#0F172A] text-white flex-col justify-between p-12 xl:p-16 grid-bg">
+        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#00B4DF]/15 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex items-center justify-between">
+          <div class="bg-white rounded-2xl px-4 py-2.5 shadow-sm inline-flex items-center">
+            <img src="/logo-yuuki.png" alt="Yuuki" class="h-8 w-auto object-contain" />
+          </div>
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-slate-200">
+            <span class="w-2 h-2 rounded-full bg-[#00B4DF] animate-pulse"></span>
+            Acesso Exclusivo de Clientes
+          </span>
+        </div>
+
+        <div class="relative z-10 max-w-lg my-auto">
+          <h2 class="font-display text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
+            Briefings, ideias e aprovações em um só lugar.
+          </h2>
+          <p class="mt-4 text-slate-300 text-base leading-relaxed">
+            Cada instituição tem seu próprio espaço privado para solicitar análises de briefing, votar nas pautas do mês e aprovar Reels.
+          </p>
+
+          <div class="mt-8 space-y-3.5">
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-[#FF7314]/20 text-[#FF7314] flex items-center justify-center shrink-0 font-extrabold">1</div>
+              <div>
+                <h3 class="font-display font-bold text-white text-sm">Solicitação e Análise de Briefings</h3>
+                <p class="text-xs text-slate-300 mt-1">Envie objetivos, público e gancho de campanhas e receba o parecer estratégico da Yuuki.</p>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-[#00B4DF]/20 text-[#00B4DF] flex items-center justify-center shrink-0 font-extrabold">2</div>
+              <div>
+                <h3 class="font-display font-bold text-white text-sm">Banco de Ideias Colaborativo</h3>
+                <p class="text-xs text-slate-300 mt-1">Sugira temas, priorize ideias com 1 clique e acompanhe a entrada na pauta mensal.</p>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 font-extrabold">3</div>
+              <div>
+                <h3 class="font-display font-bold text-white text-sm">Entregas, Calendário e Brand Kit</h3>
+                <p class="text-xs text-slate-300 mt-1">Aprove Reels, consulte o calendário editorial e acesse Drive e relatórios rápido.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 pt-6 border-t border-white/10">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Instituições atendidas pela Yuuki</p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-colegio-canada.png" alt="Colégio Canadá" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-guarulhos.png" alt="Poliedro Guarulhos" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-sistema.png" alt="Poliedro Sistema" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center gap-2">
+              <img src="/foto-almir-vieira.png" alt="Prof. Almir Vieira" class="h-6 w-6 rounded-full object-cover" />
+              <span class="text-xs font-bold text-[#0F172A]">Prof. Almir Vieira</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAdminLoginScreen() {
+  return `
+    <div class="min-h-screen bg-[#0F172A] text-white grid-bg relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
+      <div class="absolute -top-32 right-0 w-96 h-96 rounded-full bg-[#FF7314]/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-32 left-0 w-96 h-96 rounded-full bg-[#00B4DF]/15 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between gap-3">
+        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Site principal</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <button type="button" data-nav-view="open-admin:/admin"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#FF7314] bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
+            Abrir prévia Admin
+          </button>
+          <button type="button" data-nav-view="client-login:/login"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
+            ← Login do Cliente
+          </button>
+        </div>
+      </div>
+
+      <div class="relative z-10 w-full max-w-md mx-auto my-10">
+        <div class="bg-white text-[#0F172A] rounded-3xl shadow-2xl border border-slate-200 p-7 sm:p-9">
+          <div class="flex items-center justify-between gap-3">
+            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain" />
+            <span class="px-3 py-1 rounded-full bg-[#0F172A] text-white text-[11px] font-bold uppercase tracking-wider">
+              Acesso Agência
+            </span>
+          </div>
+
+          <h1 class="mt-6 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
+            Painel Administrativo Yuuki
+          </h1>
+          <p class="mt-2 text-sm text-[#475569]">
+            Entre com a conta Google de administrador para gerenciar clientes, analisar briefings, aprovar solicitações e lançar ideias.
+          </p>
+
+          ${state.authError ? `<div role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
+          ${renderBrowserFallbackBox()}
+
+          <div class="mt-6 space-y-4">
+            <button id="btn-google-admin" type="button" ${state.signingIn ? 'disabled' : ''}
+              class="btn-shine w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-[#0F172A] hover:bg-slate-800 disabled:opacity-60 text-white font-bold text-base shadow-lg transition-all flex items-center justify-center gap-3 cursor-pointer">
+              ${
+                state.signingIn
+                  ? `<span class="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Verificando administrador...</span>`
+                  : `${GOOGLE_G_ICON}<span>Entrar como Admin com Google</span>`
+              }
+            </button>
+            <p class="text-xs text-center text-[#64748B]">
+              Acesso exclusivo para <strong>gabriel.yuuki.okuno@gmail.com</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <p class="relative z-10 text-center text-xs text-slate-400">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
+    </div>
+  `;
+}
+
+// ========================
+// TOP BAR (OPEN PREVIEW + AUTHENTICATED)
+// ========================
+
+function renderTopBar() {
+  const openMode = isOpenPreviewMode();
+  const u = state.user;
+
+  if (openMode) {
+    const isPreviewAdmin = state.view === 'open-admin';
+    return `
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+        <div class="bg-[#0F172A] text-white px-4 py-2 text-xs">
+          <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
+              <span><strong>Modo Aberto (Prévia):</strong> navegue livremente entre <strong>Admin</strong> e <strong>Cliente</strong>. Para salvar dados reais, faça login.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-nav-view="client-login:/login" class="px-2.5 py-1 rounded-lg bg-[#FF7314] hover:bg-[#E55F06] text-white font-bold cursor-pointer">Login Cliente</button>
+              <button type="button" data-nav-view="admin-login:/admin-login" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">Login Admin</button>
+            </div>
+          </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
+              <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-10 w-auto object-contain" />
+            </a>
+            <div class="inline-flex items-center p-1 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              <button type="button" data-nav-view="open-client:/portal"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isPreviewAdmin ? 'bg-[#FF7314] text-white shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}">
+                Visão Cliente
+              </button>
+              <button type="button" data-nav-view="open-admin:/admin"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPreviewAdmin ? 'bg-[#0F172A] text-white shadow-sm' : 'text-[#475569] hover:text-[#0F172A]'}">
+                Visão Admin
+              </button>
+            </div>
+            ${
+              !isPreviewAdmin
+                ? `<select id="select-open-client" class="hidden md:block px-3 py-1.5 rounded-xl bg-white border border-[#E2E8F0] text-xs font-bold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                     ${PREVIEW_CLIENTS.map((c) => `<option value="${c.id}" ${state.openClientId === c.id ? 'selected' : ''}>Cliente: ${escapeHtml(c.name)}</option>`).join('')}
+                   </select>`
+                : ''
+            }
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a href="/" class="hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
+              Site Principal
+            </a>
+          </div>
+        </div>
+      </header>
+    `;
+  }
+
+  const initials = (u?.displayName || u?.email || 'U')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+
+  return `
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
+            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-11 w-auto object-contain" />
+          </a>
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold">
+            ${state.isAdmin ? 'Painel da Agência' : 'Área do Cliente'}
+          </span>
+          ${
+            state.isAdmin && state.previewClientId
+              ? `<button id="btn-exit-preview" type="button"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+                   <span>← Voltar ao Painel Admin</span>
+                 </button>`
+              : ''
+          }
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <a href="/" class="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
+            Site Principal
+          </a>
+          <div class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+            ${
+              u?.photoURL
+                ? `<img src="${escapeHtml(u.photoURL)}" alt="" class="w-7 h-7 rounded-full object-cover" referrerpolicy="no-referrer" />`
+                : `<span class="w-7 h-7 rounded-full bg-[#FF7314] text-white text-xs font-bold flex items-center justify-center">${escapeHtml(initials)}</span>`
+            }
+            <div class="hidden sm:block leading-tight max-w-[180px] truncate">
+              <p class="text-xs font-bold text-[#0F172A] truncate">${escapeHtml(u?.displayName || 'Usuário')}</p>
+              <p class="text-[11px] text-[#475569] truncate">${escapeHtml(state.isAdmin ? 'Administrador Yuuki' : 'Portal do Cliente')}</p>
+            </div>
+          </div>
+          <button id="btn-signout" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#0F172A] bg-white border border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer">
+            <span>Sair</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+// ========================
+// SHARED PORTAL SECTIONS
+// ========================
+
+function renderBrandKitStrip(clientRecord) {
+  const drive = safeExternalUrl(clientRecord.driveUrl);
+  const canva = safeExternalUrl(clientRecord.canvaUrl);
+  const ads = safeExternalUrl(clientRecord.adsReportUrl);
+  const guide = (clientRecord.brandGuidelines || '').trim();
+  if (!drive && !canva && !ads && !guide) return '';
+
+  return `
+    <section class="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-start gap-3 min-w-0">
+        <span class="px-2.5 py-1 rounded-lg bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold shrink-0">Brand Kit</span>
+        <p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${guide ? escapeHtml(guide) : 'Atalhos rápidos para os arquivos e relatórios da instituição.'}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        ${drive ? `<a href="${escapeHtml(drive)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Pasta Drive ↗</a>` : ''}
+        ${canva ? `<a href="${escapeHtml(canva)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Identidade / Canva ↗</a>` : ''}
+        ${ads ? `<a href="${escapeHtml(ads)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Relatório de Tráfego ↗</a>` : ''}
+      </div>
+    </section>
+  `;
+}
+
+function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, allClients }) {
+  return `
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">Análise de Briefings</h2>
+          <p class="text-xs sm:text-sm text-[#475569] mt-0.5">
+            ${
+              isAdminMode
+                ? 'Receba pedidos de campanhas e Reels dos clientes, escreva seu parecer estratégico e promova para produção.'
+                : 'Envie uma nova demanda de campanha, evento ou Reel para análise estratégica da equipe Yuuki.'
+            }
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${
+            isAdminMode
+              ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                   <option value="all">Todos os clientes</option>
+                   ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                 </select>`
+              : ''
+          }
+          <select id="select-briefing-status" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+            <option value="all">Todos os status</option>
+            ${Object.entries(BRIEFING_STATUS).map(([k, v]) => `<option value="${k}" ${state.briefingFilterStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+          </select>
+          ${
+            !isPreview
+              ? `<button type="button" data-action="new-briefing" data-client-id="${escapeHtml(activeClient?.id || '')}"
+                   class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
+                   + Solicitar Briefing
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      ${
+        list.length === 0
+          ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center">
+               <h3 class="font-display text-lg font-bold text-[#0F172A]">Nenhum briefing nesta lista</h3>
+               <p class="text-sm text-[#475569] mt-1 max-w-md mx-auto">Envie uma solicitação de análise de briefing para receber o parecer estratégico da Yuuki.</p>
+             </div>`
+          : `<div class="space-y-4">
+              ${list
+                .map((b) => {
+                  const st = BRIEFING_STATUS[b.status] || BRIEFING_STATUS.recebido;
+                  const urg = BRIEFING_URGENCY[b.urgency] || BRIEFING_URGENCY.normal;
+                  const verdict = BRIEFING_VERDICT[b.agencyVerdict] || BRIEFING_VERDICT.pendente;
+                  const refLink = safeExternalUrl(b.referenceUrl);
+                  const canClientEdit = !isAdminMode && !isPreview && (b.status === 'recebido' || b.status === 'precisa_info');
+                  const canClientDelete = !isAdminMode && !isPreview && b.status === 'recebido' && (!state.user || b.createdByUid === state.user.uid);
+                  const progressPct = st.step === 4 ? 100 : st.step === 2 ? 55 : st.step === 1 ? 25 : 0;
+
+                  return `
+                    <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 space-y-4 hover:border-[#FFD7BA] transition-colors">
+                      <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1.5">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${urg.cls}">${urg.label}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(BRIEFING_FORMATS[b.format] || b.format)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C]">${escapeHtml(BRIEFING_OBJECTIVES[b.objective] || b.objective)}</span>
+                            ${isAdminMode ? `<span class="text-xs font-bold text-[#FF7314]">• ${escapeHtml(b.clientName)}</span>` : ''}
+                          </div>
+                          <h3 class="font-display text-lg font-extrabold text-[#0F172A]">${escapeHtml(b.title)}</h3>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                          ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Referência ↗</a>` : ''}
+                          ${
+                            isAdminMode
+                              ? `<button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer">Analisar / Responder</button>
+                                 ${!b.linkedDeliverableId && b.status !== 'arquivado' ? `<button type="button" data-action="promote-briefing" data-id="${escapeHtml(b.id)}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Promover p/ Entrega</button>` : ''}
+                                 <button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>`
+                              : ''
+                          }
+                          ${canClientEdit ? `<button type="button" data-action="edit-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">${b.status === 'precisa_info' ? 'Complementar briefing' : 'Editar'}</button>` : ''}
+                          ${canClientDelete ? `<button type="button" data-action="delete-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir</button>` : ''}
+                        </div>
+                      </div>
+
+                      ${
+                        b.status !== 'arquivado'
+                          ? `<div class="space-y-1.5">
+                               <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                 <div class="h-full rounded-full bg-gradient-to-r from-[#FF7314] to-[#FB923C]" style="width: ${progressPct}%"></div>
+                               </div>
+                               <div class="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                                 <span class="${st.step >= 1 ? 'text-[#0F172A]' : ''}">1. Recebido</span>
+                                 <span class="${st.step >= 2 ? 'text-[#0F172A]' : ''}">2. Em análise</span>
+                                 <span class="${st.step >= 4 ? 'text-emerald-700' : ''}">3. Aprovado p/ produção</span>
+                               </div>
+                             </div>`
+                          : ''
+                      }
+
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-4">
+                        <div>
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Público-alvo</p>
+                          <p class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(b.targetAudience)}</p>
+                        </div>
+                        <div>
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">CTA desejado</p>
+                          <p class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(b.cta || 'A definir na análise')}</p>
+                        </div>
+                        <div>
+                          <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Data desejada</p>
+                          ${
+                            b.desiredDate
+                              ? `<button type="button" data-action="jump-calendar-date" data-date="${escapeHtml(b.desiredDate)}"
+                                   class="mt-0.5 inline-flex items-center gap-1.5 font-bold text-[#FF7314] hover:text-[#E55F06] hover:underline cursor-pointer">
+                                   <span>${formatDateBr(b.desiredDate)}</span>
+                                   <span class="text-[11px]">• Ver no calendário →</span>
+                                 </button>`
+                              : `<p class="font-semibold text-[#0F172A] mt-0.5">Sem data definida</p>`
+                          }
+                        </div>
+                        ${
+                          (b.coreMessage || '').trim()
+                            ? `<div class="md:col-span-3 pt-2 border-t border-[#E2E8F0]">
+                                 <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Observações</p>
+                                 <p class="text-[#334155] mt-1 leading-relaxed whitespace-pre-line">${escapeHtml(b.coreMessage)}</p>
+                               </div>`
+                            : ''
+                        }
+                      </div>
+
+                      <div class="p-4 rounded-2xl ${b.agencyAnalysis ? 'bg-[#FFF5EE] border border-[#FFD7BA]' : 'bg-slate-50 border border-dashed border-slate-200'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">Parecer da Yuuki</span>
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${verdict.cls}">${verdict.label}</span>
+                        </div>
+                        ${
+                          b.agencyAnalysis
+                            ? `<p class="mt-2 text-xs sm:text-sm text-[#0F172A] leading-relaxed whitespace-pre-line">${escapeHtml(b.agencyAnalysis)}</p>`
+                            : `<p class="mt-1.5 text-xs text-[#64748B]">Ainda sem parecer registrado.</p>`
+                        }
+                        ${b.linkedDeliverableId ? `<p class="mt-2 text-xs font-bold text-emerald-700">✓ Já convertido em entrega ativa na aba Entregas.</p>` : ''}
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+             </div>`
+      }
+    </section>
+  `;
+}
+
+function renderIdeasSection({ list, isAdminMode, isPreview, activeClient, allClients, activeCount = 0, deletedCount = 0 }) {
+  const uid = state.user?.uid || '';
+  const showingTrash = isAdminMode && state.ideaShowDeleted;
+  const sorted = [...list].sort((a, b) => {
+    if (showingTrash) {
+      return toMillis(b.deletedAt || b.updatedAt) - toMillis(a.deletedAt || a.updatedAt);
+    }
+    if (state.ideaSort === 'votes') {
+      const diff = (b.upvoteCount || 0) - (a.upvoteCount || 0);
+      if (diff !== 0) return diff;
+    }
+    return toMillis(b.updatedAt) - toMillis(a.updatedAt);
+  });
+
+  return `
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${showingTrash ? 'Ideias Apagadas (Lixeira Admin)' : 'Banco de Ideias Colaborativo'}</h2>
+          <p class="text-xs sm:text-sm text-[#475569] mt-0.5">
+            ${
+              showingTrash
+                ? 'Tudo o que foi apagado pelos clientes ou pela agência fica registrado aqui. Você pode restaurar ou excluir definitivamente.'
+                : 'Ideias de Reels, campanhas e bastidores criadas tanto pela Yuuki quanto pelo cliente. Vote nas prioridades!'
+            }
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${
+            isAdminMode
+              ? `<div class="inline-flex items-center p-1 rounded-xl bg-white border border-[#E2E8F0]">
+                   <button type="button" data-action="toggle-idea-trash" data-mode="active"
+                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!showingTrash ? 'bg-[#0F172A] text-white' : 'text-[#475569] hover:text-[#0F172A]'}">
+                     Ativas (${activeCount})
+                   </button>
+                   <button type="button" data-action="toggle-idea-trash" data-mode="deleted"
+                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                       showingTrash ? 'bg-rose-600 text-white' : deletedCount > 0 ? 'text-rose-700 hover:bg-rose-50' : 'text-[#475569] hover:text-[#0F172A]'
+                     }">
+                     <span>Apagadas (${deletedCount})</span>
+                   </button>
+                 </div>`
+              : ''
+          }
+          ${
+            !isPreview && !showingTrash
+              ? `<button type="button" data-action="new-idea" data-client-id="${escapeHtml(activeClient?.id || '')}"
+                   class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer shrink-0">
+                   + Nova Ideia
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        ${
+          isAdminMode
+            ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                 <option value="all">Todos os clientes</option>
+                 ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+               </select>`
+            : ''
+        }
+        ${
+          !showingTrash
+            ? `<select id="select-idea-status" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                 <option value="all">Todos os status</option>
+                 ${Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}" ${state.ideaFilterStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+               </select>`
+            : ''
+        }
+        <select id="select-idea-author" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+          <option value="all" ${state.ideaFilterAuthor === 'all' ? 'selected' : ''}>Autor: Todos</option>
+          <option value="agencia" ${state.ideaFilterAuthor === 'agencia' ? 'selected' : ''}>Sugestões da Yuuki</option>
+          <option value="cliente" ${state.ideaFilterAuthor === 'cliente' ? 'selected' : ''}>Ideias do Cliente</option>
+        </select>
+        ${
+          !showingTrash
+            ? `<select id="select-idea-sort" class="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs sm:text-sm text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                 <option value="votes" ${state.ideaSort === 'votes' ? 'selected' : ''}>Ordenar: Mais votadas</option>
+                 <option value="recent" ${state.ideaSort === 'recent' ? 'selected' : ''}>Ordenar: Mais recentes</option>
+               </select>`
+            : ''
+        }
+      </div>
+
+      ${
+        sorted.length === 0
+          ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center">
+               <h3 class="font-display text-lg font-bold text-[#0F172A]">${showingTrash ? 'Nenhuma ideia apagada' : 'Nenhuma ideia cadastrada'}</h3>
+               <p class="text-sm text-[#475569] mt-1">${showingTrash ? 'Quando um cliente ou você apagar uma ideia do banco, ela aparecerá aqui.' : 'Lance a primeira ideia para priorizar junto com a equipe!'}</p>
+             </div>`
+          : `<div class="space-y-3">
+              ${sorted
+                .map((idea) => {
+                  const st = IDEA_STATUS[idea.status] || IDEA_STATUS.ideia;
+                  const prio = IDEA_PRIORITY[idea.priority] || IDEA_PRIORITY.media;
+                  const voted = uid && Array.isArray(idea.upvoterIds) && idea.upvoterIds.includes(uid);
+                  const isAgencyIdea = idea.authorRole === 'agencia';
+                  const refLink = safeExternalUrl(idea.referenceUrl);
+                  const canClientEdit = !isAdminMode && !isPreview && uid && idea.authorUid === uid && idea.status === 'ideia';
+                  const canClientSoftDelete = !isAdminMode && !isPreview;
+
+                  return `
+                    <article class="bg-white rounded-2xl border ${showingTrash ? 'border-rose-200 bg-rose-50/20' : 'border-[#E2E8F0] hover:border-[#FFD7BA]'} p-4 sm:p-5 flex items-start gap-4 transition-colors">
+                      ${
+                        !showingTrash
+                          ? `<button type="button" ${isPreview ? 'disabled' : ''} data-action="upvote-idea" data-id="${escapeHtml(idea.id)}"
+                               class="w-14 py-2.5 rounded-2xl border flex flex-col items-center justify-center shrink-0 transition-all ${isPreview ? 'opacity-60 cursor-default' : 'cursor-pointer'} ${
+                                 voted
+                                   ? 'bg-[#FFF5EE] border-[#FF7314] text-[#FF7314] shadow-sm'
+                                   : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:border-[#FFD7BA] hover:text-[#FF7314]'
+                               }">
+                               <svg class="w-4 h-4" fill="${voted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg>
+                               <span class="font-display text-sm font-extrabold mt-0.5">${Number(idea.upvoteCount || 0)}</span>
+                             </button>`
+                          : `<div class="w-12 h-12 rounded-2xl bg-rose-100 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0 text-sm font-extrabold">✕</div>`
+                      }
+
+                      <div class="flex-1 min-w-0 space-y-2">
+                        ${
+                          showingTrash
+                            ? `<div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">
+                                 <span>Apagada por ${escapeHtml(idea.deletedByName || (idea.deletedByRole === 'cliente' ? 'Cliente' : 'Admin'))}</span>
+                                 ${idea.deletedByRole ? `<span class="opacity-75">(${idea.deletedByRole === 'cliente' ? 'Cliente' : 'Agência'})</span>` : ''}
+                                 ${idea.deletedAt ? `<span>• ${formatDateBr(idea.deletedAt)}</span>` : ''}
+                               </div>`
+                            : ''
+                        }
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${isAgencyIdea ? 'bg-[#FFF5EE] text-[#FF7314] border-[#FFD7BA]' : 'bg-cyan-50 text-cyan-800 border-cyan-200'}">
+                              ${isAgencyIdea ? 'Sugestão Yuuki' : 'Ideia do Cliente'}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(IDEA_CATEGORIES[idea.category] || idea.category)}</span>
+                            <span class="text-xs font-bold ${prio.cls}">Prioridade ${prio.label}</span>
+                            ${idea.targetMonth ? `<span class="text-xs text-[#64748B]">• Pauta: ${escapeHtml(formatMonthLabel(idea.targetMonth))}</span>` : ''}
+                            ${isAdminMode ? `<span class="text-xs font-bold text-[#0F172A]">• ${escapeHtml(idea.clientName)}</span>` : ''}
+                          </div>
+
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200">Ref ↗</a>` : ''}
+                            ${
+                              showingTrash
+                                ? `<button type="button" data-action="restore-idea" data-id="${escapeHtml(idea.id)}" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Restaurar</button>
+                                   <button type="button" data-action="hard-delete-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Excluir definitivo</button>`
+                                : isAdminMode
+                                  ? `<select data-action="quick-idea-status" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F8FAFC] border border-slate-200 text-[#0F172A]">
+                                       ${Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}" ${idea.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                                     </select>
+                                     ${idea.status !== 'em_producao' && idea.status !== 'publicada' ? `<button type="button" data-action="promote-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Virar Entrega</button>` : ''}
+                                     <button type="button" data-action="edit-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
+                                     <button type="button" data-action="delete-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Apagar</button>`
+                                  : `${canClientEdit ? `<button type="button" data-action="edit-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>` : ''}
+                                     ${canClientSoftDelete ? `<button type="button" data-action="delete-idea" data-id="${escapeHtml(idea.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">Apagar</button>` : ''}`
+                            }
+                          </div>
+                        </div>
+
+                        <h3 class="font-display text-base sm:text-lg font-bold ${showingTrash ? 'text-[#475569] line-through' : 'text-[#0F172A]'}">${escapeHtml(idea.title)}</h3>
+                        ${idea.hook ? `<p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${escapeHtml(idea.hook)}</p>` : ''}
+                        ${idea.agencyNotes ? `<div class="p-3 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A]"><span class="font-bold text-[#C2410C]">Nota da Yuuki:</span> ${escapeHtml(idea.agencyNotes)}</div>` : ''}
+                        <p class="text-[11px] text-[#64748B]">Enviada por <strong>${escapeHtml(idea.authorName)}</strong></p>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+             </div>`
+      }
+    </section>
+  `;
+}
+
+function renderCalendarSection({ deliverables, briefings, calendarTasks, activeClient, allClients, isAdminMode, isPreview }) {
+  const ym = state.calendarMonth;
+  const [year, month] = ym.split('-').map(Number);
+  const firstDayOfWeek = new Date(year, month - 1, 1).getDay(); // 0 = Dom
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const today = todayIso();
+  const selectedDate = (state.selectedCalendarDate || today).startsWith(ym)
+    ? state.selectedCalendarDate
+    : today.startsWith(ym)
+      ? today
+      : `${ym}-01`;
+
+  // Group all dated items by YYYY-MM-DD
+  const byDate = {};
+  const addItem = (iso, item) => {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    if (!byDate[iso]) byDate[iso] = [];
+    byDate[iso].push(item);
+  };
+
+  calendarTasks.forEach((t) => {
+    addItem(t.date, {
+      type: 'task',
+      id: t.id,
+      title: t.title,
+      done: Boolean(t.done),
+      clientName: t.clientName,
+      raw: t,
+    });
+  });
+
+  briefings.forEach((b) => {
+    if (b.desiredDate) {
+      addItem(b.desiredDate, {
+        type: 'briefing',
+        id: b.id,
+        title: b.title,
+        sub: `${BRIEFING_FORMATS[b.format] || b.format} • ${(BRIEFING_STATUS[b.status] || {}).label || b.status}`,
+        clientName: b.clientName,
+        raw: b,
+      });
+    }
+  });
+
+  deliverables.forEach((d) => {
+    if (d.dueDate) {
+      addItem(d.dueDate, {
+        type: 'deliverable',
+        id: d.id,
+        title: d.title,
+        sub: `${CATEGORY_LABELS[d.category] || d.category} • ${(DELIVERABLE_STATUS[d.status] || {}).label || d.status}`,
+        clientName: d.clientName,
+        raw: d,
+      });
+    }
+  });
+
+  const cells = [];
+  for (let i = 0; i < firstDayOfWeek; i += 1) {
+    cells.push({ empty: true });
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const iso = `${ym}-${String(day).padStart(2, '0')}`;
+    cells.push({
+      empty: false,
+      day,
+      iso,
+      isToday: iso === today,
+      isSelected: iso === selectedDate,
+      items: byDate[iso] || [],
+    });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ empty: true });
+  }
+
+  const selectedItems = byDate[selectedDate] || [];
+  const defaultClientId = activeClient?.id || (state.filterClient !== 'all' ? state.filterClient : allClients[0]?.id || '');
+  const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+  return `
+    <section class="space-y-5">
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${escapeHtml(formatMonthLabel(ym))}</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-action="cal-prev" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-sm font-bold cursor-pointer">←</button>
+            <button type="button" data-action="cal-today" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-xs font-bold text-[#0F172A] cursor-pointer">Hoje</button>
+            <button type="button" data-action="cal-next" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] text-sm font-bold cursor-pointer">→</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-[#475569] mr-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#00B4DF]"></span>Tarefa</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#FF7314]"></span>Briefing</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Entrega</span>
+          </div>
+          ${
+            isAdminMode
+              ? `<select id="select-filter-client" class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] focus:border-[#FF7314] focus:outline-none">
+                   <option value="all">Todos os clientes</option>
+                   ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                 </select>`
+              : ''
+          }
+          ${
+            !isPreview
+              ? `<button type="button" data-action="new-cal-task" data-date="${escapeHtml(selectedDate)}" data-client-id="${escapeHtml(defaultClientId)}"
+                   class="btn-shine px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/20 cursor-pointer">
+                   + Nova tarefa
+                 </button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] overflow-hidden shadow-sm">
+        <div class="grid grid-cols-7 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+          ${weekdays.map((w) => `<div class="py-2.5 text-center text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">${w}</div>`).join('')}
+        </div>
+
+        <div class="grid grid-cols-7 divide-x divide-y divide-[#E2E8F0]">
+          ${cells
+            .map((cell) => {
+              if (cell.empty) {
+                return `<div class="min-h-[82px] sm:min-h-[112px] bg-slate-50/50"></div>`;
+              }
+              const visibleItems = cell.items.slice(0, 3);
+              const extraCount = Math.max(0, cell.items.length - 3);
+              return `
+                <div data-action="select-cal-day" data-date="${cell.iso}"
+                  class="group min-h-[82px] sm:min-h-[112px] p-1.5 sm:p-2 cursor-pointer transition-colors ${
+                    cell.isSelected ? 'bg-[#FFF5EE]/60 ring-2 ring-inset ring-[#FF7314]' : 'bg-white hover:bg-[#F8FAFC]'
+                  }">
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center ${
+                      cell.isToday
+                        ? 'bg-[#FF7314] text-white'
+                        : cell.isSelected
+                          ? 'bg-[#0F172A] text-white'
+                          : 'text-[#334155]'
+                    }">${cell.day}</span>
+                    ${
+                      !isPreview
+                        ? `<button type="button" data-action="new-cal-task" data-date="${cell.iso}" data-client-id="${escapeHtml(defaultClientId)}" title="Adicionar tarefa em ${formatDateBr(cell.iso)}"
+                             class="opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-md bg-[#FFF5EE] text-[#FF7314] hover:bg-[#FF7314] hover:text-white text-xs font-extrabold flex items-center justify-center transition-all cursor-pointer">+</button>`
+                        : ''
+                    }
+                  </div>
+                  <div class="space-y-1">
+                    ${visibleItems
+                      .map((item) => {
+                        if (item.type === 'briefing') {
+                          return `<button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" title="Briefing: ${escapeHtml(item.title)}"
+                            class="w-full text-left px-1.5 py-0.5 rounded-md bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] text-[10px] sm:text-[11px] font-bold truncate block hover:bg-[#FF7314] hover:text-white cursor-pointer">
+                            ${escapeHtml(item.title)}
+                          </button>`;
+                        }
+                        if (item.type === 'deliverable') {
+                          return `<div title="Entrega: ${escapeHtml(item.title)}"
+                            class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
+                            ${escapeHtml(item.title)}
+                          </div>`;
+                        }
+                        return `<div title="Tarefa: ${escapeHtml(item.title)}"
+                          class="px-1.5 py-0.5 rounded-md ${item.done ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-cyan-50 border-cyan-200 text-cyan-900'} border text-[10px] sm:text-[11px] font-semibold truncate">
+                          ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
+                        </div>`;
+                      })
+                      .join('')}
+                    ${extraCount > 0 ? `<p class="text-[10px] font-bold text-[#64748B] px-1">+${extraCount} mais</p>` : ''}
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-base sm:text-lg font-extrabold text-[#0F172A]">Dia ${formatDateBr(selectedDate)}</h3>
+            <p class="text-xs text-[#64748B]">Tarefas rápidas, briefings com esta data desejada e entregas do dia.</p>
+          </div>
+          <span class="text-xs font-bold text-[#475569]">${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'itens'}</span>
+        </div>
+
+        ${
+          !isPreview
+            ? `<form id="form-quick-cal-task" class="flex flex-col sm:flex-row gap-2">
+                 <input type="hidden" name="date" value="${escapeHtml(selectedDate)}" />
+                 ${
+                   isAdminMode
+                     ? `<select name="clientId" required class="px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm font-semibold text-[#0F172A] sm:w-52">
+                          ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${defaultClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                        </select>`
+                     : `<input type="hidden" name="clientId" value="${escapeHtml(defaultClientId)}" />`
+                 }
+                 <input name="title" type="text" required maxlength="140"
+                   placeholder="Adicionar tarefa em ${formatDateBr(selectedDate)} (ex: Vídeo sobre feira de ciências)..."
+                   class="flex-1 px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                 <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer shrink-0">
+                   + Adicionar
+                 </button>
+               </form>`
+            : ''
+        }
+
+        ${
+          selectedItems.length === 0
+            ? `<p class="text-sm text-[#64748B] py-4 text-center bg-[#F8FAFC] rounded-2xl border border-dashed border-[#E2E8F0]">Nada agendado para ${formatDateBr(selectedDate)}. Adicione uma tarefa acima ou selecione outro dia no calendário.</p>`
+            : `<div class="space-y-2.5">
+                ${selectedItems
+                  .map((item) => {
+                    if (item.type === 'task') {
+                      return `
+                        <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <button type="button" ${isPreview ? 'disabled' : ''} data-action="toggle-cal-task" data-id="${escapeHtml(item.id)}"
+                              class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${isPreview ? 'opacity-60' : 'cursor-pointer'} ${
+                                item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 hover:border-[#FF7314]'
+                              }">${item.done ? '✓' : ''}</button>
+                            <div class="min-w-0">
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">Tarefa</span>
+                                ${isAdminMode ? `<span class="text-xs font-bold text-[#FF7314]">${escapeHtml(item.clientName)}</span>` : ''}
+                              </div>
+                              <p class="text-sm font-bold mt-0.5 ${item.done ? 'line-through text-[#94A3B8]' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
+                            </div>
+                          </div>
+                          ${!isPreview ? `<button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer shrink-0">Excluir</button>` : ''}
+                        </div>
+                      `;
+                    }
+                    if (item.type === 'briefing') {
+                      return `
+                        <div class="p-3.5 rounded-2xl bg-[#FFF5EE]/60 border border-[#FFD7BA] flex flex-wrap items-center justify-between gap-3">
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF7314] text-white">Briefing</span>
+                              ${isAdminMode ? `<span class="text-xs font-bold text-[#C2410C]">${escapeHtml(item.clientName)}</span>` : ''}
+                            </div>
+                            <p class="text-sm font-bold text-[#0F172A] mt-0.5">${escapeHtml(item.title)}</p>
+                            <p class="text-xs text-[#64748B]">${escapeHtml(item.sub)}</p>
+                          </div>
+                          <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer shrink-0">
+                            Ver briefing →
+                          </button>
+                        </div>
+                      `;
+                    }
+                    return `
+                      <div class="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
+                            ${isAdminMode ? `<span class="text-xs font-bold text-emerald-800">${escapeHtml(item.clientName)}</span>` : ''}
+                          </div>
+                          <p class="text-sm font-bold text-[#0F172A] mt-0.5">${escapeHtml(item.title)}</p>
+                          <p class="text-xs text-[#64748B]">${escapeHtml(item.sub)}</p>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+               </div>`
+        }
+      </div>
+    </section>
+  `;
+}
+
+// ========================
+// CLIENT & ADMIN DASHBOARDS
+// ========================
+
+function renderClientDashboard(clientRecord, isAdminPreview = false) {
+  const ds = getActiveDataset();
+  const emailLower = (clientRecord.clientEmail || '').toLowerCase();
+  const clientDeliverables = ds.deliverables.filter((d) => d.clientId === clientRecord.id || (d.clientEmail || '').toLowerCase() === emailLower);
+  const allClientBriefings = ds.briefings.filter((b) => b.clientId === clientRecord.id || (b.clientEmail || '').toLowerCase() === emailLower);
+  const clientBriefings = allClientBriefings.filter((b) => state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus);
+  const allClientIdeas = ds.ideas.filter((i) => !i.deleted && (i.clientId === clientRecord.id || (i.clientEmail || '').toLowerCase() === emailLower));
+  const clientCalendarTasks = ds.calendarTasks.filter((t) => t.clientId === clientRecord.id || (t.clientEmail || '').toLowerCase() === emailLower);
+  const clientIdeas = allClientIdeas.filter((i) => {
+    const matchStatus = state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus;
+    const matchAuthor = state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor;
+    return matchStatus && matchAuthor;
+  });
+
+  const waitingCount = clientDeliverables.filter((d) => d.status === 'aguardando_cliente').length;
+  const briefingsInReview = allClientBriefings.filter((b) => b.status === 'recebido' || b.status === 'em_analise' || b.status === 'precisa_info').length;
+  const badge = STATUS_BADGE[clientRecord.status] || STATUS_BADGE.ativo;
+  const logo = safeLogoPath(clientRecord.logoUrl);
+  const waMsg = `${WHATSAPP_BASE}?text=${encodeURIComponent(`Olá! Sou da equipe ${clientRecord.name} e estou falando pela Área do Cliente da Yuuki.`)}`;
+
+  return `
+    ${renderTopBar()}
+    <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-8 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        ${
+          isOpenPreviewMode()
+            ? `<div class="md:hidden">
+                 <select id="select-open-client-mobile" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm font-bold text-[#0F172A]">
+                   ${PREVIEW_CLIENTS.map((c) => `<option value="${c.id}" ${state.openClientId === c.id ? 'selected' : ''}>Cliente: ${escapeHtml(c.name)}</option>`).join('')}
+                 </select>
+               </div>`
+            : ''
+        }
+
+        ${
+          isAdminPreview
+            ? `<div class="p-4 rounded-2xl bg-[#0F172A] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm">
+                  <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
+                  <span>Modo visualização: você está vendo o portal de <strong>${escapeHtml(clientRecord.name)}</strong>.</span>
+                </div>
+                <button data-action="exit-preview" type="button" class="px-4 py-2 rounded-xl bg-white text-[#0F172A] text-xs font-bold hover:bg-[#FFF5EE] hover:text-[#FF7314] cursor-pointer shrink-0">Sair da visualização</button>
+              </div>`
+            : ''
+        }
+
+        <section class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="flex items-center gap-4 sm:gap-5">
+            ${
+              logo
+                ? `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-[#E2E8F0] p-2 flex items-center justify-center shrink-0">
+                     <img src="${escapeHtml(logo)}" alt="${escapeHtml(clientRecord.name)}" class="max-h-full max-w-full object-contain" />
+                   </div>`
+                : `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display text-2xl font-extrabold flex items-center justify-center shrink-0">
+                     ${escapeHtml(clientRecord.name.slice(0, 2).toUpperCase())}
+                   </div>`
+            }
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.cls}">${badge.label}</span>
+                <span class="text-xs font-semibold text-[#475569]">${escapeHtml(clientRecord.segment || 'Instituição')}</span>
+              </div>
+              <h1 class="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">${escapeHtml(clientRecord.name)}</h1>
+              <p class="text-sm text-[#475569] mt-0.5">${escapeHtml(clientRecord.plan || 'Gestão de Marketing Educacional')}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="${waMsg}" target="_blank" rel="noopener noreferrer"
+               class="btn-shine inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-md shadow-[#FF7314]/20">
+              <span>Falar com a Yuuki</span>
+            </a>
+          </div>
+        </section>
+
+        ${renderBrandKitStrip(clientRecord)}
+
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border ${waitingCount > 0 ? 'border-amber-300 bg-amber-50/30' : 'border-[#E2E8F0]'} p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Aguardando aprovação</p>
+            <p class="mt-2 font-display text-3xl font-extrabold ${waitingCount > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${waitingCount}</p>
+            <p class="text-xs text-[#64748B] mt-1">Entregas prontas p/ revisão</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Briefings em análise</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-[#0F172A]">${briefingsInReview}</p>
+            <p class="text-xs text-[#64748B] mt-1">De ${allClientBriefings.length} enviados</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Banco de ideias</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-[#00B4DF]">${allClientIdeas.length}</p>
+            <p class="text-xs text-[#64748B] mt-1">Ideias da escola + Yuuki</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[#475569]">Meta mensal de Reels</p>
+            <p class="mt-2 font-display text-3xl font-extrabold text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)}</p>
+            <p class="text-xs text-[#64748B] mt-1">Produções previstas/mês</p>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
+          <button type="button" data-client-tab="briefings"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'briefings' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            Análise de Briefings (${allClientBriefings.length})
+          </button>
+          <button type="button" data-client-tab="ideas"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'ideas' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            Banco de Ideias (${allClientIdeas.length})
+          </button>
+          <button type="button" data-client-tab="deliverables"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 ${state.clientTab === 'deliverables' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            <span>Entregas (${clientDeliverables.length})</span>
+            ${waitingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${waitingCount}</span>` : ''}
+          </button>
+          <button type="button" data-client-tab="calendar"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${state.clientTab === 'calendar' ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+            Calendário
+          </button>
+        </div>
+
+        ${
+          state.clientTab === 'briefings'
+            ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+            : state.clientTab === 'ideas'
+              ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+              : state.clientTab === 'calendar'
+                ? renderCalendarSection({ deliverables: clientDeliverables, briefings: allClientBriefings, calendarTasks: clientCalendarTasks, activeClient: clientRecord, allClients: ds.clients, isAdminMode: false, isPreview: isAdminPreview })
+                : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
+        }
+      </div>
+    </main>
+  `;
+}
+
+function renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview) {
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <section class="lg:col-span-2 bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-8">
+        <div class="flex items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
+          <div>
+            <h2 class="font-display text-xl font-extrabold text-[#0F172A]">Entregas &amp; Aprovações</h2>
+            <p class="text-xs sm:text-sm text-[#475569] mt-0.5">Revise seus Reels, artes, campanhas e relatórios mensais.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#334155]">${clientDeliverables.length} itens</span>
+        </div>
+        ${
+          clientDeliverables.length === 0
+            ? `<div class="py-12 text-center"><h3 class="font-display font-bold text-[#0F172A]">Nenhuma entrega publicada ainda</h3></div>`
+            : `<div class="mt-5 space-y-4">
+                ${clientDeliverables
+                  .map((item) => {
+                    const st = DELIVERABLE_STATUS[item.status] || DELIVERABLE_STATUS.em_producao;
+                    const cat = CATEGORY_LABELS[item.category] || 'Entrega';
+                    const link = safeExternalUrl(item.previewUrl);
+                    const isRevising = state.revisionTargetId === item.id;
+                    return `
+                      <article class="p-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 hover:border-[#FFD7BA]">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-[#E2E8F0] text-[#475569]">${cat}</span>
+                              <span class="text-xs text-[#64748B]">Prazo: ${formatDateBr(item.dueDate)}</span>
+                            </div>
+                            <h3 class="mt-2 font-display text-base sm:text-lg font-bold text-[#0F172A]">${escapeHtml(item.title)}</h3>
+                          </div>
+                          ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Abrir prévia ↗</a>` : ''}
+                        </div>
+                        ${item.description ? `<p class="mt-2.5 text-sm text-[#475569]">${escapeHtml(item.description)}</p>` : ''}
+                        ${item.clientFeedback ? `<div class="mt-3 p-3 rounded-xl bg-white border border-[#FFD7BA] text-xs sm:text-sm text-[#334155]"><span class="font-bold text-[#C2410C]">Seu comentário:</span> ${escapeHtml(item.clientFeedback)}</div>` : ''}
+                        ${
+                          !isAdminPreview && item.status !== 'aprovado'
+                            ? `<div class="mt-4 pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center gap-2.5">
+                                 <button type="button" data-action="client-approve" data-id="${escapeHtml(item.id)}" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar entrega</button>
+                                 <button type="button" data-action="toggle-revision" data-id="${escapeHtml(item.id)}" class="px-4 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">Solicitar ajuste</button>
+                               </div>`
+                            : ''
+                        }
+                        ${
+                          !isAdminPreview && isRevising
+                            ? `<form data-form="client-revision" data-id="${escapeHtml(item.id)}" class="mt-3 space-y-2.5">
+                                 <textarea name="feedback" rows="3" required maxlength="1000" placeholder="Descreva o ajuste desejado..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm focus:border-[#FF7314] focus:outline-none">${escapeHtml(item.clientFeedback || '')}</textarea>
+                                 <div class="flex items-center gap-2">
+                                   <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Enviar ajuste</button>
+                                   <button type="button" data-action="cancel-revision" class="px-3 py-2 rounded-xl text-xs font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+                                 </div>
+                               </form>`
+                            : ''
+                        }
+                      </article>
+                    `;
+                  })
+                  .join('')}
+               </div>`
+        }
+      </section>
+
+      <aside class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-7 h-fit space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Dados da Instituição</h2>
+          ${!isAdminPreview ? `<button id="btn-toggle-profile" type="button" class="text-xs font-bold text-[#FF7314] cursor-pointer">${state.editingProfile ? 'Cancelar' : 'Editar'}</button>` : ''}
+        </div>
+        ${
+          state.editingProfile && !isAdminPreview
+            ? `<form id="form-client-profile" data-id="${escapeHtml(clientRecord.id)}" class="space-y-3.5">
+                 <div>
+                   <label class="block text-xs font-semibold text-[#475569] mb-1">Responsável</label>
+                   <input name="contactName" type="text" maxlength="120" value="${escapeHtml(clientRecord.contactName || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
+                 </div>
+                 <div>
+                   <label class="block text-xs font-semibold text-[#475569] mb-1">WhatsApp</label>
+                   <input name="whatsapp" type="tel" maxlength="30" value="${escapeHtml(clientRecord.whatsapp || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
+                 </div>
+                 <div>
+                   <label class="block text-xs font-semibold text-[#475569] mb-1">Instagram</label>
+                   <input name="instagram" type="text" maxlength="60" value="${escapeHtml(clientRecord.instagram || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
+                 </div>
+                 <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Salvar alterações</button>
+               </form>`
+            : `<dl class="space-y-3.5 text-sm">
+                 <div class="pb-3 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Login de acesso</dt><dd class="font-semibold text-[#0F172A] mt-0.5 break-all">${escapeHtml(displayLoginLabel(clientRecord.clientEmail, clientRecord.name))}</dd></div>
+                 <div class="pb-3 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Responsável</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.contactName || 'Não informado')}</dd></div>
+                 <div class="pb-3 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">WhatsApp</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.whatsapp || 'Não informado')}</dd></div>
+                 <div class="pb-3 border-b border-[#E2E8F0]"><dt class="text-xs font-semibold text-[#64748B]">Instagram</dt><dd class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(clientRecord.instagram || 'Não informado')}</dd></div>
+                 ${clientRecord.notes ? `<div><dt class="text-xs font-semibold text-[#64748B]">Observações</dt><dd class="text-xs text-[#475569] mt-1">${escapeHtml(clientRecord.notes)}</dd></div>` : ''}
+               </dl>`
+        }
+      </aside>
+    </div>
+  `;
+}
+
+function renderUnlinkedClientView() {
+  const user = state.user;
+  const existingReq = state.accessRequests[0] || null;
+  const loginLabel = displayLoginLabel(user.email, user.displayName);
+  const waDirect = `${WHATSAPP_BASE}?text=${encodeURIComponent(`Olá! Acabei de entrar na Área do Cliente da Yuuki com o login ${loginLabel} e gostaria de vincular minha instituição.`)}`;
+
+  return `
+    ${renderTopBar()}
+    <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-10 sm:py-14 px-4">
+      <div class="max-w-2xl mx-auto bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 sm:p-10">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">Primeiro Acesso</span>
+        <h1 class="mt-4 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">Olá, ${escapeHtml(user.displayName || 'bem-vindo')}!</h1>
+        <p class="mt-2 text-sm sm:text-base text-[#475569]">O login <strong>${escapeHtml(loginLabel)}</strong> ainda não está vinculado a uma instituição no Portal Yuuki.</p>
+        ${
+          existingReq && existingReq.status === 'pendente'
+            ? `<div class="mt-6 p-5 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] space-y-3">
+                 <div class="flex items-center justify-between"><span class="text-sm font-extrabold">Solicitação enviada</span><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">Aguardando aprovação</span></div>
+                 <p class="text-sm text-[#475569]">Recebemos seu pedido para <strong>${escapeHtml(existingReq.institution)}</strong>. Assim que a Yuuki aprovar, seu painel libera automaticamente.</p>
+                 <div class="flex flex-wrap gap-3 pt-2">
+                   <a href="${waDirect}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06]">Acelerar no WhatsApp</a>
+                   <button type="button" data-action="cancel-request" data-id="${escapeHtml(existingReq.id)}" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#475569] hover:text-red-700 cursor-pointer">Cancelar</button>
+                 </div>
+               </div>`
+            : `<form id="form-access-request" class="mt-7 space-y-4">
+                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <div><label class="block text-xs font-bold mb-1.5">Seu nome *</label><input name="name" type="text" required maxlength="120" value="${escapeHtml(user.displayName || '')}" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+                   <div><label class="block text-xs font-bold mb-1.5">Instituição *</label><input name="institution" type="text" required maxlength="120" placeholder="Ex: Colégio Canadá" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+                 </div>
+                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <div><label class="block text-xs font-bold mb-1.5">Cargo *</label><input name="roleTitle" type="text" required maxlength="80" placeholder="Ex: Diretor, Coordenador" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+                   <div><label class="block text-xs font-bold mb-1.5">WhatsApp *</label><input name="whatsapp" type="tel" required maxlength="30" placeholder="(11) 99999-9999" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+                 </div>
+                 <div><label class="block text-xs font-bold mb-1.5">Observação</label><textarea name="message" rows="3" maxlength="600" class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"></textarea></div>
+                 <button type="submit" class="btn-shine px-6 py-3.5 rounded-2xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Solicitar vínculo de acesso</button>
+               </form>`
+        }
+      </div>
+    </main>
+  `;
+}
+
+function renderAdminDashboard() {
+  const ds = getActiveDataset();
+  const activeIdeas = ds.ideas.filter((i) => !i.deleted);
+  const deletedIdeas = ds.ideas.filter((i) => Boolean(i.deleted));
+  const pendingBriefings = ds.briefings.filter((b) => b.status === 'recebido').length;
+  const newClientIdeas = activeIdeas.filter((i) => i.authorRole === 'cliente' && i.status === 'ideia').length;
+  const deletedIdeasCount = deletedIdeas.length;
+  const revisionDeliverables = ds.deliverables.filter((d) => d.status === 'ajustes').length;
+  const pendingRequests = ds.accessRequests.filter((r) => r.status === 'pendente').length;
+
+  const q = state.searchQuery.trim().toLowerCase();
+  const filteredClients = ds.clients.filter(
+    (c) => !q || (c.name || '').toLowerCase().includes(q) || (c.clientEmail || '').toLowerCase().includes(q) || (c.segment || '').toLowerCase().includes(q)
+  );
+  const filteredBriefings = ds.briefings.filter((b) => (state.filterClient === 'all' || b.clientId === state.filterClient) && (state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus));
+  const ideaPool = state.ideaShowDeleted ? deletedIdeas : activeIdeas;
+  const filteredIdeas = ideaPool.filter((i) => (state.filterClient === 'all' || i.clientId === state.filterClient) && (state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus) && (state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor));
+  const filteredDeliverables = ds.deliverables.filter((d) => (state.filterClient === 'all' || d.clientId === state.filterClient) && (state.deliverableFilterStatus === 'all' || d.status === state.deliverableFilterStatus));
+  const filteredCalendarTasks = ds.calendarTasks.filter((t) => state.filterClient === 'all' || t.clientId === state.filterClient);
+
+  return `
+    ${renderTopBar()}
+    <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-8 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FF7314]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+              Central de Controle Yuuki
+            </span>
+            <h1 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">Briefings, Ideias &amp; Clientes</h1>
+            <p class="text-sm text-[#475569] mt-1">Receba briefings dos clientes, alimente o banco de ideias conjunto e gerencie aprovações em um só painel.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${!isOpenPreviewMode() && ds.clients.length === 0 ? `<button id="btn-seed-clients" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Importar 3 perfis (Canadá, Poliedro, Almir)</button>` : ''}
+            <button type="button" data-action="new-idea" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">+ Nova Ideia</button>
+            <button id="btn-open-new-deliverable" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">+ Nova Entrega</button>
+            <button id="btn-open-new-client" type="button" class="btn-shine px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/25 cursor-pointer">+ Novo Cliente</button>
+          </div>
+        </div>
+
+        <section class="bg-[#0F172A] text-white rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse shrink-0"></span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Pendências agora</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-jump="briefings:recebido" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingBriefings > 0 ? 'bg-[#FF7314] text-white' : 'bg-white/10 text-slate-300'}">${pendingBriefings} briefings p/ analisar</button>
+            <button type="button" data-jump="ideas:cliente" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${newClientIdeas > 0 ? 'bg-[#00B4DF] text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${newClientIdeas} ideias novas de clientes</button>
+            <button type="button" data-jump="ideas:deleted" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${deletedIdeasCount > 0 ? 'bg-rose-500 text-white' : 'bg-white/10 text-slate-300'}">${deletedIdeasCount} ideias apagadas</button>
+            <button type="button" data-jump="deliverables:ajustes" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${revisionDeliverables > 0 ? 'bg-amber-400 text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${revisionDeliverables} ajustes em entregas</button>
+            <button type="button" data-jump="requests:all" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${pendingRequests > 0 ? 'bg-emerald-400 text-[#0F172A]' : 'bg-white/10 text-slate-300'}">${pendingRequests} pedidos de acesso</button>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
+          ${[
+            ['briefings', `Análise de Briefings (${ds.briefings.length})`, pendingBriefings],
+            ['ideas', `Banco de Ideias (${activeIdeas.length})`, newClientIdeas],
+            ['deliverables', `Entregas (${ds.deliverables.length})`, revisionDeliverables],
+            ['calendar', 'Calendário', 0],
+            ['clients', `Clientes (${ds.clients.length})`, 0],
+            ['requests', 'Solicitações', pendingRequests],
+          ]
+            .map(
+              ([id, label, badgeCount]) => `
+                <button type="button" data-tab="${id}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-2 ${state.adminTab === id ? 'bg-[#0F172A] text-white' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#FF7314]'}">
+                  <span>${label}</span>
+                  ${badgeCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${badgeCount}</span>` : ''}
+                </button>
+              `
+            )
+            .join('')}
+        </div>
+
+        ${
+          state.adminTab === 'briefings'
+            ? renderBriefingsSection({ list: filteredBriefings, isAdminMode: true, isPreview: false, activeClient: null, allClients: ds.clients })
+            : state.adminTab === 'ideas'
+              ? renderIdeasSection({
+                  list: filteredIdeas,
+                  isAdminMode: true,
+                  isPreview: false,
+                  activeClient: null,
+                  allClients: ds.clients,
+                  activeCount: activeIdeas.filter((i) => state.filterClient === 'all' || i.clientId === state.filterClient).length,
+                  deletedCount: deletedIdeas.filter((i) => state.filterClient === 'all' || i.clientId === state.filterClient).length,
+                })
+              : state.adminTab === 'deliverables'
+                ? renderAdminDeliverablesTab(filteredDeliverables, ds.clients)
+                : state.adminTab === 'calendar'
+                  ? renderCalendarSection({ deliverables: filteredDeliverables, briefings: filteredBriefings, calendarTasks: filteredCalendarTasks, activeClient: null, allClients: ds.clients, isAdminMode: true, isPreview: false })
+                  : state.adminTab === 'clients'
+                    ? renderAdminClientsTab(filteredClients, ds)
+                    : renderAdminRequestsTab(ds.accessRequests)
+        }
+      </div>
+    </main>
+  `;
+}
+
+function renderAdminClientsTab(filteredClients, ds) {
+  return `
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input id="input-client-search" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Buscar por instituição, login ou segmento..."
+          class="w-full sm:max-w-md px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm focus:border-[#FF7314] focus:outline-none" />
+        <p class="text-xs text-[#64748B]">Cada cliente entra em <strong>/login</strong> apenas com o nome da escola/professor + senha.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        ${filteredClients
+          .map((c) => {
+            const st = STATUS_BADGE[c.status] || STATUS_BADGE.ativo;
+            const logo = safeLogoPath(c.logoUrl);
+            const delCount = ds.deliverables.filter((d) => d.clientId === c.id).length;
+            const briefCount = ds.briefings.filter((b) => b.clientId === c.id).length;
+            const ideaCount = ds.ideas.filter((i) => i.clientId === c.id && !i.deleted).length;
+            const loginLabel = displayLoginLabel(c.clientEmail, c.name);
+            return `
+              <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col justify-between gap-5 hover:border-[#FFD7BA]">
+                <div>
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${
+                        logo
+                          ? `<div class="w-12 h-12 rounded-2xl bg-white border border-[#E2E8F0] p-1.5 flex items-center justify-center shrink-0"><img src="${escapeHtml(logo)}" alt="" class="max-h-full max-w-full object-contain" /></div>`
+                          : `<div class="w-12 h-12 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display font-extrabold flex items-center justify-center shrink-0">${escapeHtml((c.name || 'CL').slice(0, 2).toUpperCase())}</div>`
+                      }
+                      <div class="min-w-0">
+                        <h3 class="font-display font-bold text-[#0F172A] truncate">${escapeHtml(c.name)}</h3>
+                        <p class="text-xs text-[#64748B] truncate">${escapeHtml(c.segment || 'Instituição')}</p>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${st.cls}">${st.label}</span>
+                  </div>
+                  <div class="mt-4 space-y-1.5 text-xs text-[#475569]">
+                    <p class="truncate"><strong class="text-[#0F172A]">Login:</strong> ${escapeHtml(loginLabel)}</p>
+                    <p class="truncate text-[11px] text-[#64748B]">ID Auth: ${escapeHtml(c.clientEmail)}</p>
+                    <p class="truncate"><strong class="text-[#0F172A]">Plano:</strong> ${escapeHtml(c.plan || '-')}</p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                      <span><strong class="text-[#FF7314]">${briefCount}</strong> briefings</span>
+                      <span><strong class="text-[#00B4DF]">${ideaCount}</strong> ideias</span>
+                      <span><strong class="text-[#0F172A]">${delCount}</strong> entregas</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="pt-4 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="preview-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Ver como cliente</button>
+                    <button type="button" data-action="set-client-password" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 cursor-pointer">Definir Senha</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
+                    <button type="button" data-action="delete-client" data-id="${escapeHtml(c.id)}" data-name="${escapeHtml(c.name)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 cursor-pointer">Excluir</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderAdminDeliverablesTab(filteredDeliverables, allClients) {
+  return `
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <select id="select-filter-client" class="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm">
+          <option value="all">Todos os clientes</option>
+          ${allClients.map((c) => `<option value="${escapeHtml(c.id)}" ${state.filterClient === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+        </select>
+        <select id="select-del-status" class="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] text-sm">
+          <option value="all">Todos os status</option>
+          ${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${state.deliverableFilterStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+      </div>
+      ${
+        filteredDeliverables.length === 0
+          ? `<div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center"><h3 class="font-display text-lg font-bold">Nenhuma entrega encontrada</h3></div>`
+          : `<div class="space-y-3">
+              ${filteredDeliverables
+                .map((item) => {
+                  const st = DELIVERABLE_STATUS[item.status] || DELIVERABLE_STATUS.em_producao;
+                  const cat = CATEGORY_LABELS[item.category] || 'Entrega';
+                  const link = safeExternalUrl(item.previewUrl);
+                  return `
+                    <article class="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      <div class="space-y-1.5 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${cat}</span>
+                          <span class="text-xs font-bold text-[#FF7314]">${escapeHtml(item.clientName)}</span>
+                          <span class="text-xs text-[#64748B]">• Prazo: ${formatDateBr(item.dueDate)}</span>
+                        </div>
+                        <h3 class="font-display font-bold text-[#0F172A] text-base">${escapeHtml(item.title)}</h3>
+                        ${item.description ? `<p class="text-xs sm:text-sm text-[#475569]">${escapeHtml(item.description)}</p>` : ''}
+                        ${item.clientFeedback ? `<p class="text-xs text-[#C2410C] bg-[#FFF5EE] border border-[#FFD7BA] rounded-xl px-3 py-2 mt-2"><strong>Comentário do cliente:</strong> ${escapeHtml(item.clientFeedback)}</p>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        ${link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-slate-200">Abrir link ↗</a>` : ''}
+                        <button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F8FAFC] border border-slate-200 cursor-pointer">Editar</button>
+                        <button type="button" data-action="delete-deliverable" data-id="${escapeHtml(item.id)}" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 cursor-pointer">Excluir</button>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+             </div>`
+      }
+    </section>
+  `;
+}
+
+function renderAdminRequestsTab(requests) {
+  if (requests.length === 0) {
+    return `
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] p-10 text-center">
+        <h3 class="font-display text-lg font-bold text-[#0F172A]">Nenhuma solicitação de acesso</h3>
+        <p class="text-sm text-[#475569] mt-1">Quando um novo cliente entrar em <strong>/login</strong> e pedir vínculo, aparecerá aqui em tempo real.</p>
+      </div>
+    `;
+  }
+  return `
+    <div class="space-y-3">
+      ${requests
+        .map((req) => {
+          const st = REQUEST_STATUS[req.status] || REQUEST_STATUS.pendente;
+          return `
+            <article class="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${st.cls}">${st.label}</span>
+                  <h3 class="font-display font-bold text-[#0F172A]">${escapeHtml(req.institution)}</h3>
+                  <span class="text-xs text-[#64748B]">• ${escapeHtml(req.roleTitle)}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-[#475569]"><strong>${escapeHtml(req.name)}</strong> &bull; ${escapeHtml(req.email)} &bull; WhatsApp: ${escapeHtml(req.whatsapp)}</p>
+                ${req.message ? `<p class="text-xs text-[#64748B] pt-1">"${escapeHtml(req.message)}"</p>` : ''}
+              </div>
+              ${
+                req.status === 'pendente'
+                  ? `<div class="flex items-center gap-2 shrink-0">
+                       <button type="button" data-action="approve-request" data-id="${escapeHtml(req.id)}" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Aprovar e vincular</button>
+                       <button type="button" data-action="decline-request" data-id="${escapeHtml(req.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 border border-red-200 cursor-pointer">Recusar</button>
+                     </div>`
+                  : ''
+              }
+            </article>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+// ========================
+// MODALS
+// ========================
+
+function closeModal() {
+  const root = document.getElementById('modal-root');
+  if (root) root.innerHTML = '';
+}
+
+function openSetPasswordModal(client) {
+  if (!requireAuthForMutation(true)) return;
+  const root = document.getElementById('modal-root');
+  if (!root || !client) return;
+  const loginLabel = displayLoginLabel(client.clientEmail, client.name);
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-md p-6 sm:p-8 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Definir Senha de Acesso</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-set-password-form" class="mt-5 space-y-4">
+          <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
+            <p><strong>Cliente:</strong> ${escapeHtml(client.name)}</p>
+            <p><strong>Login na tela /login:</strong> ${escapeHtml(loginLabel)}</p>
+            <p class="text-[#64748B] break-all"><strong>ID interno Auth:</strong> ${escapeHtml(client.clientEmail)}</p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#0F172A] mb-1">Nova senha (mín. 6 caracteres) *</label>
+            <input name="password" type="text" required minlength="6" maxlength="128" placeholder="Digite uma senha com 6+ caracteres"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+          </div>
+          <p class="text-[11px] text-[#64748B]">A senha é gravada diretamente no Firebase Authentication (nunca em texto puro no banco). Lembre-se de ter ativado <strong>Email/Password</strong> no Firebase Console.</p>
+          <div class="pt-2 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Salvar Senha</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-set-password-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pwd = String(new FormData(e.currentTarget).get('password') || '');
+    try {
+      await provisionClientAuthPassword(client.clientEmail, pwd, client.name);
+      showToast(`Senha definida para "${loginLabel}"!`);
+      closeModal();
+    } catch (err) {
+      showToast(err.message || 'Erro ao definir senha.', 'error');
+    }
+  });
+}
+
+function openClientModal(client = null) {
+  if (!requireAuthForMutation(true)) return;
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const isEdit = Boolean(client);
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-2xl p-6 sm:p-8 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${isEdit ? 'Editar Cliente &amp; Brand Kit' : 'Cadastrar Novo Cliente'}</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-client-form" class="mt-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Nome da instituição *</label><input name="name" type="text" required maxlength="120" value="${escapeHtml(client?.name || '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Segmento *</label><select name="segment" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${['Escola Particular', 'Pré-Vestibular', 'Sistema de Ensino', 'Professor Independente', 'Faculdade / Curso'].map((s) => `<option value="${s}" ${client?.segment === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Login (Nome da Escola ou Professor) *</label><input name="clientEmail" type="text" required maxlength="160" value="${escapeHtml(client ? displayLoginLabel(client.clientEmail, client.name) : '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Definir / alterar senha (opcional, mín. 6)</label><input name="clientPassword" type="text" minlength="6" maxlength="128" placeholder="Deixe vazio p/ manter atual" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Status *</label><select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"><option value="ativo" ${client?.status === 'ativo' ? 'selected' : ''}>Ativo</option><option value="onboarding" ${client?.status === 'onboarding' ? 'selected' : ''}>Onboarding</option><option value="pausado" ${client?.status === 'pausado' ? 'selected' : ''}>Pausado</option></select></div>
+            <div><label class="block text-xs font-bold mb-1">Plano / Escopo</label><input name="plan" type="text" maxlength="80" value="${escapeHtml(client?.plan || 'Gestão Completa + Reels')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Meta Reels/mês</label><input name="monthlyReelsGoal" type="number" min="0" max="100" value="${Number(client?.monthlyReelsGoal ?? 8)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Responsável</label><input name="contactName" type="text" maxlength="120" value="${escapeHtml(client?.contactName || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">WhatsApp</label><input name="whatsapp" type="tel" maxlength="30" value="${escapeHtml(client?.whatsapp || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Instagram</label><input name="instagram" type="text" maxlength="60" value="${escapeHtml(client?.instagram || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-[#FF7314]">Brand Kit &amp; Atalhos (opcional)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="block text-[11px] font-bold mb-1">Pasta Drive</label><input name="driveUrl" type="url" maxlength="500" value="${escapeHtml(client?.driveUrl || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs" /></div>
+              <div><label class="block text-[11px] font-bold mb-1">Canva / Identidade</label><input name="canvaUrl" type="url" maxlength="500" value="${escapeHtml(client?.canvaUrl || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs" /></div>
+              <div><label class="block text-[11px] font-bold mb-1">Relatório Ads</label><input name="adsReportUrl" type="url" maxlength="500" value="${escapeHtml(client?.adsReportUrl || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs" /></div>
+            </div>
+            <div><label class="block text-[11px] font-bold mb-1">Diretrizes de tom de voz</label><input name="brandGuidelines" type="text" maxlength="400" value="${escapeHtml(client?.brandGuidelines || '')}" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Logo (/logo-... ou https://)</label><input name="logoUrl" type="text" maxlength="300" value="${escapeHtml(client?.logoUrl || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Observações</label><input name="notes" type="text" maxlength="1000" value="${escapeHtml(client?.notes || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div class="pt-3 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">${isEdit ? 'Salvar alterações' : 'Cadastrar cliente'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-client-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await saveClientForm(Object.fromEntries(new FormData(e.currentTarget).entries()), client?.id || null);
+  });
+}
+
+function openDeliverableModal(item = null) {
+  if (!requireAuthForMutation(true)) return;
+  if (state.clients.length === 0) {
+    showToast('Cadastre ao menos um cliente primeiro.', 'info');
+    return;
+  }
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const isEdit = Boolean(item);
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-xl p-6 sm:p-8 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-xl font-extrabold">${isEdit ? 'Editar Entrega' : 'Nova Entrega'}</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-deliverable-form" class="mt-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${item?.clientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Categoria *</label><select name="category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(CATEGORY_LABELS).map(([k, v]) => `<option value="${k}" ${item?.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+          </div>
+          <div><label class="block text-xs font-bold mb-1">Título *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(item?.title || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Status *</label><select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(DELIVERABLE_STATUS).map(([k, v]) => `<option value="${k}" ${(item?.status || 'aguardando_cliente') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Prazo</label><input name="dueDate" type="date" value="${escapeHtml(item?.dueDate || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div><label class="block text-xs font-bold mb-1">Link da prévia (https://)</label><input name="previewUrl" type="url" maxlength="500" value="${escapeHtml(item?.previewUrl || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          <div><label class="block text-xs font-bold mb-1">Resumo</label><textarea name="description" rows="3" maxlength="1000" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${escapeHtml(item?.description || '')}</textarea></div>
+          <input type="hidden" name="clientFeedback" value="${escapeHtml(item?.clientFeedback || '')}" />
+          <div class="pt-3 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">${isEdit ? 'Salvar' : 'Publicar'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-deliverable-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await saveDeliverableForm(Object.fromEntries(new FormData(e.currentTarget).entries()), item?.id || null);
+  });
+}
+
+function openBriefingModal(existingItem = null, fixedClientId = '') {
+  if (!requireAuthForMutation(state.view === 'open-admin' || state.isAdmin)) return;
+  if (state.clients.length === 0) {
+    showToast('Cadastre ao menos um cliente primeiro.', 'info');
+    return;
+  }
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const isEdit = Boolean(existingItem);
+  const selectedClientId = existingItem?.clientId || fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-2xl p-6 sm:p-8 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-xl font-extrabold">${state.isAdmin && isEdit ? 'Analisar Briefing' : isEdit ? 'Complementar Briefing' : 'Solicitar Análise de Briefing'}</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-briefing-form" class="mt-5 space-y-4">
+          ${state.isAdmin ? `<div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : `<input type="hidden" name="clientId" value="${escapeHtml(selectedClientId)}" />`}
+          <div><label class="block text-xs font-bold mb-1">Título do briefing *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(existingItem?.title || '')}" placeholder="Ex: Reel campanha de matrículas 2027" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-bold mb-1">Objetivo *</label><select name="objective" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(BRIEFING_OBJECTIVES).map(([k, v]) => `<option value="${k}" ${existingItem?.objective === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Formato *</label><select name="format" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(BRIEFING_FORMATS).map(([k, v]) => `<option value="${k}" ${existingItem?.format === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Urgência *</label><select name="urgency" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(BRIEFING_URGENCY).map(([k, v]) => `<option value="${k}" ${(existingItem?.urgency || 'normal') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Público-alvo *</label><input name="targetAudience" type="text" required maxlength="160" value="${escapeHtml(existingItem?.targetAudience || '')}" placeholder="Ex: Pais de alunos do Ensino Médio" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">CTA desejado (opcional)</label><input name="cta" type="text" maxlength="160" value="${escapeHtml(existingItem?.cta || '')}" placeholder="Ex: Agendar visita pelo WhatsApp" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><label class="block text-xs font-bold mb-1">Link de referência (opcional)</label><input name="referenceUrl" type="url" maxlength="500" value="${escapeHtml(existingItem?.referenceUrl || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Data desejada (aparece no calendário)</label><input name="desiredDate" type="date" value="${escapeHtml(existingItem?.desiredDate || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          ${
+            state.isAdmin
+              ? `<div class="p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] space-y-3">
+                   <p class="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">Parecer &amp; Gancho da Yuuki</p>
+                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                     <div><label class="block text-[11px] font-bold mb-1">Status</label><select name="status" class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-xs font-bold">${Object.entries(BRIEFING_STATUS).map(([k, v]) => `<option value="${k}" ${(existingItem?.status || 'em_analise') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+                     <div><label class="block text-[11px] font-bold mb-1">Veredito</label><select name="agencyVerdict" class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-xs font-bold">${Object.entries(BRIEFING_VERDICT).map(([k, v]) => `<option value="${k}" ${(existingItem?.agencyVerdict || 'viavel') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+                   </div>
+                   <div><label class="block text-[11px] font-bold mb-1">Parecer / Gancho sugerido</label><textarea name="agencyAnalysis" rows="3" maxlength="1200" class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-sm">${escapeHtml(existingItem?.agencyAnalysis || '')}</textarea></div>
+                 </div>`
+              : ''
+          }
+          <div class="pt-3 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-briefing-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const clientRecord = state.clients.find((c) => c.id === data.clientId);
+    await saveBriefingForm(data, clientRecord, existingItem);
+  });
+}
+
+function openCalendarTaskModal(prefillDate = '', fixedClientId = '') {
+  if (!requireAuthForMutation(state.view === 'open-admin' || state.isAdmin)) return;
+  if (state.clients.length === 0) {
+    showToast('Cadastre ao menos um cliente primeiro.', 'info');
+    return;
+  }
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const selectedClientId = fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+  const dateVal = prefillDate || state.selectedCalendarDate || todayIso();
+
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-md p-6 sm:p-7 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-lg font-extrabold text-[#0F172A]">Nova tarefa no calendário</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-cal-task-form" class="mt-5 space-y-4">
+          ${state.isAdmin ? `<div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : `<input type="hidden" name="clientId" value="${escapeHtml(selectedClientId)}" />`}
+          <div>
+            <label class="block text-xs font-bold mb-1">O que vai acontecer nesse dia? *</label>
+            <input name="title" type="text" required maxlength="140" autofocus placeholder="Ex: Vídeo sobre feira de ciências" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Data *</label>
+            <input name="date" type="date" required value="${escapeHtml(dateVal)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+          </div>
+          <div class="pt-2 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Adicionar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-cal-task-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const clientRecord = state.clients.find((c) => c.id === data.clientId);
+    await saveCalendarTask(data, clientRecord);
+    closeModal();
+  });
+}
+
+function openIdeaModal(existingItem = null, fixedClientId = '') {
+  if (!requireAuthForMutation(state.view === 'open-admin' || state.isAdmin)) return;
+  if (state.clients.length === 0) {
+    showToast('Cadastre ao menos um cliente primeiro.', 'info');
+    return;
+  }
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const isEdit = Boolean(existingItem);
+  const selectedClientId = existingItem?.clientId || fixedClientId || (state.filterClient !== 'all' ? state.filterClient : state.clients[0].id);
+
+  root.innerHTML = `
+    <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
+      <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-xl p-6 sm:p-8 my-auto">
+        <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+          <h2 class="font-display text-xl font-extrabold">${isEdit ? 'Editar Ideia' : 'Lançar Nova Ideia'}</h2>
+          <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
+        </div>
+        <form id="modal-idea-form" class="mt-5 space-y-4">
+          ${state.isAdmin ? `<div><label class="block text-xs font-bold mb-1">Cliente *</label><select name="clientId" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${state.clients.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedClientId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : `<input type="hidden" name="clientId" value="${escapeHtml(selectedClientId)}" />`}
+          <div><label class="block text-xs font-bold mb-1">Título da ideia *</label><input name="title" type="text" required maxlength="140" value="${escapeHtml(existingItem?.title || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          <div><label class="block text-xs font-bold mb-1">Gancho / Roteiro curto</label><textarea name="hook" rows="3" maxlength="600" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${escapeHtml(existingItem?.hook || '')}</textarea></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-bold mb-1">Categoria *</label><select name="category" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${Object.entries(IDEA_CATEGORIES).map(([k, v]) => `<option value="${k}" ${existingItem?.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Prioridade *</label><select name="priority" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"><option value="media" ${(existingItem?.priority || 'media') === 'media' ? 'selected' : ''}>Média</option><option value="alta" ${existingItem?.priority === 'alta' ? 'selected' : ''}>Alta</option><option value="baixa" ${existingItem?.priority === 'baixa' ? 'selected' : ''}>Baixa</option></select></div>
+            <div><label class="block text-xs font-bold mb-1">Mês sugerido</label><input name="targetMonth" type="month" value="${escapeHtml(existingItem?.targetMonth || currentMonthStr())}" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          </div>
+          <div><label class="block text-xs font-bold mb-1">Link de inspiração (https://)</label><input name="referenceUrl" type="url" maxlength="500" value="${escapeHtml(existingItem?.referenceUrl || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+          ${
+            state.isAdmin
+              ? `<div class="p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] space-y-3">
+                   <div><label class="block text-[11px] font-bold mb-1">Status</label><select name="status" class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-xs font-bold">${Object.entries(IDEA_STATUS).map(([k, v]) => `<option value="${k}" ${(existingItem?.status || 'ideia') === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+                   <div><label class="block text-[11px] font-bold mb-1">Nota da Yuuki</label><textarea name="agencyNotes" rows="2" maxlength="800" class="w-full px-3 py-2 rounded-xl bg-white border border-[#FFD7BA] text-sm">${escapeHtml(existingItem?.agencyNotes || '')}</textarea></div>
+                 </div>`
+              : ''
+          }
+          <div class="pt-3 flex items-center justify-end gap-2.5">
+            <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">Salvar ideia</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  root.querySelector('[data-modal-backdrop]')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget || e.target.closest('[data-close-modal]')) closeModal();
+  });
+  root.querySelector('#modal-idea-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const clientRecord = state.clients.find((c) => c.id === data.clientId);
+    await saveIdeaForm(data, clientRecord, existingItem);
+  });
+}
+
+// ========================
+// MAIN RENDER & EVENT WIRING
+// ========================
+
+function render() {
+  const root = document.getElementById('app-root');
+  if (!root || !state.authReady) return;
+
+  if (state.user) {
+    if (state.loadingData) {
+      root.innerHTML = `
+        ${renderTopBar()}
+        <div class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] flex items-center justify-center px-4">
+          <div class="flex items-center gap-3 text-sm font-semibold text-[#475569]">
+            <span class="w-5 h-5 rounded-full border-2 border-[#FF7314] border-t-transparent animate-spin"></span>
+            <span>Carregando dados do portal...</span>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-signout')?.addEventListener('click', handleSignOut);
+      return;
+    }
+
+    if (state.isAdmin) {
+      if (state.previewClientId) {
+        const target = state.clients.find((c) => c.id === state.previewClientId);
+        if (target) {
+          root.innerHTML = renderClientDashboard(target, true);
+          wireSharedPortalEvents();
+          wireClientTabEvents();
+          return;
+        }
+        state.previewClientId = null;
+      }
+      root.innerHTML = renderAdminDashboard();
+      wireAdminEvents();
+      wireSharedPortalEvents();
+      return;
+    }
+
+    const matchedClient = state.clients[0] || null;
+    if (matchedClient) {
+      root.innerHTML = renderClientDashboard(matchedClient, false);
+      wireClientEvents();
+      wireClientTabEvents();
+      wireSharedPortalEvents();
+    } else {
+      root.innerHTML = renderUnlinkedClientView();
+      wireUnlinkedEvents();
+      wireSharedPortalEvents();
+    }
+    return;
+  }
+
+  // Unauthenticated: separate Google Sign-In pages OR open preview portal
+  if (state.view === 'client-login') {
+    root.innerHTML = renderClientLoginScreen();
+    wireLoginScreenEvents('client');
+    return;
+  }
+  if (state.view === 'admin-login') {
+    root.innerHTML = renderAdminLoginScreen();
+    wireLoginScreenEvents('admin');
+    return;
+  }
+  if (state.view === 'open-admin') {
+    root.innerHTML = renderAdminDashboard();
+    wireAdminEvents();
+    wireSharedPortalEvents();
+    return;
+  }
+
+  const openClient = PREVIEW_CLIENTS.find((c) => c.id === state.openClientId) || PREVIEW_CLIENTS[0];
+  root.innerHTML = renderClientDashboard(openClient, false);
+  wireClientEvents();
+  wireClientTabEvents();
+  wireSharedPortalEvents();
+}
+
+function wireLoginScreenEvents(role) {
+  document.querySelectorAll('[data-nav-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [v, path] = btn.dataset.navView.split(':');
+      setRouteView(v, path);
+    });
+  });
+  document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.showPassword = !state.showPassword;
+      render();
+    });
+  });
+  if (role === 'client') {
+    document.getElementById('form-school-login')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      await handleSchoolPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
+    });
+    document.getElementById('btn-google-client')?.addEventListener('click', () => handleGoogleSignIn('client'));
+  } else {
+    document.getElementById('btn-google-admin')?.addEventListener('click', () => handleGoogleSignIn('admin'));
+  }
+}
+
+function wireSharedPortalEvents() {
+  const ds = getActiveDataset();
+  document.getElementById('btn-signout')?.addEventListener('click', handleSignOut);
+  document.getElementById('btn-exit-preview')?.addEventListener('click', () => {
+    state.previewClientId = null;
+    render();
+  });
+  document.querySelectorAll('[data-action="exit-preview"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.previewClientId = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-nav-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [v, path] = btn.dataset.navView.split(':');
+      setRouteView(v, path);
+    });
+  });
+  ['select-open-client', 'select-open-client-mobile'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      state.openClientId = e.target.value;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-action="new-briefing"]').forEach((btn) => {
+    btn.addEventListener('click', () => openBriefingModal(null, btn.dataset.clientId || ''));
+  });
+  document.querySelectorAll('[data-action="edit-briefing"], [data-action="analyze-briefing"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const b = ds.briefings.find((x) => x.id === btn.dataset.id);
+      if (b) openBriefingModal(b);
+    });
+  });
+  document.querySelectorAll('[data-action="delete-briefing"]').forEach((btn) => {
+    btn.addEventListener('click', () => removeBriefing(btn.dataset.id));
+  });
+  document.querySelectorAll('[data-action="promote-briefing"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const b = ds.briefings.find((x) => x.id === btn.dataset.id);
+      if (b) promoteBriefingToDeliverable(b);
+    });
+  });
+
+  document.querySelectorAll('[data-action="new-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => openIdeaModal(null, btn.dataset.clientId || ''));
+  });
+  document.querySelectorAll('[data-action="edit-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = ds.ideas.find((x) => x.id === btn.dataset.id);
+      if (i) openIdeaModal(i);
+    });
+  });
+  document.querySelectorAll('[data-action="delete-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = ds.ideas.find((x) => x.id === btn.dataset.id);
+      if (i) softDeleteIdea(i);
+    });
+  });
+  document.querySelectorAll('[data-action="restore-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = ds.ideas.find((x) => x.id === btn.dataset.id);
+      if (i) restoreIdea(i);
+    });
+  });
+  document.querySelectorAll('[data-action="hard-delete-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => hardDeleteIdea(btn.dataset.id));
+  });
+  document.querySelectorAll('[data-action="toggle-idea-trash"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.ideaShowDeleted = btn.dataset.mode === 'deleted';
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="upvote-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = ds.ideas.find((x) => x.id === btn.dataset.id);
+      if (i) toggleIdeaUpvote(i);
+    });
+  });
+  document.querySelectorAll('[data-action="quick-idea-status"]').forEach((sel) => {
+    sel.addEventListener('change', (e) => quickUpdateIdeaStatus(sel.dataset.id, e.target.value));
+  });
+  document.querySelectorAll('[data-action="promote-idea"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = ds.ideas.find((x) => x.id === btn.dataset.id);
+      if (i) promoteIdeaToDeliverable(i);
+    });
+  });
+
+  document.getElementById('select-filter-client')?.addEventListener('change', (e) => {
+    state.filterClient = e.target.value;
+    render();
+  });
+  document.getElementById('select-briefing-status')?.addEventListener('change', (e) => {
+    state.briefingFilterStatus = e.target.value;
+    render();
+  });
+  document.getElementById('select-idea-status')?.addEventListener('change', (e) => {
+    state.ideaFilterStatus = e.target.value;
+    render();
+  });
+  document.getElementById('select-idea-author')?.addEventListener('change', (e) => {
+    state.ideaFilterAuthor = e.target.value;
+    render();
+  });
+  document.getElementById('select-idea-sort')?.addEventListener('change', (e) => {
+    state.ideaSort = e.target.value;
+    render();
+  });
+  document.querySelector('[data-action="cal-prev"]')?.addEventListener('click', () => {
+    state.calendarMonth = shiftMonth(state.calendarMonth, -1);
+    render();
+  });
+  document.querySelector('[data-action="cal-next"]')?.addEventListener('click', () => {
+    state.calendarMonth = shiftMonth(state.calendarMonth, 1);
+    render();
+  });
+  document.querySelector('[data-action="cal-today"]')?.addEventListener('click', () => {
+    const today = todayIso();
+    state.calendarMonth = today.slice(0, 7);
+    state.selectedCalendarDate = today;
+    render();
+  });
+  document.querySelectorAll('[data-action="select-cal-day"]').forEach((cell) => {
+    cell.addEventListener('click', (e) => {
+      if (e.target.closest('button[data-action="new-cal-task"]') || e.target.closest('[data-action="jump-to-briefing"]')) return;
+      state.selectedCalendarDate = cell.dataset.date;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="new-cal-task"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCalendarTaskModal(btn.dataset.date || state.selectedCalendarDate, btn.dataset.clientId || '');
+    });
+  });
+  document.getElementById('form-quick-cal-task')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const title = String(fd.get('title') || '').trim();
+    const date = String(fd.get('date') || state.selectedCalendarDate || todayIso()).trim();
+    const clientId = String(fd.get('clientId') || '').trim();
+    if (!title) return;
+    const clientRecord = state.clients.find((c) => c.id === clientId) || state.clients[0];
+    await saveCalendarTask({ title, date }, clientRecord);
+  });
+  document.querySelectorAll('[data-action="toggle-cal-task"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const task = ds.calendarTasks.find((t) => t.id === btn.dataset.id);
+      if (task) toggleCalendarTaskDone(task);
+    });
+  });
+  document.querySelectorAll('[data-action="delete-cal-task"]').forEach((btn) => {
+    btn.addEventListener('click', () => removeCalendarTask(btn.dataset.id));
+  });
+  document.querySelectorAll('[data-action="jump-calendar-date"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const iso = btn.dataset.date || todayIso();
+      state.calendarMonth = iso.slice(0, 7);
+      state.selectedCalendarDate = iso;
+      if (state.isAdmin && !state.previewClientId) {
+        state.adminTab = 'calendar';
+      } else if (isOpenPreviewMode() && state.view === 'open-admin') {
+        state.adminTab = 'calendar';
+      } else {
+        state.clientTab = 'calendar';
+      }
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="jump-to-briefing"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = ds.briefings.find((x) => x.id === btn.dataset.id);
+      if (state.isAdmin && !state.previewClientId && b) {
+        openBriefingModal(b);
+        return;
+      }
+      if (state.isAdmin && !state.previewClientId) {
+        state.adminTab = 'briefings';
+      } else if (isOpenPreviewMode() && state.view === 'open-admin') {
+        state.adminTab = 'briefings';
+      } else {
+        state.clientTab = 'briefings';
+      }
+      render();
+    });
+  });
+}
+
+function wireClientTabEvents() {
+  document.querySelectorAll('[data-client-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.clientTab = btn.dataset.clientTab;
+      render();
+    });
+  });
+}
+
+function wireAdminEvents() {
+  const ds = getActiveDataset();
+  document.getElementById('btn-seed-clients')?.addEventListener('click', seedPortfolioClients);
+  document.getElementById('btn-open-new-client')?.addEventListener('click', () => openClientModal(null));
+  document.getElementById('btn-open-new-deliverable')?.addEventListener('click', () => openDeliverableModal(null));
+
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminTab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [tab, filter] = btn.dataset.jump.split(':');
+      state.adminTab = tab;
+      state.filterClient = 'all';
+      if (tab === 'briefings') state.briefingFilterStatus = filter === 'recebido' ? 'recebido' : 'all';
+      if (tab === 'ideas') {
+        state.ideaShowDeleted = filter === 'deleted';
+        state.ideaFilterAuthor = filter === 'cliente' ? 'cliente' : 'all';
+        state.ideaFilterStatus = filter === 'cliente' ? 'ideia' : 'all';
+      }
+      if (tab === 'deliverables') state.deliverableFilterStatus = filter === 'ajustes' ? 'ajustes' : 'all';
+      render();
+    });
+  });
+
+  const searchInput = document.getElementById('input-client-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      const caret = e.target.selectionStart;
+      render();
+      const restored = document.getElementById('input-client-search');
+      if (restored) {
+        restored.focus();
+        if (typeof caret === 'number') restored.setSelectionRange(caret, caret);
+      }
+    });
+  }
+
+  document.getElementById('select-del-status')?.addEventListener('change', (e) => {
+    state.deliverableFilterStatus = e.target.value;
+    render();
+  });
+
+  document.querySelectorAll('[data-action="preview-client"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (isOpenPreviewMode()) {
+        state.openClientId = btn.dataset.id;
+        setRouteView('open-client', '/portal');
+      } else {
+        state.previewClientId = btn.dataset.id;
+        render();
+      }
+    });
+  });
+  document.querySelectorAll('[data-action="set-client-password"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const client = ds.clients.find((c) => c.id === btn.dataset.id);
+      if (client) openSetPasswordModal(client);
+    });
+  });
+  document.querySelectorAll('[data-action="edit-client"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const client = ds.clients.find((c) => c.id === btn.dataset.id);
+      if (client) openClientModal(client);
+    });
+  });
+  document.querySelectorAll('[data-action="delete-client"]').forEach((btn) => {
+    btn.addEventListener('click', () => removeClient(btn.dataset.id, btn.dataset.name));
+  });
+  document.querySelectorAll('[data-action="edit-deliverable"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = ds.deliverables.find((d) => d.id === btn.dataset.id);
+      if (item) openDeliverableModal(item);
+    });
+  });
+  document.querySelectorAll('[data-action="delete-deliverable"]').forEach((btn) => {
+    btn.addEventListener('click', () => removeDeliverable(btn.dataset.id));
+  });
+  document.querySelectorAll('[data-action="approve-request"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const req = ds.accessRequests.find((r) => r.id === btn.dataset.id);
+      if (req) approveAccessRequest(req);
+    });
+  });
+  document.querySelectorAll('[data-action="decline-request"]').forEach((btn) => {
+    btn.addEventListener('click', () => declineAccessRequest(btn.dataset.id));
+  });
+}
+
+function wireClientEvents() {
+  document.getElementById('btn-toggle-profile')?.addEventListener('click', () => {
+    if (!requireAuthForMutation(false)) return;
+    state.editingProfile = !state.editingProfile;
+    render();
+  });
+
+  document.getElementById('form-client-profile')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    await clientUpdateContact(
+      form.dataset.id,
+      String(fd.get('contactName') || ''),
+      String(fd.get('whatsapp') || ''),
+      String(fd.get('instagram') || '')
+    );
+  });
+
+  document.querySelectorAll('[data-action="client-approve"]').forEach((btn) => {
+    btn.addEventListener('click', () => clientReviewDeliverable(btn.dataset.id, 'aprovado', ''));
+  });
+  document.querySelectorAll('[data-action="toggle-revision"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!requireAuthForMutation(false)) return;
+      state.revisionTargetId = state.revisionTargetId === btn.dataset.id ? null : btn.dataset.id;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="cancel-revision"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.revisionTargetId = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-form="client-revision"]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      await clientReviewDeliverable(form.dataset.id, 'ajustes', String(fd.get('feedback') || ''));
+    });
+  });
+}
+
+function wireUnlinkedEvents() {
+  const form = document.getElementById('form-access-request');
+  if (form) {
+    const waInput = form.querySelector('input[name="whatsapp"]');
+    waInput?.addEventListener('input', (e) => {
+      e.target.value = formatWhatsApp(e.target.value);
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await submitAccessRequest(Object.fromEntries(new FormData(e.currentTarget).entries()));
+    });
+  }
+  document.querySelectorAll('[data-action="cancel-request"]').forEach((btn) => {
+    btn.addEventListener('click', () => cancelOwnRequest(btn.dataset.id));
+  });
+}

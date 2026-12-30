@@ -1,0 +1,607 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection clients/{clientId} ->
+//     name: string (1..120), segment: string (1..60), clientEmail: string (lowercase email 5..160),
+//     status: 'ativo' | 'onboarding' | 'pausado', plan: string (1..80), monthlyReelsGoal: int (0..100),
+//     contactName: string (0..120), whatsapp: string (0..30), instagram: string (0..60),
+//     logoUrl: string (0..300), notes: string (0..1000),
+//     optional Brand Kit: driveUrl (url <= 500), canvaUrl (url <= 500), adsReportUrl (url <= 500), brandGuidelines (string <= 400),
+//     createdAt: timestamp (immutable), updatedAt: timestamp
+// - Collection deliverables/{deliverableId} ->
+//     clientId, clientName, clientEmail, title, category ('reels'|'campanha'|'relatorio'|'arte'),
+//     status ('em_producao'|'aguardando_cliente'|'ajustes'|'aprovado'), dueDate, previewUrl,
+//     description, clientFeedback, createdAt (immutable), updatedAt
+// - Collection briefings/{briefingId} ->
+//     clientId, clientName, clientEmail, createdByUid (immutable), title (1..140),
+//     objective ('matriculas'|'autoridade'|'evento'|'lancamento'|'institucional'),
+//     format ('reels'|'ads'|'carrossel'|'youtube'|'cobertura'), targetAudience (1..160),
+//     coreMessage (1..1000), cta (0..160), referenceUrl (url <= 500 or ''), desiredDate (YYYY-MM-DD or ''),
+//     urgency ('normal'|'alta'|'campanha_critica'),
+//     status ('recebido'|'em_analise'|'precisa_info'|'aprovado_producao'|'arquivado'),
+//     agencyVerdict ('pendente'|'viavel'|'ajustar_escopo'|'aguardar_calendario'),
+//     agencyAnalysis (0..1200), linkedDeliverableId (0..120), createdAt (immutable), updatedAt
+// - Collection ideas/{ideaId} ->
+//     clientId, clientName, clientEmail, title (1..140), hook (0..600),
+//     category ('reels'|'ads'|'institucional'|'bastidores'|'depoimento'),
+//     status ('ideia'|'aprovada_calendario'|'em_producao'|'publicada'|'descartada'),
+//     priority ('baixa'|'media'|'alta'), authorRole ('cliente'|'agencia', immutable),
+//     authorUid (immutable), authorName (immutable), authorEmail (immutable),
+//     upvoterIds (list of unique UIDs, <= 50), upvoteCount (int == upvoterIds.size()),
+//     targetMonth (YYYY-MM or ''), referenceUrl (url <= 500 or ''), agencyNotes (0..800),
+//     createdAt (immutable), updatedAt
+// - Collection accessRequests/{requestId} ->
+//     ownerId, name, email, institution, roleTitle, whatsapp, message, status, createdAt, updatedAt
+//
+// Access Matrix:
+// - clients: get/list Admin or matching verified client; create/delete Admin; update Admin or client (contactName/whatsapp/instagram/updatedAt only)
+// - deliverables: get Admin or active matching client; list Admin or matching client; create/delete Admin; update Admin or active matching client (status in ['aprovado','ajustes'], clientFeedback, updatedAt while != 'aprovado')
+// - briefings: get Admin or active matching client; list Admin or matching client; create Admin or active matching client (status=='recebido', verdict=='pendente'); update Admin or active matching client (intake fields only while status in ['recebido','precisa_info'], resets status to 'recebido'); delete Admin or creator while status=='recebido'
+// - ideas: get Admin or active matching client; list Admin or matching client; create Admin ('agencia') or active matching client ('cliente', status=='ideia', empty votes/notes); update Admin (locks authorship & votes) or client author while status=='ideia' (editable fields only) or Admin/active client exact +/-1 .toSet() UID upvote toggle; delete Admin or client author while status=='ideia'
+// - accessRequests: get/list Admin or owner; create verified owner ('pendente'); update Admin (status/updatedAt); delete Admin or verified owner while 'pendente'
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isAuthenticated()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') is string
+        && request.auth.token.get('email', '').size() > 0;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'gabriel.yuuki.okuno@gmail.com';
+    }
+
+    function isClientEmail(email) {
+      return isVerifiedUser()
+        && email is string
+        && request.auth.token.email.lower() == email;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 160
+        && email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$');
+    }
+
+    function isValidUrl(url, maxLen) {
+      return url is string
+        && url.size() <= maxLen
+        && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidOptionalUrl(url, maxLen) {
+      return url is string && (url == '' || isValidUrl(url, maxLen));
+    }
+
+    function isValidLogoUrl(url) {
+      return url is string
+        && url.size() <= 300
+        && (
+          url == ''
+          || (!url.matches('^//.*') && url.matches('^/[a-zA-Z0-9._/-]+$'))
+          || isValidUrl(url, 300)
+        );
+    }
+
+    function isValidDueDate(val) {
+      return val is string
+        && (val == '' || val.matches('^\\d{4}[-]\\d{2}[-]\\d{2}$'));
+    }
+
+    function isValidYearMonth(val) {
+      return val is string
+        && (val == '' || val.matches('^\\d{4}[-]\\d{2}$'));
+    }
+
+    function matchesParentClient(clientId, clientEmail) {
+      return exists(/databases/$(database)/documents/clients/$(clientId))
+        && get(/databases/$(database)/documents/clients/$(clientId)).data.clientEmail == clientEmail;
+    }
+
+    function matchesParentClientAfter(clientId, clientEmail) {
+      return existsAfter(/databases/$(database)/documents/clients/$(clientId))
+        && getAfter(/databases/$(database)/documents/clients/$(clientId)).data.clientEmail == clientEmail;
+    }
+
+    function isValidClient(data) {
+      return hasRequiredFields(data, [
+          'name', 'segment', 'clientEmail', 'status', 'plan', 'monthlyReelsGoal',
+          'contactName', 'whatsapp', 'instagram', 'logoUrl', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'name', 'segment', 'clientEmail', 'status', 'plan', 'monthlyReelsGoal',
+          'contactName', 'whatsapp', 'instagram', 'logoUrl', 'notes',
+          'driveUrl', 'canvaUrl', 'adsReportUrl', 'brandGuidelines',
+          'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.segment is string && data.segment.size() >= 1 && data.segment.size() <= 60
+        && isValidEmail(data.clientEmail)
+        && data.status is string && data.status in ['ativo', 'onboarding', 'pausado']
+        && data.plan is string && data.plan.size() >= 1 && data.plan.size() <= 80
+        && data.monthlyReelsGoal is int && data.monthlyReelsGoal >= 0 && data.monthlyReelsGoal <= 100
+        && data.contactName is string && data.contactName.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() <= 30
+        && data.instagram is string && data.instagram.size() <= 60
+        && isValidLogoUrl(data.logoUrl)
+        && data.notes is string && data.notes.size() <= 1000
+        && (!('driveUrl' in data) || isValidOptionalUrl(data.driveUrl, 500))
+        && (!('canvaUrl' in data) || isValidOptionalUrl(data.canvaUrl, 500))
+        && (!('adsReportUrl' in data) || isValidOptionalUrl(data.adsReportUrl, 500))
+        && (!('brandGuidelines' in data) || (data.brandGuidelines is string && data.brandGuidelines.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliverable(data) {
+      return hasRequiredFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'title', 'category', 'status',
+          'dueDate', 'previewUrl', 'description', 'clientFeedback', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'title', 'category', 'status',
+          'dueDate', 'previewUrl', 'description', 'clientFeedback', 'createdAt', 'updatedAt'
+        ])
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 120
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && isValidEmail(data.clientEmail)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category in ['reels', 'campanha', 'relatorio', 'arte']
+        && data.status is string && data.status in ['em_producao', 'aguardando_cliente', 'ajustes', 'aprovado']
+        && isValidDueDate(data.dueDate)
+        && isValidOptionalUrl(data.previewUrl, 500)
+        && data.description is string && data.description.size() <= 1000
+        && data.clientFeedback is string && data.clientFeedback.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBriefing(data) {
+      return hasRequiredFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'createdByUid', 'title', 'objective', 'format',
+          'targetAudience', 'coreMessage', 'cta', 'referenceUrl', 'desiredDate', 'urgency',
+          'status', 'agencyVerdict', 'agencyAnalysis', 'linkedDeliverableId', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'createdByUid', 'title', 'objective', 'format',
+          'targetAudience', 'coreMessage', 'cta', 'referenceUrl', 'desiredDate', 'urgency',
+          'status', 'agencyVerdict', 'agencyAnalysis', 'linkedDeliverableId', 'createdAt', 'updatedAt'
+        ])
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 120
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && isValidEmail(data.clientEmail)
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.objective is string && data.objective in ['matriculas', 'autoridade', 'evento', 'lancamento', 'institucional']
+        && data.format is string && data.format in ['reels', 'ads', 'carrossel', 'youtube', 'cobertura']
+        && data.targetAudience is string && data.targetAudience.size() >= 1 && data.targetAudience.size() <= 160
+        && data.coreMessage is string && data.coreMessage.size() <= 1000
+        && data.cta is string && data.cta.size() <= 160
+        && isValidOptionalUrl(data.referenceUrl, 500)
+        && isValidDueDate(data.desiredDate)
+        && data.urgency is string && data.urgency in ['normal', 'alta', 'campanha_critica']
+        && data.status is string && data.status in ['recebido', 'em_analise', 'precisa_info', 'aprovado_producao', 'arquivado']
+        && data.agencyVerdict is string && data.agencyVerdict in ['pendente', 'viavel', 'ajustar_escopo', 'aguardar_calendario']
+        && data.agencyAnalysis is string && data.agencyAnalysis.size() <= 1200
+        && data.linkedDeliverableId is string && data.linkedDeliverableId.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarTask(data) {
+      return hasRequiredFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'createdByUid', 'title', 'date', 'done',
+          'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'createdByUid', 'title', 'date', 'done',
+          'createdAt', 'updatedAt'
+        ])
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 120
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && isValidEmail(data.clientEmail)
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.date is string && data.date.matches('^\\d{4}[-]\\d{2}[-]\\d{2}$')
+        && data.done is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIdea(data) {
+      return hasRequiredFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'title', 'hook', 'category', 'status', 'priority',
+          'authorRole', 'authorUid', 'authorName', 'authorEmail', 'upvoterIds', 'upvoteCount',
+          'targetMonth', 'referenceUrl', 'agencyNotes', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'clientId', 'clientName', 'clientEmail', 'title', 'hook', 'category', 'status', 'priority',
+          'authorRole', 'authorUid', 'authorName', 'authorEmail', 'upvoterIds', 'upvoteCount',
+          'targetMonth', 'referenceUrl', 'agencyNotes',
+          'deleted', 'deletedAt', 'deletedByUid', 'deletedByName', 'deletedByRole',
+          'createdAt', 'updatedAt'
+        ])
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 120
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && isValidEmail(data.clientEmail)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.hook is string && data.hook.size() <= 600
+        && data.category is string && data.category in ['reels', 'ads', 'institucional', 'bastidores', 'depoimento']
+        && data.status is string && data.status in ['ideia', 'aprovada_calendario', 'em_producao', 'publicada', 'descartada']
+        && data.priority is string && data.priority in ['baixa', 'media', 'alta']
+        && data.authorRole is string && data.authorRole in ['cliente', 'agencia']
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && isValidEmail(data.authorEmail)
+        && data.upvoterIds is list && data.upvoterIds.size() <= 50 && data.upvoterIds.size() == data.upvoterIds.toSet().size()
+        && data.upvoteCount is int && data.upvoteCount >= 0 && data.upvoteCount == data.upvoterIds.size()
+        && isValidYearMonth(data.targetMonth)
+        && isValidOptionalUrl(data.referenceUrl, 500)
+        && data.agencyNotes is string && data.agencyNotes.size() <= 800
+        && (!('deleted' in data) || data.deleted is bool)
+        && (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp)
+        && (!('deletedByUid' in data) || (data.deletedByUid is string && data.deletedByUid.size() <= 128))
+        && (!('deletedByName' in data) || (data.deletedByName is string && data.deletedByName.size() <= 120))
+        && (!('deletedByRole' in data) || (data.deletedByRole is string && data.deletedByRole in ['', 'cliente', 'agencia']))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIdeaUpvoteToggle() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds', 'upvoteCount', 'updatedAt'])
+        && areImmutableFieldsUnchanged([
+          'clientId', 'clientName', 'clientEmail', 'title', 'hook', 'category', 'status', 'priority',
+          'authorRole', 'authorUid', 'authorName', 'authorEmail', 'targetMonth', 'referenceUrl',
+          'agencyNotes', 'deleted', 'deletedAt', 'deletedByUid', 'deletedByName', 'deletedByRole', 'createdAt'
+        ])
+        && (
+          (
+            !(request.auth.uid in resource.data.upvoterIds)
+            && request.resource.data.upvoterIds.size() == resource.data.upvoterIds.size() + 1
+            && request.resource.data.upvoterIds.size() == request.resource.data.upvoterIds.toSet().size()
+            && request.resource.data.upvoterIds.toSet() == resource.data.upvoterIds.toSet().union([request.auth.uid].toSet())
+            && request.resource.data.upvoteCount == resource.data.upvoteCount + 1
+          )
+          || (
+            (request.auth.uid in resource.data.upvoterIds)
+            && request.resource.data.upvoterIds.size() == resource.data.upvoterIds.size() - 1
+            && request.resource.data.upvoterIds.size() == request.resource.data.upvoterIds.toSet().size()
+            && request.resource.data.upvoterIds.toSet() == resource.data.upvoterIds.toSet().difference([request.auth.uid].toSet())
+            && request.resource.data.upvoteCount >= 0
+            && request.resource.data.upvoteCount == resource.data.upvoteCount - 1
+          )
+        );
+    }
+
+    function isValidAccessRequest(data) {
+      return hasRequiredFields(data, [
+          'ownerId', 'name', 'email', 'institution', 'roleTitle', 'whatsapp',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId', 'name', 'email', 'institution', 'roleTitle', 'whatsapp',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 120
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 80
+        && data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 30
+        && data.message is string && data.message.size() <= 600
+        && data.status is string && data.status in ['pendente', 'aprovado', 'recusado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /clients/{clientId} {
+      allow get, list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+
+      allow create: if isAdmin()
+        && isValidClient(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isValidClient(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (isAdmin() && areImmutableFieldsUnchanged(['createdAt']))
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contactName', 'whatsapp', 'instagram', 'updatedAt'])
+            && areImmutableFieldsUnchanged([
+              'name', 'segment', 'clientEmail', 'status', 'plan', 'monthlyReelsGoal',
+              'logoUrl', 'notes', 'driveUrl', 'canvaUrl', 'adsReportUrl', 'brandGuidelines', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /deliverables/{deliverableId} {
+      allow get: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+
+      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+
+      allow create: if isAdmin()
+        && isValidDeliverable(request.resource.data)
+        && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isValidDeliverable(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && areImmutableFieldsUnchanged(['createdAt'])
+            && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+          )
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+            && resource.data.status != 'aprovado'
+            && request.resource.data.status in ['aprovado', 'ajustes']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'clientFeedback', 'updatedAt'])
+            && areImmutableFieldsUnchanged([
+              'clientId', 'clientName', 'clientEmail', 'title', 'category',
+              'dueDate', 'previewUrl', 'description', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /briefings/{briefingId} {
+      allow get: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+
+      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+
+      allow create: if isValidBriefing(request.resource.data)
+        && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isClientEmail(request.resource.data.clientEmail)
+            && request.resource.data.status == 'recebido'
+            && request.resource.data.agencyVerdict == 'pendente'
+            && request.resource.data.agencyAnalysis == ''
+            && request.resource.data.linkedDeliverableId == ''
+          )
+        );
+
+      allow update: if isValidBriefing(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && areImmutableFieldsUnchanged(['createdByUid', 'createdAt'])
+            && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+          )
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+            && resource.data.status in ['recebido', 'precisa_info']
+            && request.resource.data.status == 'recebido'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'objective', 'format', 'targetAudience', 'coreMessage',
+              'cta', 'referenceUrl', 'desiredDate', 'urgency', 'status', 'updatedAt'
+            ])
+            && areImmutableFieldsUnchanged([
+              'clientId', 'clientName', 'clientEmail', 'createdByUid',
+              'agencyVerdict', 'agencyAnalysis', 'linkedDeliverableId', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+          && resource.data.createdByUid == request.auth.uid
+          && resource.data.status == 'recebido'
+        );
+    }
+
+    match /ideas/{ideaId} {
+      allow get: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+
+      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+
+      allow create: if isValidIdea(request.resource.data)
+        && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorEmail == request.auth.token.email.lower()
+        && request.resource.data.upvoterIds.size() == 0
+        && request.resource.data.upvoteCount == 0
+        && request.resource.data.get('deleted', false) == false
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt == null)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          (isAdmin() && request.resource.data.authorRole == 'agencia')
+          || (
+            isClientEmail(request.resource.data.clientEmail)
+            && request.resource.data.authorRole == 'cliente'
+            && request.resource.data.status == 'ideia'
+            && request.resource.data.agencyNotes == ''
+          )
+        );
+
+      allow update: if isValidIdea(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+            && areImmutableFieldsUnchanged([
+              'authorRole', 'authorUid', 'authorName', 'authorEmail',
+              'upvoterIds', 'upvoteCount', 'createdAt'
+            ])
+          )
+          || (
+            resource.data.get('deleted', false) == false
+            && (
+              isAdmin()
+              || (
+                isClientEmail(resource.data.clientEmail)
+                && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+              )
+            )
+            && isValidIdeaUpvoteToggle()
+          )
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+            && resource.data.get('deleted', false) == false
+            && resource.data.authorUid == request.auth.uid
+            && resource.data.status == 'ideia'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'hook', 'category', 'priority', 'targetMonth', 'referenceUrl', 'updatedAt'
+            ])
+            && areImmutableFieldsUnchanged([
+              'clientId', 'clientName', 'clientEmail', 'status', 'authorRole', 'authorUid',
+              'authorName', 'authorEmail', 'upvoterIds', 'upvoteCount', 'agencyNotes',
+              'deleted', 'deletedAt', 'deletedByUid', 'deletedByName', 'deletedByRole', 'createdAt'
+            ])
+          )
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+            && resource.data.get('deleted', false) == false
+            && request.resource.data.deleted == true
+            && request.resource.data.deletedAt == request.time
+            && request.resource.data.deletedByUid == request.auth.uid
+            && request.resource.data.deletedByRole == 'cliente'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'deleted', 'deletedAt', 'deletedByUid', 'deletedByName', 'deletedByRole', 'updatedAt'
+            ])
+            && areImmutableFieldsUnchanged([
+              'clientId', 'clientName', 'clientEmail', 'title', 'hook', 'category', 'status', 'priority',
+              'authorRole', 'authorUid', 'authorName', 'authorEmail', 'upvoterIds', 'upvoteCount',
+              'targetMonth', 'referenceUrl', 'agencyNotes', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /accessRequests/{requestId} {
+      allow get, list: if isAdmin()
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidAccessRequest(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidAccessRequest(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && areImmutableFieldsUnchanged([
+          'ownerId', 'name', 'email', 'institution', 'roleTitle', 'whatsapp', 'message', 'createdAt'
+        ]);
+
+      allow delete: if isAdmin()
+        || (
+          isVerifiedUser()
+          && resource.data.ownerId == request.auth.uid
+          && resource.data.status == 'pendente'
+        );
+    }
+
+    match /calendarTasks/{taskId} {
+      allow get: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+
+      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+
+      allow create: if isValidCalendarTask(request.resource.data)
+        && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isClientEmail(request.resource.data.clientEmail)
+            && request.resource.data.done == false
+          )
+        );
+
+      allow update: if isValidCalendarTask(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && areImmutableFieldsUnchanged(['createdByUid', 'createdAt'])
+            && matchesParentClientAfter(request.resource.data.clientId, request.resource.data.clientEmail)
+          )
+          || (
+            isClientEmail(resource.data.clientEmail)
+            && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'date', 'done', 'updatedAt'])
+            && areImmutableFieldsUnchanged([
+              'clientId', 'clientName', 'clientEmail', 'createdByUid', 'createdAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

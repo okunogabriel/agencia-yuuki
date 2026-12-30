@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "elated-stacker-tc43l",
+    "production": "elated-stacker-tc43l"
+  }
+}

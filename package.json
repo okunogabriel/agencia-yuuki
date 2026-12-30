@@ -1,0 +1,19 @@
+{
+  "name": "agencia-yuuki-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site institucional e Portal de Clientes da Yuuki | Marketing Educacional",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase": "^11.6.0",
+    "firebase-admin": "^14.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.2"
+  }
+}

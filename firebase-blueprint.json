@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client Organization",
+      "description": "Educational institution or independent educator managed by Yuuki",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "segment": { "type": "string", "maxLength": 60 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "pattern": "^(ativo|onboarding|pausado)$" },
+        "plan": { "type": "string", "maxLength": 80 },
+        "monthlyReelsGoal": { "type": "integer" },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "instagram": { "type": "string", "maxLength": 60 },
+        "logoUrl": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "driveUrl": { "type": "string", "maxLength": 500 },
+        "canvaUrl": { "type": "string", "maxLength": 500 },
+        "adsReportUrl": { "type": "string", "maxLength": 500 },
+        "brandGuidelines": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "name",
+        "segment",
+        "clientEmail",
+        "status",
+        "plan",
+        "monthlyReelsGoal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Deliverable": {
+      "title": "Client Deliverable",
+      "description": "Reel, ad campaign, creative asset, or monthly report tracked for a client",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "maxLength": 120 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "pattern": "^(reels|campanha|relatorio|arte)$" },
+        "status": { "type": "string", "pattern": "^(em_producao|aguardando_cliente|ajustes|aprovado)$" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "previewUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "clientFeedback": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "clientId",
+        "clientName",
+        "clientEmail",
+        "title",
+        "category",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Briefing": {
+      "title": "Creative Briefing Request",
+      "description": "Structured briefing submitted by a client for strategic analysis by Yuuki",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "maxLength": 120 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "objective": { "type": "string", "pattern": "^(matriculas|autoridade|evento|lancamento|institucional)$" },
+        "format": { "type": "string", "pattern": "^(reels|ads|carrossel|youtube|cobertura)$" },
+        "targetAudience": { "type": "string", "maxLength": 160 },
+        "coreMessage": { "type": "string", "maxLength": 1000 },
+        "cta": { "type": "string", "maxLength": 160 },
+        "referenceUrl": { "type": "string", "maxLength": 500 },
+        "desiredDate": { "type": "string", "maxLength": 20 },
+        "urgency": { "type": "string", "pattern": "^(normal|alta|campanha_critica)$" },
+        "status": { "type": "string", "pattern": "^(recebido|em_analise|precisa_info|aprovado_producao|arquivado)$" },
+        "agencyVerdict": { "type": "string", "pattern": "^(pendente|viavel|ajustar_escopo|aguardar_calendario)$" },
+        "agencyAnalysis": { "type": "string", "maxLength": 1200 },
+        "linkedDeliverableId": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "clientId",
+        "clientName",
+        "clientEmail",
+        "createdByUid",
+        "title",
+        "objective",
+        "format",
+        "targetAudience",
+        "urgency",
+        "status",
+        "agencyVerdict",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarTask": {
+      "title": "Calendar Quick Task",
+      "description": "Lightweight date-based content task added to a client's monthly editorial calendar",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "maxLength": 120 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "date": { "type": "string", "maxLength": 10 },
+        "done": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "clientId",
+        "clientName",
+        "clientEmail",
+        "createdByUid",
+        "title",
+        "date",
+        "done",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Idea": {
+      "title": "Collaborative Content Idea",
+      "description": "Shared content idea pitched by either the client or Yuuki with voting and status pipeline",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "maxLength": 120 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "maxLength": 140 },
+        "hook": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "pattern": "^(reels|ads|institucional|bastidores|depoimento)$" },
+        "status": { "type": "string", "pattern": "^(ideia|aprovada_calendario|em_producao|publicada|descartada)$" },
+        "priority": { "type": "string", "pattern": "^(baixa|media|alta)$" },
+        "authorRole": { "type": "string", "pattern": "^(cliente|agencia)$" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorEmail": { "type": "string", "maxLength": 160 },
+        "upvoterIds": { "type": "array", "items": { "type": "string" } },
+        "upvoteCount": { "type": "integer" },
+        "targetMonth": { "type": "string", "maxLength": 10 },
+        "referenceUrl": { "type": "string", "maxLength": 500 },
+        "agencyNotes": { "type": "string", "maxLength": 800 },
+        "deleted": { "type": "boolean" },
+        "deletedAt": { "type": "string" },
+        "deletedByUid": { "type": "string", "maxLength": 128 },
+        "deletedByName": { "type": "string", "maxLength": 120 },
+        "deletedByRole": { "type": "string", "pattern": "^(|cliente|agencia)$" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "clientId",
+        "clientName",
+        "clientEmail",
+        "title",
+        "category",
+        "status",
+        "priority",
+        "authorRole",
+        "authorUid",
+        "authorName",
+        "authorEmail",
+        "upvoterIds",
+        "upvoteCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccessRequest": {
+      "title": "Client Access Request",
+      "description": "Request from a signed-in client user to link their Google account to an institution",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "institution": { "type": "string", "maxLength": 120 },
+        "roleTitle": { "type": "string", "maxLength": 80 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "message": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "pattern": "^(pendente|aprovado|recusado)$" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "institution",
+        "roleTitle",
+        "whatsapp",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clients/{clientId}": {
+      "schema": "Client",
+      "description": "Client organizations managed by Yuuki with Brand Kit quick links"
+    },
+    "/deliverables/{deliverableId}": {
+      "schema": "Deliverable",
+      "description": "Reels, campaigns, reports, and creative deliverables scoped to each client"
+    },
+    "/briefings/{briefingId}": {
+      "schema": "Briefing",
+      "description": "Client creative briefing intake and Yuuki strategic analysis"
+    },
+    "/calendarTasks/{taskId}": {
+      "schema": "CalendarTask",
+      "description": "Quick date-based tasks plotted on the monthly editorial calendar"
+    },
+    "/ideas/{ideaId}": {
+      "schema": "Idea",
+      "description": "Collaborative agency and client content idea bank with priority voting"
+    },
+    "/accessRequests/{requestId}": {
+      "schema": "AccessRequest",
+      "description": "Self-service access linking requests submitted by authenticated clients"
+    }
+  }
+}

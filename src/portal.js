@@ -1958,19 +1958,6 @@ function renderUnifiedLoginScreen() {
             </div>
           </div>
         </div>
-
-        <div class="relative z-10 pt-6 border-t border-[#FFD7BA]/60">
-          <p class="text-xs font-bold uppercase tracking-wider text-[#9A3412] mb-3">Instituições atendidas pela Yuuki</p>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-colegio-canada.png" alt="Colégio Canadá" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-guarulhos.png" alt="Poliedro Guarulhos" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-sistema.png" alt="Poliedro Sistema" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center gap-2">
-              <img src="/foto-almir-vieira.png" alt="Prof. Almir Vieira" class="h-6 w-6 rounded-full object-cover" />
-              <span class="text-xs font-bold text-[#0F172A]">Prof. Almir Vieira</span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   `;

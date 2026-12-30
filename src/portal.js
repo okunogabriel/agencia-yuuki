@@ -1,6 +1,5 @@
 import {
   onAuthStateChanged,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
@@ -301,22 +300,18 @@ function isPreviewQueryRequested() {
 function getInitialRouteView() {
   const p = getNormalizedPath();
   const preview = isPreviewQueryRequested();
-  if (p === '/admin-login') return 'admin-login';
-  if (p === '/admin') return preview ? 'open-admin' : 'admin-login';
-  if (p === '/login' || p === '/login.html') return 'client-login';
-  if (p === '/portal' || p === '/clientes') return preview ? 'open-client' : 'client-login';
-  return 'client-login';
+  if (p === '/admin' && preview) return 'open-admin';
+  if ((p === '/portal' || p === '/clientes') && preview) return 'open-client';
+  return 'login';
 }
 
 const state = {
   authReady: false,
   user: null,
   isAdmin: false,
-  view: getInitialRouteView(), // 'client-login' | 'admin-login' | 'open-client' | 'open-admin'
+  view: getInitialRouteView(), // 'login' | 'open-client' | 'open-admin'
   openClientId: PREVIEW_CLIENTS[0].id,
   loginInput: '',
-  adminLoginInput: '',
-  resetSentMessage: null,
   showPassword: false,
   signingIn: false,
   authSwitching: false,
@@ -385,7 +380,6 @@ function setRouteView(nextView, urlPath = null) {
 window.addEventListener('popstate', () => {
   state.view = getInitialRouteView();
   state.authError = null;
-  state.resetSentMessage = null;
   render();
 });
 
@@ -625,10 +619,10 @@ function getActiveDataset() {
   };
 }
 
-function requireAuthForMutation(preferAdmin = false) {
+function requireAuthForMutation() {
   if (state.user) return true;
   showToast('Faça login para salvar alterações no portal.', 'info');
-  setRouteView(preferAdmin ? 'admin-login' : 'client-login', preferAdmin ? '/admin-login' : '/login');
+  setRouteView('login', '/login');
   return false;
 }
 
@@ -722,7 +716,7 @@ const REQUEST_STATUS = {
 };
 
 // ========================
-// LOGIN & AUTH HANDLERS (PASSWORD-ONLY)
+// LOGIN & AUTH HANDLERS (UNIFIED PASSWORD-ONLY)
 // ========================
 
 const ADMIN_LOGIN_ALIASES = new Set(['admin', 'gabriel', 'yuuki', 'gabriel yuuki', 'administrador', ADMIN_EMAIL]);
@@ -737,6 +731,12 @@ function resolveAdminLoginEmail(rawInput) {
     return ADMIN_EMAIL;
   }
   return '';
+}
+
+function resolveUnifiedLoginEmail(rawInput) {
+  const adminEmail = resolveAdminLoginEmail(rawInput);
+  if (adminEmail) return adminEmail;
+  return loginNameToEmail(rawInput);
 }
 
 function mapAuthErrorMessage(err) {
@@ -759,74 +759,13 @@ function mapAuthErrorMessage(err) {
   return 'Não foi possível concluir o login agora. Tente novamente em instantes.';
 }
 
-async function handleAdminPasswordSignIn(loginInput, password) {
-  const rawLogin = String(loginInput || '').trim();
-  state.adminLoginInput = rawLogin;
-  state.resetSentMessage = null;
-
-  if (!rawLogin) {
-    state.authError = 'Informe o login de administrador (ex: admin ou seu e-mail).';
-    render();
-    return;
-  }
-
-  const email = resolveAdminLoginEmail(rawLogin);
-  if (!email) {
-    state.authError = 'Login de administrador inválido. Use "admin", "Gabriel" ou seu e-mail autorizado.';
-    render();
-    return;
-  }
-  if (!password || password.length < 6) {
-    state.authError = 'Informe sua senha de administrador (mínimo 6 caracteres).';
-    render();
-    return;
-  }
-
-  state.signingIn = true;
-  state.authSwitching = true;
-  state.authError = null;
-  render();
-
-  try {
-    if (auth.currentUser) {
-      clearListeners();
-      await signOut(auth);
-    }
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    state.user = cred.user;
-    state.isAdmin = Boolean(cred.user.emailVerified && email === ADMIN_EMAIL);
-    state.previewClientId = null;
-    window.history.replaceState({}, '', '/admin');
-    attachListeners(cred.user);
-  } catch (err) {
-    state.authError = mapAuthErrorMessage(err);
-  } finally {
-    state.authSwitching = false;
-    state.signingIn = false;
-    render();
-  }
-}
-
-async function handleAdminPasswordReset() {
-  state.authError = null;
-  state.resetSentMessage = null;
-  try {
-    await sendPasswordResetEmail(auth, ADMIN_EMAIL);
-    state.resetSentMessage = `Enviamos um link para redefinir sua senha no e-mail ${ADMIN_EMAIL}. Confira também a caixa de spam.`;
-    render();
-  } catch (err) {
-    state.authError = mapAuthErrorMessage(err);
-    render();
-  }
-}
-
-async function handleSchoolPasswordSignIn(loginInput, password) {
+async function handleUnifiedPasswordSignIn(loginInput, password) {
   const rawLogin = String(loginInput || '').trim();
   state.loginInput = rawLogin;
-  const email = loginNameToEmail(rawLogin);
+  const email = resolveUnifiedLoginEmail(rawLogin);
 
   if (!email) {
-    state.authError = 'Informe o login (nome da escola ou professor).';
+    state.authError = 'Informe seu login para entrar.';
     render();
     return;
   }
@@ -884,8 +823,7 @@ async function provisionClientAuthPassword(email, password, displayName) {
   return body;
 }
 
-async function handleSignOut(targetRoute = null) {
-  const wasAdmin = state.isAdmin;
+async function handleSignOut() {
   clearListeners();
   state.clients = [];
   state.deliverables = [];
@@ -902,11 +840,7 @@ async function handleSignOut(targetRoute = null) {
   state.user = null;
   state.isAdmin = false;
   await signOut(auth);
-  if (targetRoute === 'admin-login' || (!targetRoute && wasAdmin)) {
-    setRouteView('admin-login', '/admin-login');
-  } else {
-    setRouteView('client-login', '/login');
-  }
+  setRouteView('login', '/login');
 }
 
 function attachListeners(user) {
@@ -1886,9 +1820,14 @@ function renderUnverifiedAuthView() {
   `;
 }
 
-function renderClientLoginScreen() {
-  const waHelp = `${WHATSAPP_BASE}?text=${encodeURIComponent('Olá! Preciso de ajuda para acessar a Área do Cliente da Yuuki.')}`;
-  const isLoggedAsAdmin = Boolean(state.user && state.isAdmin);
+function renderUnifiedLoginScreen() {
+  const waHelp = `${WHATSAPP_BASE}?text=${encodeURIComponent('Olá! Preciso de ajuda para acessar o portal da Yuuki.')}`;
+  const isLoggedIn = Boolean(state.user);
+  const currentUserLabel = isLoggedIn
+    ? state.isAdmin
+      ? 'Admin'
+      : displayLoginLabel(state.user.email, state.user.displayName || 'Cliente')
+    : '';
 
   return `
     <div class="min-h-screen flex flex-col lg:flex-row bg-white">
@@ -1898,10 +1837,6 @@ function renderClientLoginScreen() {
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             <span>Voltar para o site</span>
           </a>
-          <button type="button" data-nav-view="admin-login:/admin-login"
-            class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#475569] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
-            Acesso Admin →
-          </button>
         </div>
 
         <div class="w-full max-w-md mx-auto my-10 lg:my-auto">
@@ -1909,27 +1844,27 @@ function renderClientLoginScreen() {
             <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain lg:hidden" />
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
               <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
-              Área do Cliente
+              Portal Yuuki
             </span>
           </div>
 
           <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
-            Entre no portal da sua instituição
+            Entre na sua área da Yuuki
           </h1>
           <p class="mt-3 text-[#475569] text-sm sm:text-base leading-relaxed">
-            Use o <strong>nome da escola ou professor</strong> e a senha enviada pela Yuuki para acessar seu calendário, briefings, ideias e aprovações.
+            Informe seu <strong>login</strong> e <strong>senha</strong> para acessar seu painel. Você será direcionado automaticamente para o seu perfil.
           </p>
 
           ${
-            isLoggedAsAdmin
+            isLoggedIn
               ? `<div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                    <div class="text-xs text-[#0F172A]">
-                     <p class="font-extrabold text-[#C2410C]">Você está logado como Admin</p>
-                     <p class="text-[#475569] mt-0.5">Volte ao painel ou entre abaixo para testar um perfil de cliente.</p>
+                     <p class="font-extrabold text-[#C2410C]">Conectado como ${escapeHtml(currentUserLabel)}</p>
+                     <p class="text-[#475569] mt-0.5">Volte ao seu painel ou entre abaixo com outro login para trocar de conta.</p>
                    </div>
-                   <button type="button" data-action="go-back-admin-dashboard"
+                   <button type="button" data-action="go-back-dashboard"
                      class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer shrink-0">
-                     Painel Admin →
+                     ${state.isAdmin ? 'Ir para o Admin →' : 'Voltar ao Portal →'}
                    </button>
                  </div>`
               : ''
@@ -1937,22 +1872,22 @@ function renderClientLoginScreen() {
 
           ${state.authError ? `<div id="login-error-box" role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
 
-          <form id="form-school-login" class="mt-6 space-y-4" novalidate>
+          <form id="form-unified-login" class="mt-6 space-y-4" novalidate>
             <div>
-              <label for="input-client-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login (Nome da Escola ou Professor) *</label>
-              <input id="input-client-login" name="login" type="text" autocomplete="username" required maxlength="160"
+              <label for="input-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login *</label>
+              <input id="input-login" name="login" type="text" autocomplete="username" required maxlength="160"
                 value="${escapeHtml(state.loginInput)}"
-                placeholder="Ex: Colégio Canadá, Poliedro Guarulhos, Almir Vieira"
+                placeholder="Ex: Colégio Canadá, Curso Poliedro Guarulhos, Almir Vieira"
                 class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
             </div>
 
             <div>
-              <label for="input-client-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
+              <label for="input-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
               <div class="relative">
-                <input id="input-client-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
+                <input id="input-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
                   placeholder="Digite sua senha"
                   class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
-                <button type="button" data-toggle-pass="input-client-password"
+                <button type="button" data-toggle-pass="input-password"
                   class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
                   Mostrar
                 </button>
@@ -1964,7 +1899,7 @@ function renderClientLoginScreen() {
               ${
                 state.signingIn
                   ? `<span class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Entrando...</span>`
-                  : `<span>Entrar no Portal do Cliente</span>`
+                  : `<span>Entrar na Plataforma</span>`
               }
             </button>
           </form>
@@ -2043,105 +1978,6 @@ function renderClientLoginScreen() {
   `;
 }
 
-function renderAdminLoginScreen() {
-  const isLoggedAsClient = Boolean(state.user && !state.isAdmin);
-  const currentClientLabel = isLoggedAsClient ? displayLoginLabel(state.user.email, state.user.displayName || 'Cliente') : '';
-
-  return `
-    <div class="min-h-screen bg-[#F8FAFC] relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
-      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
-      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[620px] h-64 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
-      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
-           class="hidden md:block pointer-events-none select-none fixed -right-12 -bottom-12 w-80 opacity-[0.05] rotate-12" />
-
-      <div class="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-3">
-        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          <span>Site principal</span>
-        </a>
-        <button type="button" data-nav-view="client-login:/login"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer shadow-xs">
-          ← Login do Cliente
-        </button>
-      </div>
-
-      <div class="relative z-10 w-full max-w-md mx-auto my-10">
-        <div class="bg-white text-[#0F172A] rounded-3xl shadow-xl shadow-orange-950/5 border border-[#FFD7BA] p-7 sm:p-9">
-          <div class="flex items-center justify-between gap-3">
-            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain" />
-            <span class="px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
-              Acesso Agência
-            </span>
-          </div>
-
-          <h1 class="mt-6 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-            Painel Admin Yuuki
-          </h1>
-          <p class="mt-2 text-sm text-[#475569]">
-            Entre como administrador para gerenciar seus clientes, editar calendários, responder briefings e publicar entregas.
-          </p>
-
-          ${
-            isLoggedAsClient
-              ? `<div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] space-y-2.5">
-                   <p class="text-xs text-[#0F172A]">Você está conectado como cliente (<strong>${escapeHtml(currentClientLabel)}</strong>). Ao entrar abaixo, a sessão troca automaticamente para Admin.</p>
-                   <button type="button" data-action="go-back-client-portal"
-                     class="text-xs font-bold text-[#FF7314] hover:underline cursor-pointer">
-                     ← Voltar para o portal de ${escapeHtml(currentClientLabel)}
-                   </button>
-                 </div>`
-              : ''
-          }
-
-          ${state.authError ? `<div id="login-error-box" role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
-          ${state.resetSentMessage ? `<div role="status" class="mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">${escapeHtml(state.resetSentMessage)}</div>` : ''}
-
-          <form id="form-admin-password-login" class="mt-6 space-y-4" novalidate>
-            <div>
-              <label for="input-admin-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login Admin *</label>
-              <input id="input-admin-login" name="login" type="text" autocomplete="username" required maxlength="160"
-                value="${escapeHtml(state.adminLoginInput)}"
-                placeholder="Ex: admin ou Gabriel"
-                class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
-            </div>
-
-            <div>
-              <label for="input-admin-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
-              <div class="relative">
-                <input id="input-admin-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
-                  placeholder="Digite sua senha de administrador"
-                  class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
-                <button type="button" data-toggle-pass="input-admin-password"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
-                  Mostrar
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" ${state.signingIn ? 'disabled' : ''}
-              class="btn-shine w-full min-h-[52px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-lg shadow-[#FF7314]/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
-              ${
-                state.signingIn
-                  ? `<span class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Entrando...</span>`
-                  : `<span>Entrar no Painel Admin</span>`
-              }
-            </button>
-          </form>
-
-          <div class="mt-5 pt-4 border-t border-[#E2E8F0] text-center">
-            <button type="button" id="btn-admin-reset-password"
-              class="text-xs font-bold text-[#64748B] hover:text-[#FF7314] transition-colors cursor-pointer">
-              Esqueceu a senha? Enviar link de redefinição
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <p class="relative z-10 text-center text-xs text-[#64748B]">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
-    </div>
-  `;
-}
-
 // ========================
 // TOP BAR (OPEN PREVIEW + AUTHENTICATED)
 // ========================
@@ -2161,8 +1997,7 @@ function renderTopBar() {
               <span><strong>Modo Aberto (Prévia):</strong> navegue livremente entre <strong>Admin</strong> e <strong>Cliente</strong>. Para salvar dados reais, faça login.</span>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" data-nav-view="client-login:/login" class="px-2.5 py-1 rounded-lg bg-[#FF7314] hover:bg-[#E55F06] text-white font-bold cursor-pointer">Login Cliente</button>
-              <button type="button" data-nav-view="admin-login:/admin-login" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer">Login Admin</button>
+              <button type="button" data-nav-view="login:/login" class="px-3 py-1 rounded-lg bg-[#FF7314] hover:bg-[#E55F06] text-white font-bold cursor-pointer">Fazer Login</button>
             </div>
           </div>
         </div>
@@ -4377,17 +4212,16 @@ function render() {
   const currentPath = getNormalizedPath();
 
   if (state.user) {
-    // Allow explicit cross-role login page navigation (e.g., Admin visiting /login or Client visiting /admin-login)
-    if (state.isAdmin && (currentPath === '/login' || currentPath === '/login.html')) {
-      document.title = 'Login do Cliente — Yuuki | Marketing Educacional';
-      root.innerHTML = renderClientLoginScreen();
-      wireLoginScreenEvents('client');
-      return;
-    }
-    if (!state.isAdmin && (currentPath === '/admin-login' || currentPath === '/admin')) {
-      document.title = 'Login Admin — Yuuki | Marketing Educacional';
-      root.innerHTML = renderAdminLoginScreen();
-      wireLoginScreenEvents('admin');
+    // Allow explicit visits to /login (or a client visiting /admin) to switch accounts or jump back to dashboard
+    if (
+      currentPath === '/login' ||
+      currentPath === '/login.html' ||
+      currentPath === '/admin-login' ||
+      (!state.isAdmin && currentPath === '/admin')
+    ) {
+      document.title = 'Login — Yuuki | Marketing Educacional';
+      root.innerHTML = renderUnifiedLoginScreen();
+      wireLoginScreenEvents();
       return;
     }
 
@@ -4395,7 +4229,7 @@ function render() {
       document.title = 'Ativação Pendente — Yuuki | Marketing Educacional';
       root.innerHTML = renderUnverifiedAuthView();
       document.getElementById('btn-signout')?.addEventListener('click', () => handleSignOut());
-      document.getElementById('btn-signout-unverified')?.addEventListener('click', () => handleSignOut('client-login'));
+      document.getElementById('btn-signout-unverified')?.addEventListener('click', () => handleSignOut());
       return;
     }
 
@@ -4415,7 +4249,7 @@ function render() {
 
     if (state.isAdmin) {
       document.title = 'Painel Admin — Yuuki | Marketing Educacional';
-      if (currentPath === '/admin-login') {
+      if (currentPath !== '/admin') {
         window.history.replaceState({}, '', '/admin');
       }
       if (state.previewClientId) {
@@ -4435,7 +4269,7 @@ function render() {
     }
 
     document.title = 'Área do Cliente — Yuuki | Marketing Educacional';
-    if (currentPath === '/login' || currentPath === '/login.html') {
+    if (currentPath !== '/portal') {
       window.history.replaceState({}, '', '/portal');
     }
     const matchedClient = state.clients[0] || null;
@@ -4453,12 +4287,6 @@ function render() {
   }
 
   // Unauthenticated routes
-  if (state.view === 'admin-login') {
-    document.title = 'Login Admin — Yuuki | Marketing Educacional';
-    root.innerHTML = renderAdminLoginScreen();
-    wireLoginScreenEvents('admin');
-    return;
-  }
   if (state.view === 'open-admin') {
     document.title = 'Prévia Admin — Yuuki | Marketing Educacional';
     root.innerHTML = renderAdminDashboard();
@@ -4476,12 +4304,12 @@ function render() {
     return;
   }
 
-  document.title = 'Login do Cliente — Yuuki | Marketing Educacional';
-  root.innerHTML = renderClientLoginScreen();
-  wireLoginScreenEvents('client');
+  document.title = 'Login — Yuuki | Marketing Educacional';
+  root.innerHTML = renderUnifiedLoginScreen();
+  wireLoginScreenEvents();
 }
 
-function wireLoginScreenEvents(role) {
+function wireLoginScreenEvents() {
   document.querySelectorAll('[data-nav-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [v, path] = btn.dataset.navView.split(':');
@@ -4510,48 +4338,25 @@ function wireLoginScreenEvents(role) {
     }
   };
 
-  if (role === 'client') {
-    const loginField = document.getElementById('input-client-login');
-    const passField = document.getElementById('input-client-password');
-    loginField?.addEventListener('input', (e) => {
-      state.loginInput = e.target.value;
-      clearInlineError();
-    });
-    passField?.addEventListener('input', clearInlineError);
+  const loginField = document.getElementById('input-login');
+  const passField = document.getElementById('input-password');
+  loginField?.addEventListener('input', (e) => {
+    state.loginInput = e.target.value;
+    clearInlineError();
+  });
+  passField?.addEventListener('input', clearInlineError);
 
-    document.querySelector('[data-action="go-back-admin-dashboard"]')?.addEventListener('click', () => {
-      window.history.pushState({}, '', '/admin');
-      state.authError = null;
-      render();
-    });
+  document.querySelector('[data-action="go-back-dashboard"]')?.addEventListener('click', () => {
+    window.history.pushState({}, '', state.isAdmin ? '/admin' : '/portal');
+    state.authError = null;
+    render();
+  });
 
-    document.getElementById('form-school-login')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      await handleSchoolPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
-    });
-  } else {
-    const adminLoginField = document.getElementById('input-admin-login');
-    const adminPassField = document.getElementById('input-admin-password');
-    adminLoginField?.addEventListener('input', (e) => {
-      state.adminLoginInput = e.target.value;
-      clearInlineError();
-    });
-    adminPassField?.addEventListener('input', clearInlineError);
-
-    document.querySelector('[data-action="go-back-client-portal"]')?.addEventListener('click', () => {
-      window.history.pushState({}, '', '/portal');
-      state.authError = null;
-      render();
-    });
-
-    document.getElementById('btn-admin-reset-password')?.addEventListener('click', handleAdminPasswordReset);
-    document.getElementById('form-admin-password-login')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      await handleAdminPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
-    });
-  }
+  document.getElementById('form-unified-login')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    await handleUnifiedPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
+  });
 }
 
 function wireSharedPortalEvents() {

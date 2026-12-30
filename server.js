@@ -110,8 +110,13 @@ app.post('/api/admin/provision-client-auth', async (req, res) => {
   }
 });
 
-// Dedicated client login, admin login, and open portal preview routes
-app.get(['/login', '/login.html', '/admin-login', '/portal', '/clientes', '/admin'], (_req, res) => {
+// Redirect legacy admin-login path to the unified login page
+app.get('/admin-login', (_req, res) => {
+  res.redirect(302, '/login');
+});
+
+// Unified login and portal routes
+app.get(['/login', '/login.html', '/portal', '/clientes', '/admin'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.sendFile(path.join(__dirname, 'login.html'));
 });

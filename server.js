@@ -145,7 +145,7 @@ const ALLOWED_ROOT_ASSETS = new Set([
 ]);
 
 app.use((req, res, next) => {
-  if (req.method === 'GET' && ALLOWED_ROOT_ASSETS.has(req.path)) {
+  if ((req.method === 'GET' || req.method === 'HEAD') && ALLOWED_ROOT_ASSETS.has(req.path)) {
     return res.sendFile(path.join(__dirname, req.path.slice(1)));
   }
   return next();

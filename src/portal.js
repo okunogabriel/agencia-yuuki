@@ -1,8 +1,10 @@
 import {
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -290,22 +292,38 @@ const PREVIEW_CALENDAR_TASKS = [
   },
 ];
 
+function getNormalizedPath() {
+  const raw = (window.location.pathname || '/').replace(/\/+$/, '').toLowerCase();
+  return raw || '/';
+}
+
+function isPreviewQueryRequested() {
+  return new URLSearchParams(window.location.search).get('preview') === '1';
+}
+
 function getInitialRouteView() {
-  const p = window.location.pathname.toLowerCase();
+  const p = getNormalizedPath();
+  const preview = isPreviewQueryRequested();
   if (p === '/admin-login') return 'admin-login';
+  if (p === '/admin') return preview ? 'open-admin' : 'admin-login';
   if (p === '/login' || p === '/login.html') return 'client-login';
-  if (p === '/admin') return 'open-admin';
-  return 'open-client';
+  if (p === '/portal' || p === '/clientes') return preview ? 'open-client' : 'client-login';
+  return 'client-login';
 }
 
 const state = {
   authReady: false,
   user: null,
   isAdmin: false,
-  view: getInitialRouteView(), // 'open-client' | 'open-admin' | 'client-login' | 'admin-login'
+  view: getInitialRouteView(), // 'client-login' | 'admin-login' | 'open-client' | 'open-admin'
   openClientId: PREVIEW_CLIENTS[0].id,
+  loginInput: '',
+  adminEmailInput: ADMIN_EMAIL,
+  adminShowPasswordForm: false,
   showPassword: false,
   signingIn: false,
+  authSwitching: false,
+  unverifiedAuthError: false,
   authError: null,
   showBrowserFallback: window.self !== window.top,
   adminTab: 'briefings',
@@ -359,17 +377,19 @@ function clearListeners() {
 function setRouteView(nextView, urlPath = null) {
   state.view = nextView;
   state.authError = null;
-  if (urlPath && window.location.pathname !== urlPath) {
-    window.history.pushState({}, '', urlPath);
+  if (urlPath) {
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== urlPath) {
+      window.history.pushState({}, '', urlPath);
+    }
   }
   render();
 }
 
 window.addEventListener('popstate', () => {
-  if (!state.user) {
-    state.view = getInitialRouteView();
-    render();
-  }
+  state.view = getInitialRouteView();
+  state.authError = null;
+  render();
 });
 
 function getStandaloneUrl() {
@@ -716,7 +736,36 @@ const REQUEST_STATUS = {
 // GOOGLE SIGN-IN HANDLERS
 // ========================
 
-async function handleGoogleSignIn(expectedRole = 'any') {
+function mapAuthErrorMessage(err) {
+  const code = err?.code || '';
+  if (code === 'auth/operation-not-allowed') {
+    return 'Login por senha temporariamente indisponível. Fale com a equipe Yuuki.';
+  }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Login ou senha incorretos. Verifique o nome da escola/professor e a senha.';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'Este acesso foi desativado. Fale com a equipe Yuuki.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'A janela do Google foi fechada antes de concluir. Tente novamente ou use o login sem pop-up abaixo.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Seu navegador bloqueou o pop-up do Google. Clique em "Entrar sem pop-up (redirecionar)" abaixo.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'Este domínio ainda está sincronizando a autorização do Google. Aguarde alguns segundos e recarregue.';
+  }
+  return 'Não foi possível concluir o login agora. Tente novamente em instantes.';
+}
+
+async function handleGoogleSignIn(expectedRole = 'admin', useRedirect = false) {
   const standaloneUrl = new URL(window.location.href);
   if (standaloneUrl.hostname === '127.0.0.1') {
     standaloneUrl.hostname = 'localhost';
@@ -725,20 +774,37 @@ async function handleGoogleSignIn(expectedRole = 'any') {
   }
 
   state.signingIn = true;
+  state.authSwitching = true;
   state.authError = null;
   render();
 
   try {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+
+    if (useRedirect) {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+
     const cred = await signInWithPopup(auth, provider);
     const emailLower = (cred.user.email || '').trim().toLowerCase();
 
     if (expectedRole === 'admin' && emailLower !== ADMIN_EMAIL) {
+      clearListeners();
       await signOut(auth);
-      state.authError = 'Esta conta Google não tem permissão de administrador. Use a página de Login do Cliente.';
-    } else if (expectedRole === 'client' && emailLower === ADMIN_EMAIL) {
-      showToast('Conta de administrador detectada — abrindo Painel da Agência.', 'info');
+      state.user = null;
+      state.isAdmin = false;
+      state.authError = `A conta "${emailLower}" não tem permissão de administrador. Entre com ${ADMIN_EMAIL}.`;
+    } else {
+      state.user = cred.user;
+      state.isAdmin = Boolean(cred.user.emailVerified && emailLower === ADMIN_EMAIL);
+      if (state.isAdmin) {
+        window.history.replaceState({}, '', '/admin');
+      } else {
+        window.history.replaceState({}, '', '/portal');
+      }
+      attachListeners(cred.user);
     }
   } catch (err) {
     const code = err?.code || '';
@@ -750,23 +816,58 @@ async function handleGoogleSignIn(expectedRole = 'any') {
     ) {
       state.showBrowserFallback = true;
     }
-    if (code === 'auth/popup-closed-by-user') {
-      state.authError = 'A janela de login foi fechada antes de concluir. Tente novamente ou abra o portal diretamente no navegador.';
-    } else if (code === 'auth/popup-blocked') {
-      state.authError = 'O navegador bloqueou o pop-up de login. Permita pop-ups ou abra o portal em uma nova aba.';
-    } else if (code === 'auth/unauthorized-domain') {
-      state.authError = 'Este domínio ainda está sincronizando a autorização de login. Aguarde alguns segundos e recarregue.';
-    } else {
-      state.authError = 'Não foi possível concluir o login agora. Tente novamente em instantes.';
-    }
+    state.authError = mapAuthErrorMessage(err);
   } finally {
+    state.authSwitching = false;
+    state.signingIn = false;
+    render();
+  }
+}
+
+async function handleAdminPasswordSignIn(emailInput, password) {
+  const email = String(emailInput || '').trim().toLowerCase();
+  state.adminEmailInput = email || ADMIN_EMAIL;
+
+  if (email !== ADMIN_EMAIL) {
+    state.authError = `Apenas a conta de administrador (${ADMIN_EMAIL}) pode entrar aqui.`;
+    render();
+    return;
+  }
+  if (!password || password.length < 6) {
+    state.authError = 'Informe sua senha de administrador (mínimo 6 caracteres).';
+    render();
+    return;
+  }
+
+  state.signingIn = true;
+  state.authSwitching = true;
+  state.authError = null;
+  render();
+
+  try {
+    if (auth.currentUser) {
+      clearListeners();
+      await signOut(auth);
+    }
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    state.user = cred.user;
+    state.isAdmin = Boolean(cred.user.emailVerified && email === ADMIN_EMAIL);
+    window.history.replaceState({}, '', '/admin');
+    attachListeners(cred.user);
+  } catch (err) {
+    state.authError = mapAuthErrorMessage(err);
+  } finally {
+    state.authSwitching = false;
     state.signingIn = false;
     render();
   }
 }
 
 async function handleSchoolPasswordSignIn(loginInput, password) {
-  const email = loginNameToEmail(loginInput);
+  const rawLogin = String(loginInput || '').trim();
+  state.loginInput = rawLogin;
+  const email = loginNameToEmail(rawLogin);
+
   if (!email) {
     state.authError = 'Informe o login (nome da escola ou professor).';
     render();
@@ -779,27 +880,28 @@ async function handleSchoolPasswordSignIn(loginInput, password) {
   }
 
   state.signingIn = true;
+  state.authSwitching = true;
   state.authError = null;
   render();
 
   try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (err) {
-    const code = err?.code || '';
-    if (code === 'auth/operation-not-allowed') {
-      state.authError = 'Login por senha temporariamente indisponível. Fale com a equipe Yuuki.';
-    } else if (
-      code === 'auth/invalid-credential' ||
-      code === 'auth/wrong-password' ||
-      code === 'auth/user-not-found'
-    ) {
-      state.authError = 'Login ou senha incorretos. Confira com a equipe Yuuki.';
-    } else if (code === 'auth/too-many-requests') {
-      state.authError = 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
-    } else {
-      state.authError = 'Não foi possível entrar agora. Tente novamente em instantes.';
+    if (auth.currentUser) {
+      clearListeners();
+      await signOut(auth);
     }
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const emailLower = (cred.user.email || '').trim().toLowerCase();
+    state.user = cred.user;
+    state.isAdmin = Boolean(cred.user.emailVerified && emailLower === ADMIN_EMAIL);
+    state.previewClientId = null;
+    state.adminSelectedClientId = null;
+    state.clientTab = 'calendar';
+    window.history.replaceState({}, '', state.isAdmin ? '/admin' : '/portal');
+    attachListeners(cred.user);
+  } catch (err) {
+    state.authError = mapAuthErrorMessage(err);
   } finally {
+    state.authSwitching = false;
     state.signingIn = false;
     render();
   }
@@ -825,7 +927,8 @@ async function provisionClientAuthPassword(email, password, displayName) {
   return body;
 }
 
-async function handleSignOut() {
+async function handleSignOut(targetRoute = null) {
+  const wasAdmin = state.isAdmin;
   clearListeners();
   state.clients = [];
   state.deliverables = [];
@@ -837,9 +940,16 @@ async function handleSignOut() {
   state.adminSelectedClientId = null;
   state.adminShowRequests = false;
   state.editingCalTaskId = null;
+  state.unverifiedAuthError = false;
   state.authError = null;
+  state.user = null;
+  state.isAdmin = false;
   await signOut(auth);
-  setRouteView('open-client', '/portal');
+  if (targetRoute === 'admin-login' || (!targetRoute && wasAdmin)) {
+    setRouteView('admin-login', '/admin-login');
+  } else {
+    setRouteView('client-login', '/login');
+  }
 }
 
 function attachListeners(user) {
@@ -849,6 +959,15 @@ function attachListeners(user) {
   const emailLower = (user.email || '').trim().toLowerCase();
   const isAdmin = Boolean(user.emailVerified && emailLower === ADMIN_EMAIL);
   state.isAdmin = isAdmin;
+  state.unverifiedAuthError = false;
+
+  if (!user.emailVerified) {
+    state.unverifiedAuthError = true;
+    state.loadingData = false;
+    render();
+    return;
+  }
+
   state.loadingData = true;
   render();
 
@@ -876,10 +995,19 @@ function attachListeners(user) {
     ? collection(db, 'accessRequests')
     : query(collection(db, 'accessRequests'), where('ownerId', '==', user.uid));
 
-  let loadedCount = 0;
-  const markLoaded = () => {
-    loadedCount += 1;
-    if (loadedCount >= 4) {
+  const loadedCols = new Set();
+  const markLoaded = (colName) => {
+    loadedCols.add(colName);
+    if (loadedCols.has('clients') && loadedCols.size >= 4) {
+      state.loadingData = false;
+    }
+    render();
+  };
+
+  const handleListenerErr = (err, colName) => {
+    console.error(`Firestore listener error (${colName}):`, err);
+    loadedCols.add(colName);
+    if (loadedCols.has('clients') || loadedCols.size >= 4) {
       state.loadingData = false;
     }
     render();
@@ -891,13 +1019,9 @@ function attachListeners(user) {
       state.clients = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
-      markLoaded();
+      markLoaded('clients');
     },
-    (err) => {
-      state.loadingData = false;
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'clients');
-    }
+    (err) => handleListenerErr(err, 'clients')
   );
 
   unsubDeliverables = onSnapshot(
@@ -906,13 +1030,9 @@ function attachListeners(user) {
       state.deliverables = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
-      markLoaded();
+      markLoaded('deliverables');
     },
-    (err) => {
-      state.loadingData = false;
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'deliverables');
-    }
+    (err) => handleListenerErr(err, 'deliverables')
   );
 
   unsubBriefings = onSnapshot(
@@ -921,13 +1041,9 @@ function attachListeners(user) {
       state.briefings = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
-      markLoaded();
+      markLoaded('briefings');
     },
-    (err) => {
-      state.loadingData = false;
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'briefings');
-    }
+    (err) => handleListenerErr(err, 'briefings')
   );
 
   unsubIdeas = onSnapshot(
@@ -936,13 +1052,9 @@ function attachListeners(user) {
       state.ideas = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
-      markLoaded();
+      markLoaded('ideas');
     },
-    (err) => {
-      state.loadingData = false;
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'ideas');
-    }
+    (err) => handleListenerErr(err, 'ideas')
   );
 
   unsubCalendarTasks = onSnapshot(
@@ -953,10 +1065,7 @@ function attachListeners(user) {
         .sort((a, b) => (a.date || '').localeCompare(b.date || '') || toMillis(a.createdAt) - toMillis(b.createdAt));
       render();
     },
-    (err) => {
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'calendarTasks');
-    }
+    (err) => handleListenerErr(err, 'calendarTasks')
   );
 
   unsubRequests = onSnapshot(
@@ -967,14 +1076,29 @@ function attachListeners(user) {
         .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
       render();
     },
-    (err) => {
-      render();
-      handleFirestoreError(err, OperationType.LIST, 'accessRequests');
-    }
+    (err) => handleListenerErr(err, 'accessRequests')
   );
 }
 
+// Complete any pending Google Redirect sign-in (mobile / popup-blocked fallback)
+getRedirectResult(auth)
+  .then(async (cred) => {
+    if (!cred?.user) return;
+    const emailLower = (cred.user.email || '').trim().toLowerCase();
+    const p = getNormalizedPath();
+    if ((p === '/admin-login' || p === '/admin') && emailLower !== ADMIN_EMAIL) {
+      await signOut(auth);
+      state.authError = `A conta "${emailLower}" não tem permissão de administrador. Entre com ${ADMIN_EMAIL}.`;
+      render();
+    }
+  })
+  .catch((err) => {
+    state.authError = mapAuthErrorMessage(err);
+    render();
+  });
+
 onAuthStateChanged(auth, (user) => {
+  if (state.authSwitching) return;
   state.authReady = true;
   state.user = user;
   if (user) {
@@ -989,6 +1113,8 @@ onAuthStateChanged(auth, (user) => {
     state.calendarTasks = [];
     state.accessRequests = [];
     state.previewClientId = null;
+    state.adminSelectedClientId = null;
+    state.unverifiedAuthError = false;
     state.loadingData = false;
     render();
   }
@@ -1811,18 +1937,48 @@ const GOOGLE_G_ICON = `
 function renderBrowserFallbackBox() {
   if (!state.showBrowserFallback) return '';
   return `
-    <div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-sm text-[#0F172A] flex flex-col gap-2">
-      <p class="font-semibold">Está em uma janela incorporada ou o pop-up foi bloqueado?</p>
-      <a href="${escapeHtml(getStandaloneUrl())}" target="_blank" rel="noopener noreferrer"
-         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-all">
-        <span>Abrir no Navegador para Entrar ↗</span>
-      </a>
+    <div class="mt-4 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A] flex flex-col gap-2.5">
+      <p class="font-semibold">O pop-up do Google foi bloqueado pelo navegador?</p>
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-google-admin-redirect" type="button"
+          class="flex-1 min-w-[180px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] transition-all cursor-pointer">
+          Entrar sem pop-up (redirecionar)
+        </button>
+        <a href="${escapeHtml(getStandaloneUrl())}" target="_blank" rel="noopener noreferrer"
+           class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-all text-center">
+          Abrir em nova aba ↗
+        </a>
+      </div>
     </div>
+  `;
+}
+
+function renderUnverifiedAuthView() {
+  const loginLabel = displayLoginLabel(state.user?.email || '', state.user?.displayName || '');
+  return `
+    ${renderTopBar()}
+    <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-12 px-4 flex items-center justify-center">
+      <div class="max-w-lg w-full bg-white rounded-3xl border border-[#FFD7BA] shadow-sm p-7 sm:p-9 space-y-4">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
+          Ativação pendente
+        </span>
+        <h1 class="font-display text-2xl font-extrabold text-[#0F172A]">Seu acesso precisa ser ativado</h1>
+        <p class="text-sm text-[#475569] leading-relaxed">
+          O login <strong>${escapeHtml(loginLabel)}</strong> entrou com sucesso, mas ainda não foi ativado pelo painel da Yuuki. Peça ao administrador para clicar em <strong>"Definir senha"</strong> no seu perfil para liberar na hora.
+        </p>
+        <div class="pt-2 flex flex-wrap gap-2.5">
+          <button id="btn-signout-unverified" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer">
+            Voltar ao login
+          </button>
+        </div>
+      </div>
+    </main>
   `;
 }
 
 function renderClientLoginScreen() {
   const waHelp = `${WHATSAPP_BASE}?text=${encodeURIComponent('Olá! Preciso de ajuda para acessar a Área do Cliente da Yuuki.')}`;
+  const isLoggedAsAdmin = Boolean(state.user && state.isAdmin);
 
   return `
     <div class="min-h-screen flex flex-col lg:flex-row bg-white">
@@ -1832,56 +1988,74 @@ function renderClientLoginScreen() {
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             <span>Voltar para o site</span>
           </a>
-          <div class="flex items-center gap-2">
-            <button type="button" data-nav-view="open-client:/portal"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer">
-              Abrir prévia
-            </button>
-            <button type="button" data-nav-view="admin-login:/admin-login"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#0F172A] transition-colors cursor-pointer">
-              Login Admin →
-            </button>
-          </div>
+          <button type="button" data-nav-view="admin-login:/admin-login"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#475569] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
+            Acesso Admin →
+          </button>
         </div>
 
         <div class="w-full max-w-md mx-auto my-10 lg:my-auto">
-          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
-            Login do Cliente
-          </span>
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain lg:hidden" />
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
+              Área do Cliente
+            </span>
+          </div>
 
-          <h1 class="mt-4 font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
-            Acesse o portal da sua instituição
+          <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            Entre no portal da sua instituição
           </h1>
           <p class="mt-3 text-[#475569] text-sm sm:text-base leading-relaxed">
-            Entre com o <strong>nome da escola ou professor</strong> e a senha fornecida pela Yuuki para enviar briefings, lançar ideias e aprovar Reels.
+            Use o <strong>nome da escola ou professor</strong> e a senha enviada pela Yuuki para acessar seu calendário, briefings, ideias e aprovações.
           </p>
 
-          ${state.authError ? `<div role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
+          ${
+            isLoggedAsAdmin
+              ? `<div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                   <div class="text-xs text-[#0F172A]">
+                     <p class="font-extrabold text-[#C2410C]">Você está logado como Admin</p>
+                     <p class="text-[#475569] mt-0.5">Volte ao painel ou entre abaixo para testar um perfil de cliente.</p>
+                   </div>
+                   <button type="button" data-action="go-back-admin-dashboard"
+                     class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] cursor-pointer shrink-0">
+                     Painel Admin →
+                   </button>
+                 </div>`
+              : ''
+          }
 
-          <form id="form-school-login" class="mt-6 space-y-4">
+          ${state.authError ? `<div id="login-error-box" role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
+
+          <form id="form-school-login" class="mt-6 space-y-4" novalidate>
             <div>
-              <label class="block text-xs font-bold text-[#0F172A] mb-1.5">Login (Nome da Escola ou Professor) *</label>
-              <input name="login" type="text" autocomplete="username" required maxlength="160"
-                placeholder="Ex: Colégio Canadá, Curso Poliedro Guarulhos, Almir Vieira"
-                class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+              <label for="input-client-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login (Nome da Escola ou Professor) *</label>
+              <input id="input-client-login" name="login" type="text" autocomplete="username" required maxlength="160"
+                value="${escapeHtml(state.loginInput)}"
+                placeholder="Ex: Colégio Canadá, Poliedro Guarulhos, Almir Vieira"
+                class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
+              <label for="input-client-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
               <div class="relative">
-                <input name="password" type="${state.showPassword ? 'text' : 'password'}" autocomplete="current-password" required minlength="6" maxlength="128"
+                <input id="input-client-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
                   placeholder="Digite sua senha"
-                  class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
-                <button type="button" data-toggle-pass class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#475569] hover:text-[#0F172A] cursor-pointer">
-                  ${state.showPassword ? 'Ocultar' : 'Mostrar'}
+                  class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                <button type="button" data-toggle-pass="input-client-password"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
+                  Mostrar
                 </button>
               </div>
             </div>
 
             <button type="submit" ${state.signingIn ? 'disabled' : ''}
-              class="btn-shine w-full min-h-[52px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer">
-              ${state.signingIn ? 'Entrando...' : 'Entrar no Portal do Cliente'}
+              class="btn-shine w-full min-h-[52px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-md shadow-[#FF7314]/25 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2.5">
+              ${
+                state.signingIn
+                  ? `<span class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Entrando...</span>`
+                  : `<span>Entrar no Portal do Cliente</span>`
+              }
             </button>
           </form>
 
@@ -1896,60 +2070,59 @@ function renderClientLoginScreen() {
         <p class="text-xs text-[#64748B]">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional &bull; CNPJ: 65.564.010/0001-03</p>
       </div>
 
-      <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#131316] text-white flex-col justify-between p-12 xl:p-16 grid-bg">
-        <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF7314]/30 blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
+      <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#FFF5EE] via-white to-[#FFF5EE] border-l border-[#FFD7BA] flex-col justify-between p-12 xl:p-16">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
+        <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+             class="pointer-events-none select-none absolute -right-12 -bottom-12 w-80 opacity-[0.06] rotate-12" />
 
         <div class="relative z-10 flex items-center justify-between">
-          <div class="bg-white rounded-2xl px-4 py-2.5 shadow-sm inline-flex items-center">
-            <img src="/logo-yuuki.png" alt="Yuuki" class="h-8 w-auto object-contain" />
-          </div>
-          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF7314]/15 border border-[#FF7314]/30 text-xs font-semibold text-[#FFD7BA]">
+          <img src="/logo-yuuki.png" alt="Yuuki" class="h-10 w-auto object-contain" />
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#FFD7BA] text-xs font-bold text-[#FF7314] shadow-xs">
             <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
-            Acesso Exclusivo de Clientes
+            Portal Exclusivo
           </span>
         </div>
 
         <div class="relative z-10 max-w-lg my-auto">
-          <h2 class="font-display text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
-            Briefings, ideias e aprovações em um só lugar.
+          <h2 class="font-display text-3xl xl:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            Tudo da sua escola organizado com a <span class="text-[#FF7314]">Yuuki</span>.
           </h2>
-          <p class="mt-4 text-zinc-300 text-base leading-relaxed">
-            Cada instituição tem seu próprio espaço privado para acompanhar o calendário editorial, solicitar análises de briefing, votar nas pautas do mês e aprovar Reels.
+          <p class="mt-4 text-[#475569] text-base leading-relaxed">
+            Acompanhe o calendário editorial com datas escolares, envie briefings em segundos, priorize ideias junto com a equipe e aprove seus Reels com 1 clique.
           </p>
 
-          <div class="mt-8 space-y-3.5">
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
-              <div class="w-10 h-10 rounded-xl bg-[#FF7314]/20 text-[#FF7314] flex items-center justify-center shrink-0 font-extrabold">1</div>
+          <div class="mt-8 space-y-3">
+            <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">1</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
-                <p class="text-xs text-zinc-300 mt-1">Visualize feriados, datas da educação, tarefas e prazos dos seus briefings no mês.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Feriados, datas da educação, tarefas e prazos dos seus briefings no mês.</p>
               </div>
             </div>
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
-              <div class="w-10 h-10 rounded-xl bg-[#FF7314]/20 text-[#FFD7BA] flex items-center justify-center shrink-0 font-extrabold">2</div>
+            <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">2</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Solicitação e Análise de Briefings</h3>
-                <p class="text-xs text-zinc-300 mt-1">Envie novas demandas de campanhas e Reels e receba o parecer estratégico da Yuuki.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Solicitação e Análise de Briefings</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Envie novas demandas de campanhas e Reels e receba o gancho estratégico da Yuuki.</p>
               </div>
             </div>
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-4">
-              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 font-extrabold">3</div>
+            <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 font-display font-extrabold">3</div>
               <div>
-                <h3 class="font-display font-bold text-white text-sm">Banco de Ideias &amp; Aprovações</h3>
-                <p class="text-xs text-zinc-300 mt-1">Sugira temas, vote nas prioridades e aprove suas entregas com 1 clique.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Banco de Ideias &amp; Aprovações</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Sugira temas, vote nas prioridades e aprove suas entregas sem confusão no WhatsApp.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="relative z-10 pt-6 border-t border-white/10">
-          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">Instituições atendidas pela Yuuki</p>
+        <div class="relative z-10 pt-6 border-t border-[#FFD7BA]/60">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#9A3412] mb-3">Instituições atendidas pela Yuuki</p>
           <div class="flex flex-wrap items-center gap-2.5">
-            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-colegio-canada.png" alt="Colégio Canadá" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-guarulhos.png" alt="Poliedro Guarulhos" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-sistema.png" alt="Poliedro Sistema" class="h-6 w-auto object-contain" /></div>
-            <div class="bg-white rounded-xl px-3 py-1.5 h-10 flex items-center gap-2">
+            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-colegio-canada.png" alt="Colégio Canadá" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-guarulhos.png" alt="Poliedro Guarulhos" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center"><img src="/logo-poliedro-sistema.png" alt="Poliedro Sistema" class="h-6 w-auto object-contain" /></div>
+            <div class="bg-white rounded-xl border border-[#E2E8F0] px-3 py-1.5 h-10 flex items-center gap-2">
               <img src="/foto-almir-vieira.png" alt="Prof. Almir Vieira" class="h-6 w-6 rounded-full object-cover" />
               <span class="text-xs font-bold text-[#0F172A]">Prof. Almir Vieira</span>
             </div>
@@ -1961,30 +2134,29 @@ function renderClientLoginScreen() {
 }
 
 function renderAdminLoginScreen() {
-  return `
-    <div class="min-h-screen bg-[#131316] text-white grid-bg relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
-      <div class="absolute -top-32 right-0 w-96 h-96 rounded-full bg-[#FF7314]/30 blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-32 left-0 w-96 h-96 rounded-full bg-[#FF7314]/15 blur-3xl pointer-events-none"></div>
+  const isLoggedAsClient = Boolean(state.user && !state.isAdmin);
+  const currentClientLabel = isLoggedAsClient ? displayLoginLabel(state.user.email, state.user.displayName || 'Cliente') : '';
 
-      <div class="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between gap-3">
-        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors">
+  return `
+    <div class="min-h-screen bg-[#F8FAFC] relative overflow-hidden flex flex-col justify-between px-5 sm:px-8 py-6 sm:py-8">
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[620px] h-64 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
+      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+           class="hidden md:block pointer-events-none select-none fixed -right-12 -bottom-12 w-80 opacity-[0.05] rotate-12" />
+
+      <div class="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-3">
+        <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           <span>Site principal</span>
         </a>
-        <div class="flex items-center gap-2">
-          <button type="button" data-nav-view="open-admin:/admin"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#FFD7BA] bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
-            Abrir prévia Admin
-          </button>
-          <button type="button" data-nav-view="client-login:/login"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-white/10 border border-white/15 hover:bg-white/15 transition-colors cursor-pointer">
-            ← Login do Cliente
-          </button>
-        </div>
+        <button type="button" data-nav-view="client-login:/login"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer shadow-xs">
+          ← Login do Cliente
+        </button>
       </div>
 
       <div class="relative z-10 w-full max-w-md mx-auto my-10">
-        <div class="bg-white text-[#0F172A] rounded-3xl shadow-2xl border border-[#FFD7BA]/60 p-7 sm:p-9">
+        <div class="bg-white text-[#0F172A] rounded-3xl shadow-xl shadow-orange-950/5 border border-[#FFD7BA] p-7 sm:p-9">
           <div class="flex items-center justify-between gap-3">
             <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain" />
             <span class="px-3 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] font-bold uppercase tracking-wider">
@@ -1993,13 +2165,25 @@ function renderAdminLoginScreen() {
           </div>
 
           <h1 class="mt-6 font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
-            Painel Administrativo Yuuki
+            Painel Admin Yuuki
           </h1>
           <p class="mt-2 text-sm text-[#475569]">
-            Entre com a conta Google de administrador para gerenciar clientes, analisar briefings, aprovar solicitações e lançar ideias.
+            Entre como administrador para gerenciar seus clientes, editar calendários, responder briefings e publicar entregas.
           </p>
 
-          ${state.authError ? `<div role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
+          ${
+            isLoggedAsClient
+              ? `<div class="mt-5 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] space-y-2.5">
+                   <p class="text-xs text-[#0F172A]">Você está conectado como cliente (<strong>${escapeHtml(currentClientLabel)}</strong>). Ao entrar abaixo, a sessão troca automaticamente para Admin.</p>
+                   <button type="button" data-action="go-back-client-portal"
+                     class="text-xs font-bold text-[#FF7314] hover:underline cursor-pointer">
+                     ← Voltar para o portal de ${escapeHtml(currentClientLabel)}
+                   </button>
+                 </div>`
+              : ''
+          }
+
+          ${state.authError ? `<div id="login-error-box" role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
           ${renderBrowserFallbackBox()}
 
           <div class="mt-6 space-y-4">
@@ -2011,14 +2195,51 @@ function renderAdminLoginScreen() {
                   : `${GOOGLE_G_ICON}<span>Entrar como Admin com Google</span>`
               }
             </button>
-            <p class="text-xs text-center text-[#64748B]">
-              Acesso exclusivo para <strong>gabriel.yuuki.okuno@gmail.com</strong>
+
+            <div class="text-center">
+              <button type="button" id="btn-toggle-admin-password-mode"
+                class="text-xs font-bold text-[#64748B] hover:text-[#FF7314] transition-colors cursor-pointer">
+                ${state.adminShowPasswordForm ? 'Ocultar login com senha' : 'Prefere entrar com e-mail e senha?'}
+              </button>
+            </div>
+
+            ${
+              state.adminShowPasswordForm
+                ? `<form id="form-admin-password-login" class="pt-3 border-t border-[#E2E8F0] space-y-3" novalidate>
+                     <div>
+                       <label for="input-admin-email" class="block text-xs font-bold text-[#0F172A] mb-1">E-mail do Administrador</label>
+                       <input id="input-admin-email" name="email" type="email" autocomplete="username" required
+                         value="${escapeHtml(state.adminEmailInput)}"
+                         class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                     </div>
+                     <div>
+                       <label for="input-admin-password" class="block text-xs font-bold text-[#0F172A] mb-1">Senha</label>
+                       <div class="relative">
+                         <input id="input-admin-password" name="password" type="password" autocomplete="current-password" required minlength="6"
+                           placeholder="Digite sua senha de admin"
+                           class="w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                         <button type="button" data-toggle-pass="input-admin-password"
+                           class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
+                           Mostrar
+                         </button>
+                       </div>
+                     </div>
+                     <button type="submit" ${state.signingIn ? 'disabled' : ''}
+                       class="w-full py-3 rounded-xl bg-[#0F172A] hover:bg-[#FF7314] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
+                       Entrar com senha
+                     </button>
+                   </form>`
+                : ''
+            }
+
+            <p class="text-xs text-center text-[#64748B] pt-1">
+              Conta autorizada: <strong>${escapeHtml(ADMIN_EMAIL)}</strong>
             </p>
           </div>
         </div>
       </div>
 
-      <p class="relative z-10 text-center text-xs text-zinc-400">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
+      <p class="relative z-10 text-center text-xs text-[#64748B]">&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional</p>
     </div>
   `;
 }
@@ -2053,11 +2274,11 @@ function renderTopBar() {
               <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-10 w-auto object-contain" />
             </a>
             <div class="inline-flex items-center p-1 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
-              <button type="button" data-nav-view="open-client:/portal"
+              <button type="button" data-nav-view="open-client:/portal?preview=1"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isPreviewAdmin ? 'bg-[#FF7314] text-white shadow-sm' : 'text-[#9A3412] hover:text-[#FF7314]'}">
                 Visão Cliente
               </button>
-              <button type="button" data-nav-view="open-admin:/admin"
+              <button type="button" data-nav-view="open-admin:/admin?preview=1"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isPreviewAdmin ? 'bg-[#131316] text-white shadow-sm' : 'text-[#9A3412] hover:text-[#FF7314]'}">
                 Visão Admin
               </button>
@@ -4255,7 +4476,31 @@ function render() {
   const root = document.getElementById('app-root');
   if (!root || !state.authReady) return;
 
+  const currentPath = getNormalizedPath();
+
   if (state.user) {
+    // Allow explicit cross-role login page navigation (e.g., Admin visiting /login or Client visiting /admin-login)
+    if (state.isAdmin && (currentPath === '/login' || currentPath === '/login.html')) {
+      document.title = 'Login do Cliente — Yuuki | Marketing Educacional';
+      root.innerHTML = renderClientLoginScreen();
+      wireLoginScreenEvents('client');
+      return;
+    }
+    if (!state.isAdmin && (currentPath === '/admin-login' || currentPath === '/admin')) {
+      document.title = 'Login Admin — Yuuki | Marketing Educacional';
+      root.innerHTML = renderAdminLoginScreen();
+      wireLoginScreenEvents('admin');
+      return;
+    }
+
+    if (state.unverifiedAuthError) {
+      document.title = 'Ativação Pendente — Yuuki | Marketing Educacional';
+      root.innerHTML = renderUnverifiedAuthView();
+      document.getElementById('btn-signout')?.addEventListener('click', () => handleSignOut());
+      document.getElementById('btn-signout-unverified')?.addEventListener('click', () => handleSignOut('client-login'));
+      return;
+    }
+
     if (state.loadingData) {
       root.innerHTML = `
         ${renderTopBar()}
@@ -4266,11 +4511,15 @@ function render() {
           </div>
         </div>
       `;
-      document.getElementById('btn-signout')?.addEventListener('click', handleSignOut);
+      document.getElementById('btn-signout')?.addEventListener('click', () => handleSignOut());
       return;
     }
 
     if (state.isAdmin) {
+      document.title = 'Painel Admin — Yuuki | Marketing Educacional';
+      if (currentPath === '/admin-login') {
+        window.history.replaceState({}, '', '/admin');
+      }
       if (state.previewClientId) {
         const target = state.clients.find((c) => c.id === state.previewClientId);
         if (target) {
@@ -4287,6 +4536,10 @@ function render() {
       return;
     }
 
+    document.title = 'Área do Cliente — Yuuki | Marketing Educacional';
+    if (currentPath === '/login' || currentPath === '/login.html') {
+      window.history.replaceState({}, '', '/portal');
+    }
     const matchedClient = state.clients[0] || null;
     if (matchedClient) {
       root.innerHTML = renderClientDashboard(matchedClient, false);
@@ -4301,29 +4554,33 @@ function render() {
     return;
   }
 
-  // Unauthenticated: separate Google Sign-In pages OR open preview portal
-  if (state.view === 'client-login') {
-    root.innerHTML = renderClientLoginScreen();
-    wireLoginScreenEvents('client');
-    return;
-  }
+  // Unauthenticated routes
   if (state.view === 'admin-login') {
+    document.title = 'Login Admin — Yuuki | Marketing Educacional';
     root.innerHTML = renderAdminLoginScreen();
     wireLoginScreenEvents('admin');
     return;
   }
   if (state.view === 'open-admin') {
+    document.title = 'Prévia Admin — Yuuki | Marketing Educacional';
     root.innerHTML = renderAdminDashboard();
     wireAdminEvents();
     wireSharedPortalEvents();
     return;
   }
+  if (state.view === 'open-client') {
+    document.title = 'Prévia Área do Cliente — Yuuki | Marketing Educacional';
+    const openClient = PREVIEW_CLIENTS.find((c) => c.id === state.openClientId) || PREVIEW_CLIENTS[0];
+    root.innerHTML = renderClientDashboard(openClient, false);
+    wireClientEvents();
+    wireClientTabEvents();
+    wireSharedPortalEvents();
+    return;
+  }
 
-  const openClient = PREVIEW_CLIENTS.find((c) => c.id === state.openClientId) || PREVIEW_CLIENTS[0];
-  root.innerHTML = renderClientDashboard(openClient, false);
-  wireClientEvents();
-  wireClientTabEvents();
-  wireSharedPortalEvents();
+  document.title = 'Login do Cliente — Yuuki | Marketing Educacional';
+  root.innerHTML = renderClientLoginScreen();
+  wireLoginScreenEvents('client');
 }
 
 function wireLoginScreenEvents(role) {
@@ -4333,27 +4590,81 @@ function wireLoginScreenEvents(role) {
       setRouteView(v, path);
     });
   });
+
+  // Toggle password visibility directly in DOM without re-rendering (preserves typed values & focus)
   document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.showPassword = !state.showPassword;
-      render();
+      const targetId = btn.dataset.togglePass;
+      const input = targetId ? document.getElementById(targetId) : btn.parentElement?.querySelector('input');
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Ocultar' : 'Mostrar';
+      input.focus();
     });
   });
+
+  // Clear visible error banner as soon as user starts typing again
+  const clearInlineError = () => {
+    if (state.authError) {
+      state.authError = null;
+      document.getElementById('login-error-box')?.remove();
+    }
+  };
+
   if (role === 'client') {
+    const loginField = document.getElementById('input-client-login');
+    const passField = document.getElementById('input-client-password');
+    loginField?.addEventListener('input', (e) => {
+      state.loginInput = e.target.value;
+      clearInlineError();
+    });
+    passField?.addEventListener('input', clearInlineError);
+
+    document.querySelector('[data-action="go-back-admin-dashboard"]')?.addEventListener('click', () => {
+      window.history.pushState({}, '', '/admin');
+      state.authError = null;
+      render();
+    });
+
     document.getElementById('form-school-login')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
       await handleSchoolPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
     });
-    document.getElementById('btn-google-client')?.addEventListener('click', () => handleGoogleSignIn('client'));
   } else {
-    document.getElementById('btn-google-admin')?.addEventListener('click', () => handleGoogleSignIn('admin'));
+    const adminEmailField = document.getElementById('input-admin-email');
+    const adminPassField = document.getElementById('input-admin-password');
+    adminEmailField?.addEventListener('input', (e) => {
+      state.adminEmailInput = e.target.value;
+      clearInlineError();
+    });
+    adminPassField?.addEventListener('input', clearInlineError);
+
+    document.querySelector('[data-action="go-back-client-portal"]')?.addEventListener('click', () => {
+      window.history.pushState({}, '', '/portal');
+      state.authError = null;
+      render();
+    });
+
+    document.getElementById('btn-google-admin')?.addEventListener('click', () => handleGoogleSignIn('admin', false));
+    document.getElementById('btn-google-admin-redirect')?.addEventListener('click', () => handleGoogleSignIn('admin', true));
+    document.getElementById('btn-toggle-admin-password-mode')?.addEventListener('click', () => {
+      state.adminShowPasswordForm = !state.adminShowPasswordForm;
+      state.authError = null;
+      render();
+    });
+    document.getElementById('form-admin-password-login')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      await handleAdminPasswordSignIn(String(fd.get('email') || ''), String(fd.get('password') || ''));
+    });
   }
 }
 
 function wireSharedPortalEvents() {
   const ds = getActiveDataset();
-  document.getElementById('btn-signout')?.addEventListener('click', handleSignOut);
+  document.getElementById('btn-signout')?.addEventListener('click', () => handleSignOut());
   document.getElementById('btn-exit-preview')?.addEventListener('click', () => {
     state.previewClientId = null;
     render();

@@ -1,10 +1,7 @@
 import {
-  getRedirectResult,
-  GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -318,14 +315,13 @@ const state = {
   view: getInitialRouteView(), // 'client-login' | 'admin-login' | 'open-client' | 'open-admin'
   openClientId: PREVIEW_CLIENTS[0].id,
   loginInput: '',
-  adminEmailInput: ADMIN_EMAIL,
-  adminShowPasswordForm: false,
+  adminLoginInput: '',
+  resetSentMessage: null,
   showPassword: false,
   signingIn: false,
   authSwitching: false,
   unverifiedAuthError: false,
   authError: null,
-  showBrowserFallback: window.self !== window.top,
   adminTab: 'briefings',
   adminSelectedClientId: null,
   adminClientTab: 'calendar',
@@ -389,16 +385,9 @@ function setRouteView(nextView, urlPath = null) {
 window.addEventListener('popstate', () => {
   state.view = getInitialRouteView();
   state.authError = null;
+  state.resetSentMessage = null;
   render();
 });
-
-function getStandaloneUrl() {
-  const url = new URL(window.location.href);
-  if (url.hostname === '127.0.0.1') {
-    url.hostname = 'localhost';
-  }
-  return url.toString();
-}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -733,8 +722,22 @@ const REQUEST_STATUS = {
 };
 
 // ========================
-// GOOGLE SIGN-IN HANDLERS
+// LOGIN & AUTH HANDLERS (PASSWORD-ONLY)
 // ========================
+
+const ADMIN_LOGIN_ALIASES = new Set(['admin', 'gabriel', 'yuuki', 'gabriel yuuki', 'administrador', ADMIN_EMAIL]);
+
+function resolveAdminLoginEmail(rawInput) {
+  const normalized = String(rawInput || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (ADMIN_LOGIN_ALIASES.has(normalized)) {
+    return ADMIN_EMAIL;
+  }
+  return '';
+}
 
 function mapAuthErrorMessage(err) {
   const code = err?.code || '';
@@ -742,7 +745,7 @@ function mapAuthErrorMessage(err) {
     return 'Login por senha temporariamente indisponível. Fale com a equipe Yuuki.';
   }
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
-    return 'Login ou senha incorretos. Verifique o nome da escola/professor e a senha.';
+    return 'Login ou senha incorretos. Verifique os dados e tente novamente.';
   }
   if (code === 'auth/user-disabled') {
     return 'Este acesso foi desativado. Fale com a equipe Yuuki.';
@@ -753,83 +756,23 @@ function mapAuthErrorMessage(err) {
   if (code === 'auth/network-request-failed') {
     return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
   }
-  if (code === 'auth/popup-closed-by-user') {
-    return 'A janela do Google foi fechada antes de concluir. Tente novamente ou use o login sem pop-up abaixo.';
-  }
-  if (code === 'auth/popup-blocked') {
-    return 'Seu navegador bloqueou o pop-up do Google. Clique em "Entrar sem pop-up (redirecionar)" abaixo.';
-  }
-  if (code === 'auth/unauthorized-domain') {
-    return 'Este domínio ainda está sincronizando a autorização do Google. Aguarde alguns segundos e recarregue.';
-  }
   return 'Não foi possível concluir o login agora. Tente novamente em instantes.';
 }
 
-async function handleGoogleSignIn(expectedRole = 'admin', useRedirect = false) {
-  const standaloneUrl = new URL(window.location.href);
-  if (standaloneUrl.hostname === '127.0.0.1') {
-    standaloneUrl.hostname = 'localhost';
-    window.location.replace(standaloneUrl.toString());
+async function handleAdminPasswordSignIn(loginInput, password) {
+  const rawLogin = String(loginInput || '').trim();
+  state.adminLoginInput = rawLogin;
+  state.resetSentMessage = null;
+
+  if (!rawLogin) {
+    state.authError = 'Informe o login de administrador (ex: admin ou seu e-mail).';
+    render();
     return;
   }
 
-  state.signingIn = true;
-  state.authSwitching = true;
-  state.authError = null;
-  render();
-
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-
-    if (useRedirect) {
-      await signInWithRedirect(auth, provider);
-      return;
-    }
-
-    const cred = await signInWithPopup(auth, provider);
-    const emailLower = (cred.user.email || '').trim().toLowerCase();
-
-    if (expectedRole === 'admin' && emailLower !== ADMIN_EMAIL) {
-      clearListeners();
-      await signOut(auth);
-      state.user = null;
-      state.isAdmin = false;
-      state.authError = `A conta "${emailLower}" não tem permissão de administrador. Entre com ${ADMIN_EMAIL}.`;
-    } else {
-      state.user = cred.user;
-      state.isAdmin = Boolean(cred.user.emailVerified && emailLower === ADMIN_EMAIL);
-      if (state.isAdmin) {
-        window.history.replaceState({}, '', '/admin');
-      } else {
-        window.history.replaceState({}, '', '/portal');
-      }
-      attachListeners(cred.user);
-    }
-  } catch (err) {
-    const code = err?.code || '';
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/popup-closed-by-user' ||
-      code === 'auth/cancelled-popup-request' ||
-      code === 'auth/unauthorized-domain'
-    ) {
-      state.showBrowserFallback = true;
-    }
-    state.authError = mapAuthErrorMessage(err);
-  } finally {
-    state.authSwitching = false;
-    state.signingIn = false;
-    render();
-  }
-}
-
-async function handleAdminPasswordSignIn(emailInput, password) {
-  const email = String(emailInput || '').trim().toLowerCase();
-  state.adminEmailInput = email || ADMIN_EMAIL;
-
-  if (email !== ADMIN_EMAIL) {
-    state.authError = `Apenas a conta de administrador (${ADMIN_EMAIL}) pode entrar aqui.`;
+  const email = resolveAdminLoginEmail(rawLogin);
+  if (!email) {
+    state.authError = 'Login de administrador inválido. Use "admin", "Gabriel" ou seu e-mail autorizado.';
     render();
     return;
   }
@@ -852,6 +795,7 @@ async function handleAdminPasswordSignIn(emailInput, password) {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     state.user = cred.user;
     state.isAdmin = Boolean(cred.user.emailVerified && email === ADMIN_EMAIL);
+    state.previewClientId = null;
     window.history.replaceState({}, '', '/admin');
     attachListeners(cred.user);
   } catch (err) {
@@ -859,6 +803,19 @@ async function handleAdminPasswordSignIn(emailInput, password) {
   } finally {
     state.authSwitching = false;
     state.signingIn = false;
+    render();
+  }
+}
+
+async function handleAdminPasswordReset() {
+  state.authError = null;
+  state.resetSentMessage = null;
+  try {
+    await sendPasswordResetEmail(auth, ADMIN_EMAIL);
+    state.resetSentMessage = `Enviamos um link para redefinir sua senha no e-mail ${ADMIN_EMAIL}. Confira também a caixa de spam.`;
+    render();
+  } catch (err) {
+    state.authError = mapAuthErrorMessage(err);
     render();
   }
 }
@@ -1079,23 +1036,6 @@ function attachListeners(user) {
     (err) => handleListenerErr(err, 'accessRequests')
   );
 }
-
-// Complete any pending Google Redirect sign-in (mobile / popup-blocked fallback)
-getRedirectResult(auth)
-  .then(async (cred) => {
-    if (!cred?.user) return;
-    const emailLower = (cred.user.email || '').trim().toLowerCase();
-    const p = getNormalizedPath();
-    if ((p === '/admin-login' || p === '/admin') && emailLower !== ADMIN_EMAIL) {
-      await signOut(auth);
-      state.authError = `A conta "${emailLower}" não tem permissão de administrador. Entre com ${ADMIN_EMAIL}.`;
-      render();
-    }
-  })
-  .catch((err) => {
-    state.authError = mapAuthErrorMessage(err);
-    render();
-  });
 
 onAuthStateChanged(auth, (user) => {
   if (state.authSwitching) return;
@@ -1920,38 +1860,8 @@ async function cancelOwnRequest(reqId) {
 }
 
 // ========================
-// SEPARATE GOOGLE LOGIN SCREENS (CLIENT vs ADMIN)
+// SEPARATE PASSWORD LOGIN SCREENS (CLIENT vs ADMIN)
 // ========================
-
-const GOOGLE_G_ICON = `
-  <span class="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0">
-    <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"/>
-      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24Z"/>
-      <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.63H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.37l3.99-3.09Z"/>
-      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.63l3.99 3.09c.95-2.85 3.6-4.97 6.72-4.97Z"/>
-    </svg>
-  </span>
-`;
-
-function renderBrowserFallbackBox() {
-  if (!state.showBrowserFallback) return '';
-  return `
-    <div class="mt-4 p-4 rounded-2xl bg-[#FFF5EE] border border-[#FFD7BA] text-xs sm:text-sm text-[#0F172A] flex flex-col gap-2.5">
-      <p class="font-semibold">O pop-up do Google foi bloqueado pelo navegador?</p>
-      <div class="flex flex-wrap gap-2">
-        <button id="btn-google-admin-redirect" type="button"
-          class="flex-1 min-w-[180px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] transition-all cursor-pointer">
-          Entrar sem pop-up (redirecionar)
-        </button>
-        <a href="${escapeHtml(getStandaloneUrl())}" target="_blank" rel="noopener noreferrer"
-           class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-white border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-all text-center">
-          Abrir em nova aba ↗
-        </a>
-      </div>
-    </div>
-  `;
-}
 
 function renderUnverifiedAuthView() {
   const loginLabel = displayLoginLabel(state.user?.email || '', state.user?.displayName || '');
@@ -2184,57 +2094,45 @@ function renderAdminLoginScreen() {
           }
 
           ${state.authError ? `<div id="login-error-box" role="alert" class="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium">${escapeHtml(state.authError)}</div>` : ''}
-          ${renderBrowserFallbackBox()}
+          ${state.resetSentMessage ? `<div role="status" class="mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">${escapeHtml(state.resetSentMessage)}</div>` : ''}
 
-          <div class="mt-6 space-y-4">
-            <button id="btn-google-admin" type="button" ${state.signingIn ? 'disabled' : ''}
-              class="btn-shine w-full min-h-[54px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-lg shadow-[#FF7314]/25 transition-all flex items-center justify-center gap-3 cursor-pointer">
-              ${
-                state.signingIn
-                  ? `<span class="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Verificando administrador...</span>`
-                  : `${GOOGLE_G_ICON}<span>Entrar como Admin com Google</span>`
-              }
-            </button>
-
-            <div class="text-center">
-              <button type="button" id="btn-toggle-admin-password-mode"
-                class="text-xs font-bold text-[#64748B] hover:text-[#FF7314] transition-colors cursor-pointer">
-                ${state.adminShowPasswordForm ? 'Ocultar login com senha' : 'Prefere entrar com e-mail e senha?'}
-              </button>
+          <form id="form-admin-password-login" class="mt-6 space-y-4" novalidate>
+            <div>
+              <label for="input-admin-login" class="block text-xs font-bold text-[#0F172A] mb-1.5">Login Admin *</label>
+              <input id="input-admin-login" name="login" type="text" autocomplete="username" required maxlength="160"
+                value="${escapeHtml(state.adminLoginInput)}"
+                placeholder="Ex: admin ou Gabriel"
+                class="w-full px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
             </div>
 
-            ${
-              state.adminShowPasswordForm
-                ? `<form id="form-admin-password-login" class="pt-3 border-t border-[#E2E8F0] space-y-3" novalidate>
-                     <div>
-                       <label for="input-admin-email" class="block text-xs font-bold text-[#0F172A] mb-1">E-mail do Administrador</label>
-                       <input id="input-admin-email" name="email" type="email" autocomplete="username" required
-                         value="${escapeHtml(state.adminEmailInput)}"
-                         class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
-                     </div>
-                     <div>
-                       <label for="input-admin-password" class="block text-xs font-bold text-[#0F172A] mb-1">Senha</label>
-                       <div class="relative">
-                         <input id="input-admin-password" name="password" type="password" autocomplete="current-password" required minlength="6"
-                           placeholder="Digite sua senha de admin"
-                           class="w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
-                         <button type="button" data-toggle-pass="input-admin-password"
-                           class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
-                           Mostrar
-                         </button>
-                       </div>
-                     </div>
-                     <button type="submit" ${state.signingIn ? 'disabled' : ''}
-                       class="w-full py-3 rounded-xl bg-[#0F172A] hover:bg-[#FF7314] disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer">
-                       Entrar com senha
-                     </button>
-                   </form>`
-                : ''
-            }
+            <div>
+              <label for="input-admin-password" class="block text-xs font-bold text-[#0F172A] mb-1.5">Senha *</label>
+              <div class="relative">
+                <input id="input-admin-password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"
+                  placeholder="Digite sua senha de administrador"
+                  class="w-full px-4 py-3 pr-20 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none transition-colors" />
+                <button type="button" data-toggle-pass="input-admin-password"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-bold text-[#475569] hover:text-[#FF7314] cursor-pointer">
+                  Mostrar
+                </button>
+              </div>
+            </div>
 
-            <p class="text-xs text-center text-[#64748B] pt-1">
-              Conta autorizada: <strong>${escapeHtml(ADMIN_EMAIL)}</strong>
-            </p>
+            <button type="submit" ${state.signingIn ? 'disabled' : ''}
+              class="btn-shine w-full min-h-[52px] px-6 py-3.5 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] disabled:opacity-60 text-white font-bold text-base shadow-lg shadow-[#FF7314]/25 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+              ${
+                state.signingIn
+                  ? `<span class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span><span>Entrando...</span>`
+                  : `<span>Entrar no Painel Admin</span>`
+              }
+            </button>
+          </form>
+
+          <div class="mt-5 pt-4 border-t border-[#E2E8F0] text-center">
+            <button type="button" id="btn-admin-reset-password"
+              class="text-xs font-bold text-[#64748B] hover:text-[#FF7314] transition-colors cursor-pointer">
+              Esqueceu a senha? Enviar link de redefinição
+            </button>
           </div>
         </div>
       </div>
@@ -4633,10 +4531,10 @@ function wireLoginScreenEvents(role) {
       await handleSchoolPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
     });
   } else {
-    const adminEmailField = document.getElementById('input-admin-email');
+    const adminLoginField = document.getElementById('input-admin-login');
     const adminPassField = document.getElementById('input-admin-password');
-    adminEmailField?.addEventListener('input', (e) => {
-      state.adminEmailInput = e.target.value;
+    adminLoginField?.addEventListener('input', (e) => {
+      state.adminLoginInput = e.target.value;
       clearInlineError();
     });
     adminPassField?.addEventListener('input', clearInlineError);
@@ -4647,17 +4545,11 @@ function wireLoginScreenEvents(role) {
       render();
     });
 
-    document.getElementById('btn-google-admin')?.addEventListener('click', () => handleGoogleSignIn('admin', false));
-    document.getElementById('btn-google-admin-redirect')?.addEventListener('click', () => handleGoogleSignIn('admin', true));
-    document.getElementById('btn-toggle-admin-password-mode')?.addEventListener('click', () => {
-      state.adminShowPasswordForm = !state.adminShowPasswordForm;
-      state.authError = null;
-      render();
-    });
+    document.getElementById('btn-admin-reset-password')?.addEventListener('click', handleAdminPasswordReset);
     document.getElementById('form-admin-password-login')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
-      await handleAdminPasswordSignIn(String(fd.get('email') || ''), String(fd.get('password') || ''));
+      await handleAdminPasswordSignIn(String(fd.get('login') || ''), String(fd.get('password') || ''));
     });
   }
 }

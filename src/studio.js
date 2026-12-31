@@ -656,7 +656,6 @@ function renderNewOrderForm() {
               <label for="st-urg" class="block text-xs font-bold text-[#0F172A] mb-1">Prioridade</label>
               <select id="st-urg" name="urgency" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
                 <option value="normal" ${d.urgency === 'normal' ? 'selected' : ''}>Padrão (${escapeHtml(stdPrice)})</option>
-                <option value="alta" ${d.urgency === 'alta' ? 'selected' : ''}>Alta prioridade (${escapeHtml(stdPrice)})</option>
                 <option value="urgente" ${d.urgency === 'urgente' ? 'selected' : ''}>Urgente / Expressa (${escapeHtml(expPrice)})</option>
               </select>
             </div>

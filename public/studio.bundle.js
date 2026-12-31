@@ -211,7 +211,6 @@ var W="https://agencia-yuuki-166693765891.us-east1.run.app",h=typeof window<"u"&
               <label for="st-urg" class="block text-xs font-bold text-[#0F172A] mb-1">Prioridade</label>
               <select id="st-urg" name="urgency" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
                 <option value="normal" ${o.urgency==="normal"?"selected":""}>Padr\xE3o (${i(e)})</option>
-                <option value="alta" ${o.urgency==="alta"?"selected":""}>Alta prioridade (${i(e)})</option>
                 <option value="urgente" ${o.urgency==="urgente"?"selected":""}>Urgente / Expressa (${i(t)})</option>
               </select>
             </div>

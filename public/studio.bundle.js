@@ -17,7 +17,7 @@ var W="https://agencia-yuuki-166693765891.us-east1.run.app",h=typeof window<"u"&
         <div class="flex items-center gap-2">
           <a href="${k}"
              class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors">
-            \xC1rea do Cliente
+            Login
           </a>
           <a href="${e}" target="_blank" rel="noopener noreferrer"
              class="btn-shine inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/25">

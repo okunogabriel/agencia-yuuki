@@ -747,12 +747,6 @@ function renderNewOrderForm() {
             <li class="flex items-start gap-2"><span class="text-[#FF7314] font-extrabold">✓</span><span>Trilha sonora + elementos visuais alinhados à sua marca</span></li>
             <li class="flex items-start gap-2"><span class="text-[#FF7314] font-extrabold">✓</span><span>Prévia para você conferir antes de liberar o download final</span></li>
           </ul>
-          <div class="pt-3 border-t border-[#E2E8F0]">
-            <button type="button" data-action="open-demo-delivery"
-              class="w-full py-2.5 px-3.5 rounded-xl bg-[#FFF5EE] hover:bg-[#FF7314] hover:text-white border border-[#FFD7BA] text-[#C2410C] text-xs font-bold transition-colors cursor-pointer">
-              Ver exemplo de tela de entrega liberada →
-            </button>
-          </div>
         </div>
 
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFF5EE] via-white to-[#FFF5EE] border border-[#FFD7BA] p-5 sm:p-6 space-y-3">
@@ -787,12 +781,9 @@ function renderLookupBox(compact = false) {
           <p class="text-xs sm:text-sm text-[#64748B]">Informe o código recebido no envio + seu e-mail ou os 4 últimos dígitos do WhatsApp.</p>
         </div>
         ${
-          !compact
-            ? `<button type="button" data-action="open-demo-delivery"
-                 class="px-3.5 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] hover:bg-[#FF7314] hover:text-white text-xs font-bold transition-colors cursor-pointer shrink-0">
-                 Ver exemplo de entrega + contrato
-               </button>`
-            : `<button type="button" id="btn-toggle-lookup" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#475569] cursor-pointer shrink-0">Fechar</button>`
+          compact
+            ? `<button type="button" id="btn-toggle-lookup" class="px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-bold text-[#475569] cursor-pointer shrink-0">Fechar</button>`
+            : ''
         }
       </div>
 

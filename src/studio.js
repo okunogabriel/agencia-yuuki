@@ -119,6 +119,7 @@ const state = {
     maxDirectUploadMb: 50,
     pixEnabled: true,
     sandboxInstantPayEnabled: true,
+    emailNotificationsEnabled: false,
   },
   sourceMode: 'upload', // 'upload' | 'link'
   draft: createEmptyDraft(),
@@ -132,6 +133,7 @@ const state = {
   lookupError: '',
   showLookupForm: false,
   justSubmitted: false,
+  lastEmailSent: false,
   confirmingDelivery: false,
   activeOrder: null,
   activeSessionToken: '',
@@ -942,6 +944,13 @@ function renderSubmissionConfirmationBanner(order, magicLink) {
             <p class="text-xs sm:text-sm text-emerald-50">
               Recebido em <strong>${escapeHtml(sentAt)}</strong> — seu pedido já aparece em tempo real no painel da equipe Yuuki para iniciarmos a edição.
             </p>
+            ${
+              state.lastEmailSent
+                ? `<p class="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-emerald-700/70 border border-white/25 rounded-full px-3 py-1 mt-1">
+                     ✉️ E-mail de confirmação com seu link de monitoramento enviado para sua caixa de entrada!
+                   </p>`
+                : ''
+            }
           </div>
         </div>
 
@@ -1717,6 +1726,7 @@ function wireEvents() {
       state.draft = createEmptyDraft();
       state.tab = 'track';
       state.justSubmitted = true;
+      state.lastEmailSent = Boolean(created.emailSent);
       state.showLookupForm = false;
 
       saveOrderToLocal({

@@ -92,9 +92,94 @@ app.use('/api', (req, res, next) => {
   return globalApiLimit(req, res, next);
 });
 
-// Health endpoint
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true });
+// Health endpoint (verifies live Firestore connectivity on Cloud Run)
+const hasServerAdc = Boolean(process.env.K_SERVICE || process.env.GOOGLE_APPLICATION_CREDENTIALS);
+app.get('/api/health', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  let dbStatus = hasServerAdc ? 'ok' : 'local_skip';
+  if (hasServerAdc) {
+    try {
+      await adminDb.collection('platformSettings').doc('billing').get();
+    } catch (err) {
+      console.error('Healthcheck Firestore error:', err?.message || err);
+      return res.status(503).json({ ok: false, db: 'error', timestamp: new Date().toISOString() });
+    }
+  }
+  return res.json({
+    ok: true,
+    db: dbStatus,
+    uptimeSec: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Admin-only 1-click full JSON backup (excludes _serverSecrets and binary chunks)
+app.get('/api/admin/backup-export', adminProvisionLimit, async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || '');
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match) {
+      return res.status(401).json({ error: 'Token de autenticação ausente.' });
+    }
+    const decoded = await adminAuth.verifyIdToken(match[1]);
+    const callerEmail = String(decoded.email || '').trim().toLowerCase();
+    if (!decoded.email_verified || callerEmail !== ADMIN_EMAIL) {
+      return res.status(403).json({ error: 'Apenas o administrador pode exportar backups.' });
+    }
+
+    const serializeValue = (val) => {
+      if (val == null) return val;
+      if (typeof val.toDate === 'function') return val.toDate().toISOString();
+      if (Array.isArray(val)) return val.map(serializeValue);
+      if (typeof val === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(val)) {
+          out[k] = serializeValue(v);
+        }
+        return out;
+      }
+      return val;
+    };
+
+    const collectionNames = [
+      'clients',
+      'deliverables',
+      'briefings',
+      'ideas',
+      'calendarTasks',
+      'accessRequests',
+      'studioOrders',
+      'platformSettings',
+    ];
+
+    const collections = {};
+    let totalDocs = 0;
+    for (const colName of collectionNames) {
+      const snap = await adminDb.collection(colName).get();
+      collections[colName] = snap.docs.map((d) => ({
+        id: d.id,
+        ...serializeValue(d.data()),
+      }));
+      totalDocs += snap.size;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      projectId: firebaseConfig.projectId,
+      databaseId: firebaseConfig.firestoreDatabaseId,
+      totalDocs,
+      collections,
+    };
+
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="yuuki-backup-${today}.json"`);
+    return res.status(200).send(JSON.stringify(payload, null, 2));
+  } catch (err) {
+    console.error('Admin backup export error:', err?.message || err);
+    return res.status(500).json({ error: 'Não foi possível gerar o backup agora.' });
+  }
 });
 
 // Public freelance "Estúdio de Edições" & Admin management APIs

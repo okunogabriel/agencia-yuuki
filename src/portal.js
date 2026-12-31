@@ -3560,6 +3560,10 @@ function renderAdminDashboard() {
                 class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
                 ⚙ Pix
               </button>
+              <button type="button" data-action="download-admin-backup" title="Baixar cópia completa dos dados em JSON (grátis)"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
+                ⬇ Backup
+              </button>
               <button type="button" data-action="toggle-admin-requests"
                 class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer flex items-center gap-2 ${
                   state.adminShowRequests
@@ -5383,6 +5387,40 @@ function wireAdminEvents() {
     btn.addEventListener('click', () => {
       state.adminShowRequests = !state.adminShowRequests;
       render();
+    });
+  });
+  document.querySelectorAll('[data-action="download-admin-backup"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!requireAuthForMutation(true) || !state.user) return;
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Gerando...';
+      try {
+        const token = await state.user.getIdToken();
+        const resp = await fetch('/api/admin/backup-export', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!resp.ok) {
+          const errBody = await resp.json().catch(() => ({}));
+          throw new Error(errBody.error || 'Não foi possível gerar o backup.');
+        }
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `yuuki-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('Backup completo (JSON) baixado com sucesso!');
+      } catch (err) {
+        showToast(err?.message || 'Erro ao gerar backup.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
   });
   document.querySelectorAll('[data-admin-client-tab]').forEach((btn) => {

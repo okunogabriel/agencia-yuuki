@@ -196,7 +196,7 @@ var W="https://agencia-yuuki-166693765891.us-east1.run.app",h=typeof window<"u"&
               class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("briefingNotes")}">${i(o.briefingNotes)}</textarea>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="st-music" class="block text-xs font-bold text-[#0F172A] mb-1">M\xFAsica / Refer\xEAncia</label>
               <input id="st-music" name="musicPreference" type="text" maxlength="160" value="${i(o.musicPreference)}" placeholder="Opcional"
@@ -207,12 +207,24 @@ var W="https://agencia-yuuki-166693765891.us-east1.run.app",h=typeof window<"u"&
               <input id="st-date" name="desiredDate" type="date" value="${i(o.desiredDate)}"
                 class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
             </div>
-            <div>
-              <label for="st-urg" class="block text-xs font-bold text-[#0F172A] mb-1">Prioridade</label>
-              <select id="st-urg" name="urgency" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
-                <option value="normal" ${o.urgency==="normal"?"selected":""}>Padr\xE3o (${i(e)})</option>
-                <option value="urgente" ${o.urgency==="urgente"?"selected":""}>Urgente / Expressa (${i(t)})</option>
-              </select>
+            <div class="sm:col-span-2">
+              <span class="block text-xs font-bold text-[#0F172A] mb-1.5">Prioridade</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="urgency" value="normal" ${o.urgency!=="urgente"?"checked":""} class="peer sr-only" />
+                  <div class="px-4 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] peer-checked:bg-[#FF7314] peer-checked:text-white peer-checked:border-[#FF7314] peer-checked:shadow-sm transition-all flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold">Padr\xE3o</span>
+                    <span class="text-xs sm:text-sm font-extrabold">${i(e)}</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="urgency" value="urgente" ${o.urgency==="urgente"?"checked":""} class="peer sr-only" />
+                  <div class="px-4 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] peer-checked:bg-[#FF7314] peer-checked:text-white peer-checked:border-[#FF7314] peer-checked:shadow-sm transition-all flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold">\u26A1 Urgente / Expressa</span>
+                    <span class="text-xs sm:text-sm font-extrabold">${i(t)}</span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
 

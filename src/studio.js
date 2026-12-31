@@ -641,7 +641,7 @@ function renderNewOrderForm() {
               class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${fieldBorderClass('briefingNotes')}">${escapeHtml(d.briefingNotes)}</textarea>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="st-music" class="block text-xs font-bold text-[#0F172A] mb-1">Música / Referência</label>
               <input id="st-music" name="musicPreference" type="text" maxlength="160" value="${escapeHtml(d.musicPreference)}" placeholder="Opcional"
@@ -652,12 +652,24 @@ function renderNewOrderForm() {
               <input id="st-date" name="desiredDate" type="date" value="${escapeHtml(d.desiredDate)}"
                 class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
             </div>
-            <div>
-              <label for="st-urg" class="block text-xs font-bold text-[#0F172A] mb-1">Prioridade</label>
-              <select id="st-urg" name="urgency" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
-                <option value="normal" ${d.urgency === 'normal' ? 'selected' : ''}>Padrão (${escapeHtml(stdPrice)})</option>
-                <option value="urgente" ${d.urgency === 'urgente' ? 'selected' : ''}>Urgente / Expressa (${escapeHtml(expPrice)})</option>
-              </select>
+            <div class="sm:col-span-2">
+              <span class="block text-xs font-bold text-[#0F172A] mb-1.5">Prioridade</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="urgency" value="normal" ${d.urgency !== 'urgente' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="px-4 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] peer-checked:bg-[#FF7314] peer-checked:text-white peer-checked:border-[#FF7314] peer-checked:shadow-sm transition-all flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold">Padrão</span>
+                    <span class="text-xs sm:text-sm font-extrabold">${escapeHtml(stdPrice)}</span>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="urgency" value="urgente" ${d.urgency === 'urgente' ? 'checked' : ''} class="peer sr-only" />
+                  <div class="px-4 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#FFD7BA] hover:bg-[#FFF5EE] peer-checked:bg-[#FF7314] peer-checked:text-white peer-checked:border-[#FF7314] peer-checked:shadow-sm transition-all flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold">⚡ Urgente / Expressa</span>
+                    <span class="text-xs sm:text-sm font-extrabold">${escapeHtml(expPrice)}</span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
 

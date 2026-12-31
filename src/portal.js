@@ -17,11 +17,11 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase.js';
 import {
-  PREVIEW_VIDEO_ORDERS,
-  renderVideoStudioSection,
-  createVideoStudioController,
+  PREVIEW_STUDIO_ORDERS,
+  renderAdminStudioHub,
+  createAdminStudioController,
   formatBrl,
-} from './video-studio.js';
+} from './admin-studio.js';
 
 const ADMIN_EMAIL = 'gabriel.yuuki.okuno@gmail.com';
 const CLIENT_LOGIN_DOMAIN = 'clientes.yuukimarketing.com';
@@ -327,9 +327,9 @@ const state = {
   adminSelectedClientId: null,
   adminClientTab: 'calendar',
   adminShowRequests: false,
-  adminShowVideoHub: false,
+  adminShowStudioHub: false,
+  studioFilterStatus: 'all',
   clientTab: 'calendar',
-  videoFilterStatus: 'all',
   previewClientId: null,
   searchQuery: '',
   filterClient: 'all',
@@ -349,7 +349,7 @@ const state = {
   ideas: [],
   calendarTasks: [],
   accessRequests: [],
-  videoOrders: [],
+  studioOrders: [],
   billingSettings: null,
   loadingData: false,
   editingProfile: false,
@@ -362,10 +362,10 @@ let unsubBriefings = null;
 let unsubIdeas = null;
 let unsubCalendarTasks = null;
 let unsubRequests = null;
-let unsubVideoOrders = null;
+let unsubStudioOrders = null;
 
 function clearListeners() {
-  [unsubClients, unsubDeliverables, unsubBriefings, unsubIdeas, unsubCalendarTasks, unsubRequests, unsubVideoOrders].forEach((fn) => {
+  [unsubClients, unsubDeliverables, unsubBriefings, unsubIdeas, unsubCalendarTasks, unsubRequests, unsubStudioOrders].forEach((fn) => {
     if (fn) fn();
   });
   unsubClients = null;
@@ -374,7 +374,7 @@ function clearListeners() {
   unsubIdeas = null;
   unsubCalendarTasks = null;
   unsubRequests = null;
-  unsubVideoOrders = null;
+  unsubStudioOrders = null;
 }
 
 function setRouteView(nextView, urlPath = null) {
@@ -619,7 +619,7 @@ function getActiveDataset() {
       ideas: PREVIEW_IDEAS,
       calendarTasks: PREVIEW_CALENDAR_TASKS,
       accessRequests: [],
-      videoOrders: PREVIEW_VIDEO_ORDERS,
+      studioOrders: PREVIEW_STUDIO_ORDERS,
     };
   }
   return {
@@ -629,7 +629,7 @@ function getActiveDataset() {
     ideas: state.ideas,
     calendarTasks: state.calendarTasks,
     accessRequests: state.accessRequests,
-    videoOrders: state.videoOrders,
+    studioOrders: state.studioOrders,
   };
 }
 
@@ -837,7 +837,7 @@ async function provisionClientAuthPassword(email, password, displayName) {
   return body;
 }
 
-const videoStudio = createVideoStudioController({
+const adminStudio = createAdminStudioController({
   getState: () => state,
   requireAuth: () => requireAuthForMutation(),
   showToast: (msg, variant) => showToast(msg, variant),
@@ -846,6 +846,14 @@ const videoStudio = createVideoStudioController({
   onBillingUpdated: (settings) => {
     state.billingSettings = settings;
     render();
+  },
+  onConvertToMonthlyClient: (order) => {
+    openClientModal(null, {
+      name: order.organizationName || '',
+      contactName: order.contactName || '',
+      whatsapp: order.whatsapp || '',
+      notes: `Convertido do Estúdio de Edições (Pedido ${order.trackingCode}: "${order.title}"). E-mail: ${order.email || ''}`,
+    });
   },
 });
 
@@ -857,12 +865,12 @@ async function handleSignOut() {
   state.ideas = [];
   state.calendarTasks = [];
   state.accessRequests = [];
-  state.videoOrders = [];
+  state.studioOrders = [];
   state.billingSettings = null;
   state.previewClientId = null;
   state.adminSelectedClientId = null;
   state.adminShowRequests = false;
-  state.adminShowVideoHub = false;
+  state.adminShowStudioHub = false;
   state.editingCalTaskId = null;
   state.unverifiedAuthError = false;
   state.authError = null;
@@ -914,10 +922,6 @@ function attachListeners(user) {
   const requestsQuery = isAdmin
     ? collection(db, 'accessRequests')
     : query(collection(db, 'accessRequests'), where('ownerId', '==', user.uid));
-
-  const videoOrdersQuery = isAdmin
-    ? collection(db, 'videoOrders')
-    : query(collection(db, 'videoOrders'), where('clientEmail', '==', emailLower));
 
   const loadedCols = new Set();
   const markLoaded = (colName) => {
@@ -1003,18 +1007,19 @@ function attachListeners(user) {
     (err) => handleListenerErr(err, 'accessRequests')
   );
 
-  unsubVideoOrders = onSnapshot(
-    videoOrdersQuery,
-    (snap) => {
-      state.videoOrders = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
-      render();
-    },
-    (err) => handleListenerErr(err, 'videoOrders')
-  );
-
-  videoStudio.loadBillingSettings();
+  if (isAdmin) {
+    unsubStudioOrders = onSnapshot(
+      collection(db, 'studioOrders'),
+      (snap) => {
+        state.studioOrders = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+        render();
+      },
+      (err) => handleListenerErr(err, 'studioOrders')
+    );
+    adminStudio.loadBillingSettings();
+  }
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -1032,11 +1037,11 @@ onAuthStateChanged(auth, (user) => {
     state.ideas = [];
     state.calendarTasks = [];
     state.accessRequests = [];
-    state.videoOrders = [];
+    state.studioOrders = [];
     state.billingSettings = null;
     state.previewClientId = null;
     state.adminSelectedClientId = null;
-    state.adminShowVideoHub = false;
+    state.adminShowStudioHub = false;
     state.unverifiedAuthError = false;
     state.loadingData = false;
     render();
@@ -1987,22 +1992,22 @@ function renderUnifiedLoginScreen() {
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">1</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Estúdio de Vídeos &amp; Liberação em HD</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Suba seus vídeos brutos com mini-briefing, acompanhe a edição, pague via Pix e baixe o arquivo final em HD.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Feriados, datas da educação, tarefas e prazos dos seus briefings no mês.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">2</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Feriados, datas da educação, tarefas, prazos e exportação do mês em PDF, Excel, Google Agenda ou WhatsApp.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Solicitação e Análise de Briefings</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Envie novas demandas de campanhas e Reels e receba o gancho estratégico da Yuuki.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 font-display font-extrabold">3</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Briefings, Banco de Ideias &amp; Aprovações</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Envie novas demandas, vote nas prioridades e aprove suas entregas sem confusão no WhatsApp.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Banco de Ideias &amp; Aprovações</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Sugira temas, vote nas prioridades e aprove suas entregas sem confusão no WhatsApp.</p>
               </div>
             </div>
           </div>
@@ -3179,13 +3184,11 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
 function renderClientDashboard(clientRecord, isAdminPreview = false) {
   const ds = getActiveDataset();
   const emailLower = (clientRecord.clientEmail || '').toLowerCase();
-  const matchClient = (x) => x.clientId === clientRecord.id || (x.clientEmail || '').toLowerCase() === emailLower;
-  const clientDeliverables = ds.deliverables.filter(matchClient);
-  const allClientBriefings = ds.briefings.filter(matchClient);
+  const clientDeliverables = ds.deliverables.filter((d) => d.clientId === clientRecord.id || (d.clientEmail || '').toLowerCase() === emailLower);
+  const allClientBriefings = ds.briefings.filter((b) => b.clientId === clientRecord.id || (b.clientEmail || '').toLowerCase() === emailLower);
   const clientBriefings = allClientBriefings.filter((b) => state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus);
-  const allClientIdeas = ds.ideas.filter((i) => !i.deleted && matchClient(i));
-  const clientCalendarTasks = ds.calendarTasks.filter(matchClient);
-  const clientVideoOrders = (ds.videoOrders || []).filter(matchClient);
+  const allClientIdeas = ds.ideas.filter((i) => !i.deleted && (i.clientId === clientRecord.id || (i.clientEmail || '').toLowerCase() === emailLower));
+  const clientCalendarTasks = ds.calendarTasks.filter((t) => t.clientId === clientRecord.id || (t.clientEmail || '').toLowerCase() === emailLower);
   const clientIdeas = allClientIdeas.filter((i) => {
     const matchStatus = state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus;
     const matchAuthor = state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor;
@@ -3193,7 +3196,7 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
   });
 
   const waitingCount = clientDeliverables.filter((d) => d.status === 'aguardando_cliente').length;
-  const videoPayBadge = clientVideoOrders.filter((v) => v.status === 'aguardando_pagamento').length;
+  const briefingsInReview = allClientBriefings.filter((b) => b.status === 'recebido' || b.status === 'em_analise' || b.status === 'precisa_info').length;
   const badge = STATUS_BADGE[clientRecord.status] || STATUS_BADGE.ativo;
   const logo = safeLogoPath(clientRecord.logoUrl);
   const waMsg = `${WHATSAPP_BASE}?text=${encodeURIComponent(`Olá! Sou da equipe ${clientRecord.name} e estou falando pela Área do Cliente da Yuuki.`)}`;
@@ -3216,7 +3219,7 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
           isAdminPreview
             ? `<div class="p-4 rounded-2xl bg-[#131316] border border-[#FF7314]/30 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 text-sm">
-                  <span class="w-2 h-2 rounded-full bg-[#FF7314] shrink-0"></span>
+                  <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
                   <span>Modo visualização: você está vendo o portal de <strong>${escapeHtml(clientRecord.name)}</strong>.</span>
                 </div>
                 <button data-action="exit-preview" type="button" class="px-4 py-2 rounded-xl bg-[#FF7314] text-white text-xs font-bold hover:bg-[#E55F06] cursor-pointer shrink-0">Sair da visualização</button>
@@ -3247,9 +3250,9 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
 
           <div class="flex flex-wrap items-center gap-3">
             <div class="hidden xl:flex items-center gap-2 text-xs">
-              <div class="px-3 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]"><span class="text-[#C2410C]">Vídeos:</span> <strong class="text-[#FF7314]">${clientVideoOrders.length}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Briefings:</span> <strong class="text-[#0F172A]">${allClientBriefings.length}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Ideias:</span> <strong class="text-[#00B4DF]">${allClientIdeas.length}</strong></div>
+              <div class="px-3 py-2 rounded-xl ${waitingCount > 0 ? 'bg-amber-50 border-amber-300' : 'bg-[#F8FAFC] border-[#E2E8F0]'} border"><span class="text-[#64748B]">P/ aprovar:</span> <strong class="${waitingCount > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${waitingCount}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]"><span class="text-[#C2410C]">Meta Reels:</span> <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)}/mês</strong></div>
             </div>
             <a href="${waMsg}" target="_blank" rel="noopener noreferrer"
@@ -3265,11 +3268,6 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
           <button type="button" data-client-tab="calendar"
             class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'calendar' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             <span>Calendário</span>
-          </button>
-          <button type="button" data-client-tab="videos"
-            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'videos' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314]'}">
-            <span>Estúdio de Vídeos (${clientVideoOrders.length})</span>
-            ${videoPayBadge > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.clientTab === 'videos' ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${videoPayBadge}</span>` : ''}
           </button>
           <button type="button" data-client-tab="briefings"
             class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition-colors ${state.clientTab === 'briefings' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
@@ -3289,25 +3287,11 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
         ${
           state.clientTab === 'calendar'
             ? renderCalendarSection({ deliverables: clientDeliverables, briefings: allClientBriefings, calendarTasks: clientCalendarTasks, activeClient: clientRecord, allClients: ds.clients, isAdminMode: false, isPreview: isAdminPreview })
-            : state.clientTab === 'videos'
-              ? renderVideoStudioSection({
-                  orders: clientVideoOrders,
-                  isAdminMode: false,
-                  isPreview: isAdminPreview,
-                  activeClient: clientRecord,
-                  allClients: ds.clients,
-                  billingSettings: state.billingSettings,
-                  filterStatus: state.videoFilterStatus,
-                  escapeHtml,
-                  formatDateBr,
-                  whatsappBase: WHATSAPP_BASE,
-                  scopedToClient: true,
-                })
-              : state.clientTab === 'briefings'
-                ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-                : state.clientTab === 'ideas'
-                  ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-                  : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
+            : state.clientTab === 'briefings'
+              ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+              : state.clientTab === 'ideas'
+                ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+                : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
         }
       </div>
     </main>
@@ -3461,14 +3445,12 @@ function getClientMetrics(client, ds) {
   const deletedIdeas = ds.ideas.filter((i) => Boolean(i.deleted) && matchClient(i));
   const deliverables = ds.deliverables.filter(matchClient);
   const calendarTasks = ds.calendarTasks.filter(matchClient);
-  const videoOrders = (ds.videoOrders || []).filter(matchClient);
 
   const pendingBriefings = briefings.filter((b) => b.status === 'recebido').length;
   const newClientIdeas = activeIdeas.filter((i) => i.authorRole === 'cliente' && i.status === 'ideia').length;
   const revisionDeliverables = deliverables.filter((d) => d.status === 'ajustes').length;
-  const attentionVideos = videoOrders.filter((v) => v.status === 'enviado' || v.status === 'pagamento_em_analise').length;
   const monthTasks = calendarTasks.filter((t) => (t.date || '').startsWith(state.calendarMonth)).length;
-  const totalAttention = pendingBriefings + newClientIdeas + revisionDeliverables + attentionVideos;
+  const totalAttention = pendingBriefings + newClientIdeas + revisionDeliverables;
 
   return {
     briefings,
@@ -3476,11 +3458,9 @@ function getClientMetrics(client, ds) {
     deletedIdeas,
     deliverables,
     calendarTasks,
-    videoOrders,
     pendingBriefings,
     newClientIdeas,
     revisionDeliverables,
-    attentionVideos,
     monthTasks,
     totalAttention,
   };
@@ -3497,35 +3477,29 @@ function renderAdminDashboard() {
   }
 
   const pendingRequests = ds.accessRequests.filter((r) => r.status === 'pendente').length;
-  const allVideos = ds.videoOrders || [];
-  const videosNeedAttention = allVideos.filter((v) => v.status === 'enviado' || v.status === 'pagamento_em_analise').length;
-  const totalPaidVideosCents = allVideos
-    .filter((v) => v.paymentStatus === 'pago')
-    .reduce((sum, v) => sum + Number(v.priceCents || 0), 0);
+  const studioOrders = ds.studioOrders || [];
+  const studioAttention = studioOrders.filter((o) => o.status === 'enviado' || o.status === 'pagamento_em_analise').length;
+  const studioPaidCents = studioOrders
+    .filter((o) => o.paymentStatus === 'pago')
+    .reduce((sum, o) => sum + Number(o.priceCents || 0), 0);
 
-  if (state.adminShowVideoHub) {
+  if (state.adminShowStudioHub) {
     return `
       ${renderTopBar()}
       <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-8 sm:py-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" data-action="toggle-admin-video-hub"
+            <button type="button" data-action="toggle-admin-studio-hub"
               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-xs sm:text-sm font-bold text-[#0F172A] shadow-xs cursor-pointer">
-              ← Voltar para Seus Clientes (${ds.clients.length})
+              ← Voltar para Clientes Mensais (${ds.clients.length})
             </button>
           </div>
-          ${renderVideoStudioSection({
-            orders: allVideos,
-            isAdminMode: true,
-            isPreview: false,
-            activeClient: null,
-            allClients: ds.clients,
+          ${renderAdminStudioHub({
+            orders: studioOrders,
             billingSettings: state.billingSettings,
-            filterStatus: state.videoFilterStatus,
+            filterStatus: state.studioFilterStatus,
             escapeHtml,
             formatDateBr,
-            whatsappBase: WHATSAPP_BASE,
-            scopedToClient: false,
           })}
         </div>
       </main>
@@ -3566,18 +3540,18 @@ function renderAdminDashboard() {
                 Seus Clientes <span class="text-[#FF7314]">(${ds.clients.length})</span>
               </h1>
               <p class="text-xs sm:text-sm text-[#475569] mt-1">
-                Escolha um cliente para editar calendário, vídeos, briefings e entregas, ou abra a Central de Vídeos &amp; Pagamentos.
+                Clientes de contrato mensal abaixo. Para pedidos avulsos do site (<a href="/estudio" target="_blank" class="font-bold text-[#FF7314] hover:underline">/estudio</a>), abra o Estúdio de Edições.
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               ${!isOpenPreviewMode() && ds.clients.length === 0 ? `<button id="btn-seed-clients" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Importar 3 perfis base</button>` : ''}
-              <button type="button" data-action="toggle-admin-video-hub"
+              <button type="button" data-action="toggle-admin-studio-hub"
                 class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#FFD7BA] bg-[#FFF5EE] text-[#C2410C] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer flex items-center gap-2 shadow-xs">
-                <span>🎬 Estúdio de Vídeos (${allVideos.length})</span>
-                ${videosNeedAttention > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${videosNeedAttention}</span>` : ''}
+                <span>🎬 Estúdio de Edições (${studioOrders.length})</span>
+                ${studioAttention > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${studioAttention}</span>` : ''}
               </button>
-              <button type="button" data-action="open-billing-settings"
+              <button type="button" data-action="open-studio-billing"
                 class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
                 ⚙ Pix
               </button>
@@ -3604,8 +3578,8 @@ function renderAdminDashboard() {
               placeholder="Buscar cliente por nome, segmento ou plano..."
               class="w-full sm:max-w-sm px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="px-3 py-1.5 rounded-xl border font-bold ${totalPaidVideosCents > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
-                Vídeos pagos: ${escapeHtml(formatBrl(totalPaidVideosCents))}
+              <span class="px-3 py-1.5 rounded-xl border font-bold ${studioPaidCents > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
+                Avulsos pagos: ${escapeHtml(formatBrl(studioPaidCents))}
               </span>
               <span class="px-3 py-1.5 rounded-xl border font-bold ${totalPendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA] text-[#C2410C]' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
                 ${totalPendingBriefings} ${totalPendingBriefings === 1 ? 'briefing p/ analisar' : 'briefings p/ analisar'}
@@ -3666,10 +3640,6 @@ function renderAdminDashboard() {
                           </div>
 
                           <div class="grid grid-cols-2 gap-2 text-xs">
-                            <div class="px-3 py-2 rounded-2xl border ${m.attentionVideos > 0 ? 'bg-[#FFF5EE] border-[#FF7314]' : 'bg-[#FFF5EE]/50 border-[#FFD7BA]'} flex items-center justify-between col-span-2">
-                              <span class="${m.attentionVideos > 0 ? 'text-[#C2410C] font-extrabold' : 'text-[#9A3412] font-bold'}">🎬 Estúdio de Vídeos</span>
-                              <strong class="font-display text-sm font-extrabold text-[#FF7314]">${m.videoOrders.length}${m.attentionVideos > 0 ? ` (${m.attentionVideos} pendente${m.attentionVideos > 1 ? 's' : ''})` : ''}</strong>
-                            </div>
                             <div class="px-3 py-2 rounded-2xl border ${m.pendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA]' : 'bg-[#F8FAFC] border-[#E2E8F0]'} flex items-center justify-between">
                               <span class="${m.pendingBriefings > 0 ? 'text-[#C2410C] font-bold' : 'text-[#475569] font-medium'}">Briefings</span>
                               <strong class="font-display text-sm font-extrabold ${m.pendingBriefings > 0 ? 'text-[#FF7314]' : 'text-[#0F172A]'}">${m.briefings.length}${m.pendingBriefings > 0 ? ` (${m.pendingBriefings})` : ''}</strong>
@@ -3820,7 +3790,6 @@ function renderAdminClientWorkspace(clientRecord, ds) {
         <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
           ${[
             ['calendar', 'Calendário', 0],
-            ['videos', `Vídeos (${m.videoOrders.length})`, m.attentionVideos],
             ['briefings', `Briefings (${m.briefings.length})`, m.pendingBriefings],
             ['ideas', `Ideias (${m.activeIdeas.length})`, m.newClientIdeas],
             ['deliverables', `Entregas (${m.deliverables.length})`, m.revisionDeliverables],
@@ -3853,41 +3822,27 @@ function renderAdminClientWorkspace(clientRecord, ds) {
                 isPreview: false,
                 scopedToClient: true,
               })
-            : state.adminClientTab === 'videos'
-              ? renderVideoStudioSection({
-                  orders: m.videoOrders,
+            : state.adminClientTab === 'briefings'
+              ? renderBriefingsSection({
+                  list: filteredBriefings,
                   isAdminMode: true,
                   isPreview: false,
                   activeClient: clientRecord,
                   allClients: ds.clients,
-                  billingSettings: state.billingSettings,
-                  filterStatus: state.videoFilterStatus,
-                  escapeHtml,
-                  formatDateBr,
-                  whatsappBase: WHATSAPP_BASE,
                   scopedToClient: true,
                 })
-              : state.adminClientTab === 'briefings'
-                ? renderBriefingsSection({
-                    list: filteredBriefings,
+              : state.adminClientTab === 'ideas'
+                ? renderIdeasSection({
+                    list: filteredIdeas,
                     isAdminMode: true,
                     isPreview: false,
                     activeClient: clientRecord,
                     allClients: ds.clients,
+                    activeCount: m.activeIdeas.length,
+                    deletedCount: m.deletedIdeas.length,
                     scopedToClient: true,
                   })
-                : state.adminClientTab === 'ideas'
-                  ? renderIdeasSection({
-                      list: filteredIdeas,
-                      isAdminMode: true,
-                      isPreview: false,
-                      activeClient: clientRecord,
-                      allClients: ds.clients,
-                      activeCount: m.activeIdeas.length,
-                      deletedCount: m.deletedIdeas.length,
-                      scopedToClient: true,
-                    })
-                  : renderAdminClientDeliverablesTab(clientRecord, filteredDeliverables)
+                : renderAdminClientDeliverablesTab(clientRecord, filteredDeliverables)
         }
       </div>
     </main>
@@ -4091,36 +4046,37 @@ function openSetPasswordModal(client) {
   });
 }
 
-function openClientModal(client = null) {
+function openClientModal(client = null, prefill = null) {
   if (!requireAuthForMutation(true)) return;
   const root = document.getElementById('modal-root');
   if (!root) return;
   const isEdit = Boolean(client);
+  const src = client || prefill || {};
   root.innerHTML = `
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" data-modal-backdrop>
       <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-2xl w-full max-w-2xl p-6 sm:p-8 my-auto">
         <div class="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
-          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${isEdit ? 'Editar Cliente &amp; Brand Kit' : 'Cadastrar Novo Cliente'}</h2>
+          <h2 class="font-display text-xl font-extrabold text-[#0F172A]">${isEdit ? 'Editar Cliente &amp; Brand Kit' : prefill ? 'Converter Freelance em Cliente Mensal' : 'Cadastrar Novo Cliente'}</h2>
           <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] cursor-pointer">✕</button>
         </div>
         <form id="modal-client-form" class="mt-5 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold mb-1">Nome da instituição *</label><input name="name" type="text" required maxlength="120" value="${escapeHtml(client?.name || '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">Segmento *</label><select name="segment" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${['Escola Particular', 'Pré-Vestibular', 'Sistema de Ensino', 'Professor Independente', 'Faculdade / Curso'].map((s) => `<option value="${s}" ${client?.segment === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-bold mb-1">Nome da instituição *</label><input name="name" type="text" required maxlength="120" value="${escapeHtml(src.name || '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Segmento *</label><select name="segment" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm">${['Escola Particular', 'Pré-Vestibular', 'Sistema de Ensino', 'Professor Independente', 'Faculdade / Curso', 'Empresa / Negócio'].map((s) => `<option value="${s}" ${src.segment === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><label class="block text-xs font-bold mb-1">Login (Nome da Escola ou Professor) *</label><input name="clientEmail" type="text" required maxlength="160" value="${escapeHtml(client ? displayLoginLabel(client.clientEmail, client.name) : '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Login (Nome da Escola ou Professor) *</label><input name="clientEmail" type="text" required maxlength="160" value="${escapeHtml(client ? displayLoginLabel(client.clientEmail, client.name) : src.name || '')}" placeholder="Ex: Colégio Canadá" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
             <div><label class="block text-xs font-bold mb-1">Definir / alterar senha (opcional, mín. 6)</label><input name="clientPassword" type="text" minlength="6" maxlength="128" placeholder="Deixe vazio p/ manter atual" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div><label class="block text-xs font-bold mb-1">Status *</label><select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"><option value="ativo" ${client?.status === 'ativo' ? 'selected' : ''}>Ativo</option><option value="onboarding" ${client?.status === 'onboarding' ? 'selected' : ''}>Onboarding</option><option value="pausado" ${client?.status === 'pausado' ? 'selected' : ''}>Pausado</option></select></div>
-            <div><label class="block text-xs font-bold mb-1">Plano / Escopo</label><input name="plan" type="text" maxlength="80" value="${escapeHtml(client?.plan || 'Gestão Completa + Reels')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">Meta Reels/mês</label><input name="monthlyReelsGoal" type="number" min="0" max="100" value="${Number(client?.monthlyReelsGoal ?? 8)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Status *</label><select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm"><option value="ativo" ${src.status === 'ativo' ? 'selected' : ''}>Ativo</option><option value="onboarding" ${src.status === 'onboarding' ? 'selected' : ''}>Onboarding</option><option value="pausado" ${src.status === 'pausado' ? 'selected' : ''}>Pausado</option></select></div>
+            <div><label class="block text-xs font-bold mb-1">Plano / Escopo</label><input name="plan" type="text" maxlength="80" value="${escapeHtml(src.plan || 'Gestão Completa + Reels')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Meta Reels/mês</label><input name="monthlyReelsGoal" type="number" min="0" max="100" value="${Number(src.monthlyReelsGoal ?? 8)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div><label class="block text-xs font-bold mb-1">Responsável</label><input name="contactName" type="text" maxlength="120" value="${escapeHtml(client?.contactName || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">WhatsApp</label><input name="whatsapp" type="tel" maxlength="30" value="${escapeHtml(client?.whatsapp || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">Instagram</label><input name="instagram" type="text" maxlength="60" value="${escapeHtml(client?.instagram || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Responsável</label><input name="contactName" type="text" maxlength="120" value="${escapeHtml(src.contactName || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">WhatsApp</label><input name="whatsapp" type="tel" maxlength="30" value="${escapeHtml(src.whatsapp || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Instagram</label><input name="instagram" type="text" maxlength="60" value="${escapeHtml(src.instagram || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
             <p class="text-xs font-extrabold uppercase tracking-wider text-[#FF7314]">Brand Kit &amp; Atalhos (opcional)</p>
@@ -4133,7 +4089,7 @@ function openClientModal(client = null) {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label class="block text-xs font-bold mb-1">Logo (/logo-... ou https://)</label><input name="logoUrl" type="text" maxlength="300" value="${escapeHtml(client?.logoUrl || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
-            <div><label class="block text-xs font-bold mb-1">Observações</label><input name="notes" type="text" maxlength="1000" value="${escapeHtml(client?.notes || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Observações</label><input name="notes" type="text" maxlength="1000" value="${escapeHtml(src.notes || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" /></div>
           </div>
           <div class="pt-3 flex items-center justify-end gap-2.5">
             <button type="button" data-close-modal class="px-4 py-2.5 rounded-xl text-sm font-semibold text-[#475569] cursor-pointer">Cancelar</button>
@@ -5365,14 +5321,6 @@ function wireSharedPortalEvents() {
       render();
     });
   });
-
-  videoStudio.wireVideoStudioEvents({
-    setVideoFilter: (val) => {
-      state.videoFilterStatus = val;
-      render();
-    },
-    getActiveOrders: () => ds.videoOrders || [],
-  });
 }
 
 function wireClientTabEvents() {
@@ -5396,14 +5344,12 @@ function wireAdminEvents() {
       if (!nextId) return;
       if (state.adminSelectedClientId !== nextId) {
         state.adminSelectedClientId = nextId;
-        state.adminShowVideoHub = false;
         state.adminClientTab = 'calendar';
         state.ideaShowDeleted = false;
         state.briefingFilterStatus = 'all';
         state.ideaFilterStatus = 'all';
         state.ideaFilterAuthor = 'all';
         state.deliverableFilterStatus = 'all';
-        state.videoFilterStatus = 'all';
         state.editingCalTaskId = null;
       }
       render();
@@ -5412,16 +5358,16 @@ function wireAdminEvents() {
   document.querySelectorAll('[data-action="back-admin-clients"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.adminSelectedClientId = null;
-      state.adminShowVideoHub = false;
+      state.adminShowStudioHub = false;
       state.editingCalTaskId = null;
       render();
     });
   });
-  document.querySelectorAll('[data-action="toggle-admin-video-hub"]').forEach((btn) => {
+  document.querySelectorAll('[data-action="toggle-admin-studio-hub"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.adminShowVideoHub = !state.adminShowVideoHub;
+      state.adminShowStudioHub = !state.adminShowStudioHub;
       state.adminShowRequests = false;
-      state.videoFilterStatus = 'all';
+      state.studioFilterStatus = 'all';
       render();
     });
   });
@@ -5437,6 +5383,14 @@ function wireAdminEvents() {
       state.editingCalTaskId = null;
       render();
     });
+  });
+
+  adminStudio.wireEvents({
+    setFilter: (val) => {
+      state.studioFilterStatus = val;
+      render();
+    },
+    getOrders: () => ds.studioOrders || [],
   });
 
   document.querySelectorAll('[data-action="quick-client-status"]').forEach((sel) => {

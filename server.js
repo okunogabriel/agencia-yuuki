@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createVideoRouter } from './lib/video-routes.js';
+import { createStudioRouter } from './lib/studio-routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,6 +20,10 @@ const adminApp = getApps().length
   : initializeApp({ projectId: firebaseConfig.projectId });
 const adminAuth = getAuth(adminApp);
 const adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason?.message || reason);
+});
 
 const app = express();
 const port = Number(process.env.PORT) || 8080;
@@ -47,8 +51,8 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Video Studio & payment-gated delivery APIs
-app.use('/api', createVideoRouter({ adminAuth, adminDb, adminEmail: ADMIN_EMAIL }));
+// Public freelance "Estúdio de Edições" & Admin management APIs
+app.use('/api', createStudioRouter({ adminAuth, adminDb, adminEmail: ADMIN_EMAIL }));
 
 // Admin-only endpoint to provision or update a client's Firebase Auth login (verified by Admin SDK)
 app.post('/api/admin/provision-client-auth', async (req, res) => {
@@ -170,6 +174,12 @@ app.use((req, res, next) => {
     return res.sendFile(path.join(__dirname, req.path.slice(1)));
   }
   return next();
+});
+
+// Public Estúdio de Edições (freelance video editing storefront)
+app.get(['/estudio', '/estudio-de-edicoes', '/estudio.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'estudio.html'));
 });
 
 // Main marketing site

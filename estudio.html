@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estúdio de Edições Avulsas — Yuuki | Edição Profissional de Vídeos e Reels</title>
+  <meta name="description" content="Precisa de um freelance de edição de vídeo para sua escola, instituição ou empresa? Suba seu vídeo bruto com mini-briefing, receba a prévia editada pela Yuuki, pague via Pix e baixe o arquivo final em HD." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#FF7314" />
+  <link rel="icon" type="image/png" href="/logo-yuuki.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:site_name" content="Yuuki | Marketing Educacional" />
+  <meta property="og:title" content="Estúdio de Edições Avulsas — Yuuki" />
+  <meta property="og:description" content="Suba seu vídeo bruto, envie o mini-briefing, aprove a prévia e libere o download final em HD via Pix — sem fidelidade." />
+  <meta property="og:image" content="/og-cover.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/public/tailwind.min.css?v=20261231b" />
+  <style>
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+      font-family: 'Inter', sans-serif;
+      color: #0F172A;
+      background-color: #FFFFFF;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .btn-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-shine::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+      transform: translateX(-160%);
+      transition: transform 0.65s ease;
+      pointer-events: none;
+    }
+    .btn-shine:hover::after {
+      transform: translateX(220%);
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen antialiased selection:bg-[#FF7314]/20 selection:text-[#0F172A]">
+  <div id="studio-root" class="min-h-screen">
+    <div class="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4">
+      <div class="flex flex-col items-center gap-4 text-center">
+        <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-12 w-auto object-contain" />
+        <div class="flex items-center gap-2.5 text-sm font-medium text-[#475569]">
+          <span class="w-4 h-4 rounded-full border-2 border-[#FF7314] border-t-transparent animate-spin"></span>
+          <span>Carregando Estúdio de Edições...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="/public/studio.bundle.js?v=20261231b"></script>
+</body>
+</html>

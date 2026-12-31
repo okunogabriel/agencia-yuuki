@@ -600,30 +600,25 @@ service cloud.firestore {
         );
     }
 
-    // Platform billing configuration (Pix key, default price, payment instructions) — server-only via Admin SDK
+    // Platform billing configuration (Pix key, default freelance price, payment instructions) — server-only via Admin SDK
     match /platformSettings/{docId} {
       allow read, write: if false;
     }
 
-    // Video production & payment-gated delivery orders:
-    // Real-time read via Firestore (scoped strictly to Admin or matching verified client);
-    // ALL mutations and binary/final-link storage are enforced server-side via Firebase Admin SDK.
-    match /videoOrders/{orderId} {
-      allow get: if isAdmin()
-        || (
-          isClientEmail(resource.data.clientEmail)
-          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
-        );
-      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+    // Public freelance "Estúdio de Edições" orders:
+    // Admin receives real-time updates directly; freelance customers access ONLY their own order
+    // via authenticated/signed Express API endpoints with server-side paywall enforcement.
+    match /studioOrders/{orderId} {
+      allow get, list: if isAdmin();
       allow create, update, delete: if false;
 
-      // Server-only protected media chunks & paywalled final links (never readable directly by browsers)
+      // Server-only protected media chunks, access secrets, and paywalled final HD links
       match /{subcollection}/{subDoc} {
         allow read, write: if false;
       }
     }
 
-    // Server-only internal secrets (e.g., HMAC media stream signing key)
+    // Server-only internal secrets (HMAC signing key)
     match /_serverSecrets/{secretId} {
       allow read, write: if false;
     }

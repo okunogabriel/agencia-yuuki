@@ -118,7 +118,7 @@ const state = {
     expressPriceCents: 26000,
     maxDirectUploadMb: 50,
     pixEnabled: true,
-    sandboxInstantPayEnabled: true,
+    sandboxInstantPayEnabled: false,
     emailNotificationsEnabled: false,
   },
   sourceMode: 'upload', // 'upload' | 'link'

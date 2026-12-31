@@ -11,7 +11,8 @@
   "dependencies": {
     "express": "^4.21.2",
     "firebase": "^11.6.0",
-    "firebase-admin": "^14.7.0"
+    "firebase-admin": "^14.7.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "esbuild": "^0.25.2",

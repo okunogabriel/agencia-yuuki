@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { createVideoRouter } from './lib/video-routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +19,7 @@ const adminApp = getApps().length
   ? getApps()[0]
   : initializeApp({ projectId: firebaseConfig.projectId });
 const adminAuth = getAuth(adminApp);
+const adminDb = getFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
 
 const app = express();
 const port = Number(process.env.PORT) || 8080;
@@ -25,7 +28,7 @@ const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
 
-// Security headers (COOP compatible with Firebase Auth popup)
+// Security headers
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -43,6 +46,9 @@ app.use('/api', (_req, res, next) => {
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
+
+// Video Studio & payment-gated delivery APIs
+app.use('/api', createVideoRouter({ adminAuth, adminDb, adminEmail: ADMIN_EMAIL }));
 
 // Admin-only endpoint to provision or update a client's Firebase Auth login (verified by Admin SDK)
 app.post('/api/admin/provision-client-auth', async (req, res) => {

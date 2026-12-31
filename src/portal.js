@@ -16,6 +16,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase.js';
+import {
+  PREVIEW_VIDEO_ORDERS,
+  renderVideoStudioSection,
+  createVideoStudioController,
+  formatBrl,
+} from './video-studio.js';
 
 const ADMIN_EMAIL = 'gabriel.yuuki.okuno@gmail.com';
 const CLIENT_LOGIN_DOMAIN = 'clientes.yuukimarketing.com';
@@ -321,7 +327,9 @@ const state = {
   adminSelectedClientId: null,
   adminClientTab: 'calendar',
   adminShowRequests: false,
+  adminShowVideoHub: false,
   clientTab: 'calendar',
+  videoFilterStatus: 'all',
   previewClientId: null,
   searchQuery: '',
   filterClient: 'all',
@@ -341,6 +349,8 @@ const state = {
   ideas: [],
   calendarTasks: [],
   accessRequests: [],
+  videoOrders: [],
+  billingSettings: null,
   loadingData: false,
   editingProfile: false,
   revisionTargetId: null,
@@ -352,9 +362,10 @@ let unsubBriefings = null;
 let unsubIdeas = null;
 let unsubCalendarTasks = null;
 let unsubRequests = null;
+let unsubVideoOrders = null;
 
 function clearListeners() {
-  [unsubClients, unsubDeliverables, unsubBriefings, unsubIdeas, unsubCalendarTasks, unsubRequests].forEach((fn) => {
+  [unsubClients, unsubDeliverables, unsubBriefings, unsubIdeas, unsubCalendarTasks, unsubRequests, unsubVideoOrders].forEach((fn) => {
     if (fn) fn();
   });
   unsubClients = null;
@@ -363,6 +374,7 @@ function clearListeners() {
   unsubIdeas = null;
   unsubCalendarTasks = null;
   unsubRequests = null;
+  unsubVideoOrders = null;
 }
 
 function setRouteView(nextView, urlPath = null) {
@@ -607,6 +619,7 @@ function getActiveDataset() {
       ideas: PREVIEW_IDEAS,
       calendarTasks: PREVIEW_CALENDAR_TASKS,
       accessRequests: [],
+      videoOrders: PREVIEW_VIDEO_ORDERS,
     };
   }
   return {
@@ -616,6 +629,7 @@ function getActiveDataset() {
     ideas: state.ideas,
     calendarTasks: state.calendarTasks,
     accessRequests: state.accessRequests,
+    videoOrders: state.videoOrders,
   };
 }
 
@@ -823,6 +837,18 @@ async function provisionClientAuthPassword(email, password, displayName) {
   return body;
 }
 
+const videoStudio = createVideoStudioController({
+  getState: () => state,
+  requireAuth: () => requireAuthForMutation(),
+  showToast: (msg, variant) => showToast(msg, variant),
+  closeModal: () => closeModal(),
+  escapeHtml: (v) => escapeHtml(v),
+  onBillingUpdated: (settings) => {
+    state.billingSettings = settings;
+    render();
+  },
+});
+
 async function handleSignOut() {
   clearListeners();
   state.clients = [];
@@ -831,9 +857,12 @@ async function handleSignOut() {
   state.ideas = [];
   state.calendarTasks = [];
   state.accessRequests = [];
+  state.videoOrders = [];
+  state.billingSettings = null;
   state.previewClientId = null;
   state.adminSelectedClientId = null;
   state.adminShowRequests = false;
+  state.adminShowVideoHub = false;
   state.editingCalTaskId = null;
   state.unverifiedAuthError = false;
   state.authError = null;
@@ -885,6 +914,10 @@ function attachListeners(user) {
   const requestsQuery = isAdmin
     ? collection(db, 'accessRequests')
     : query(collection(db, 'accessRequests'), where('ownerId', '==', user.uid));
+
+  const videoOrdersQuery = isAdmin
+    ? collection(db, 'videoOrders')
+    : query(collection(db, 'videoOrders'), where('clientEmail', '==', emailLower));
 
   const loadedCols = new Set();
   const markLoaded = (colName) => {
@@ -969,6 +1002,19 @@ function attachListeners(user) {
     },
     (err) => handleListenerErr(err, 'accessRequests')
   );
+
+  unsubVideoOrders = onSnapshot(
+    videoOrdersQuery,
+    (snap) => {
+      state.videoOrders = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
+      render();
+    },
+    (err) => handleListenerErr(err, 'videoOrders')
+  );
+
+  videoStudio.loadBillingSettings();
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -986,8 +1032,11 @@ onAuthStateChanged(auth, (user) => {
     state.ideas = [];
     state.calendarTasks = [];
     state.accessRequests = [];
+    state.videoOrders = [];
+    state.billingSettings = null;
     state.previewClientId = null;
     state.adminSelectedClientId = null;
+    state.adminShowVideoHub = false;
     state.unverifiedAuthError = false;
     state.loadingData = false;
     render();
@@ -1938,22 +1987,22 @@ function renderUnifiedLoginScreen() {
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">1</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Feriados, datas da educação, tarefas e prazos dos seus briefings no mês.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Estúdio de Vídeos &amp; Liberação em HD</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Suba seus vídeos brutos com mini-briefing, acompanhe a edição, pague via Pix e baixe o arquivo final em HD.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center shrink-0 font-display font-extrabold">2</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Solicitação e Análise de Briefings</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Envie novas demandas de campanhas e Reels e receba o gancho estratégico da Yuuki.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Calendário Editorial &amp; Datas Comemorativas</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Feriados, datas da educação, tarefas, prazos e exportação do mês em PDF, Excel, Google Agenda ou WhatsApp.</p>
               </div>
             </div>
             <div class="p-4 rounded-2xl bg-white border border-[#FFD7BA]/80 shadow-xs flex items-start gap-4">
               <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 font-display font-extrabold">3</div>
               <div>
-                <h3 class="font-display font-bold text-[#0F172A] text-sm">Banco de Ideias &amp; Aprovações</h3>
-                <p class="text-xs text-[#475569] mt-0.5">Sugira temas, vote nas prioridades e aprove suas entregas sem confusão no WhatsApp.</p>
+                <h3 class="font-display font-bold text-[#0F172A] text-sm">Briefings, Banco de Ideias &amp; Aprovações</h3>
+                <p class="text-xs text-[#475569] mt-0.5">Envie novas demandas, vote nas prioridades e aprove suas entregas sem confusão no WhatsApp.</p>
               </div>
             </div>
           </div>
@@ -3130,11 +3179,13 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
 function renderClientDashboard(clientRecord, isAdminPreview = false) {
   const ds = getActiveDataset();
   const emailLower = (clientRecord.clientEmail || '').toLowerCase();
-  const clientDeliverables = ds.deliverables.filter((d) => d.clientId === clientRecord.id || (d.clientEmail || '').toLowerCase() === emailLower);
-  const allClientBriefings = ds.briefings.filter((b) => b.clientId === clientRecord.id || (b.clientEmail || '').toLowerCase() === emailLower);
+  const matchClient = (x) => x.clientId === clientRecord.id || (x.clientEmail || '').toLowerCase() === emailLower;
+  const clientDeliverables = ds.deliverables.filter(matchClient);
+  const allClientBriefings = ds.briefings.filter(matchClient);
   const clientBriefings = allClientBriefings.filter((b) => state.briefingFilterStatus === 'all' || b.status === state.briefingFilterStatus);
-  const allClientIdeas = ds.ideas.filter((i) => !i.deleted && (i.clientId === clientRecord.id || (i.clientEmail || '').toLowerCase() === emailLower));
-  const clientCalendarTasks = ds.calendarTasks.filter((t) => t.clientId === clientRecord.id || (t.clientEmail || '').toLowerCase() === emailLower);
+  const allClientIdeas = ds.ideas.filter((i) => !i.deleted && matchClient(i));
+  const clientCalendarTasks = ds.calendarTasks.filter(matchClient);
+  const clientVideoOrders = (ds.videoOrders || []).filter(matchClient);
   const clientIdeas = allClientIdeas.filter((i) => {
     const matchStatus = state.ideaFilterStatus === 'all' || i.status === state.ideaFilterStatus;
     const matchAuthor = state.ideaFilterAuthor === 'all' || i.authorRole === state.ideaFilterAuthor;
@@ -3142,7 +3193,7 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
   });
 
   const waitingCount = clientDeliverables.filter((d) => d.status === 'aguardando_cliente').length;
-  const briefingsInReview = allClientBriefings.filter((b) => b.status === 'recebido' || b.status === 'em_analise' || b.status === 'precisa_info').length;
+  const videoPayBadge = clientVideoOrders.filter((v) => v.status === 'aguardando_pagamento').length;
   const badge = STATUS_BADGE[clientRecord.status] || STATUS_BADGE.ativo;
   const logo = safeLogoPath(clientRecord.logoUrl);
   const waMsg = `${WHATSAPP_BASE}?text=${encodeURIComponent(`Olá! Sou da equipe ${clientRecord.name} e estou falando pela Área do Cliente da Yuuki.`)}`;
@@ -3165,7 +3216,7 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
           isAdminPreview
             ? `<div class="p-4 rounded-2xl bg-[#131316] border border-[#FF7314]/30 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 text-sm">
-                  <span class="w-2 h-2 rounded-full bg-[#FF7314]"></span>
+                  <span class="w-2 h-2 rounded-full bg-[#FF7314] shrink-0"></span>
                   <span>Modo visualização: você está vendo o portal de <strong>${escapeHtml(clientRecord.name)}</strong>.</span>
                 </div>
                 <button data-action="exit-preview" type="button" class="px-4 py-2 rounded-xl bg-[#FF7314] text-white text-xs font-bold hover:bg-[#E55F06] cursor-pointer shrink-0">Sair da visualização</button>
@@ -3196,9 +3247,9 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
 
           <div class="flex flex-wrap items-center gap-3">
             <div class="hidden xl:flex items-center gap-2 text-xs">
+              <div class="px-3 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]"><span class="text-[#C2410C]">Vídeos:</span> <strong class="text-[#FF7314]">${clientVideoOrders.length}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Briefings:</span> <strong class="text-[#0F172A]">${allClientBriefings.length}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"><span class="text-[#64748B]">Ideias:</span> <strong class="text-[#00B4DF]">${allClientIdeas.length}</strong></div>
-              <div class="px-3 py-2 rounded-xl ${waitingCount > 0 ? 'bg-amber-50 border-amber-300' : 'bg-[#F8FAFC] border-[#E2E8F0]'} border"><span class="text-[#64748B]">P/ aprovar:</span> <strong class="${waitingCount > 0 ? 'text-amber-700' : 'text-[#0F172A]'}">${waitingCount}</strong></div>
               <div class="px-3 py-2 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]"><span class="text-[#C2410C]">Meta Reels:</span> <strong class="text-[#FF7314]">${Number(clientRecord.monthlyReelsGoal || 0)}/mês</strong></div>
             </div>
             <a href="${waMsg}" target="_blank" rel="noopener noreferrer"
@@ -3214,6 +3265,11 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
           <button type="button" data-client-tab="calendar"
             class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'calendar' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
             <span>Calendário</span>
+          </button>
+          <button type="button" data-client-tab="videos"
+            class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer flex items-center gap-2 transition-colors ${state.clientTab === 'videos' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#FFD7BA] hover:bg-[#FFF5EE] hover:text-[#FF7314]'}">
+            <span>Estúdio de Vídeos (${clientVideoOrders.length})</span>
+            ${videoPayBadge > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${state.clientTab === 'videos' ? 'bg-white text-[#FF7314]' : 'bg-[#FF7314] text-white'}">${videoPayBadge}</span>` : ''}
           </button>
           <button type="button" data-client-tab="briefings"
             class="px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition-colors ${state.clientTab === 'briefings' ? 'bg-[#FF7314] text-white shadow-sm shadow-[#FF7314]/25' : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]'}">
@@ -3233,11 +3289,25 @@ function renderClientDashboard(clientRecord, isAdminPreview = false) {
         ${
           state.clientTab === 'calendar'
             ? renderCalendarSection({ deliverables: clientDeliverables, briefings: allClientBriefings, calendarTasks: clientCalendarTasks, activeClient: clientRecord, allClients: ds.clients, isAdminMode: false, isPreview: isAdminPreview })
-            : state.clientTab === 'briefings'
-              ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-              : state.clientTab === 'ideas'
-                ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
-                : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
+            : state.clientTab === 'videos'
+              ? renderVideoStudioSection({
+                  orders: clientVideoOrders,
+                  isAdminMode: false,
+                  isPreview: isAdminPreview,
+                  activeClient: clientRecord,
+                  allClients: ds.clients,
+                  billingSettings: state.billingSettings,
+                  filterStatus: state.videoFilterStatus,
+                  escapeHtml,
+                  formatDateBr,
+                  whatsappBase: WHATSAPP_BASE,
+                  scopedToClient: true,
+                })
+              : state.clientTab === 'briefings'
+                ? renderBriefingsSection({ list: clientBriefings, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+                : state.clientTab === 'ideas'
+                  ? renderIdeasSection({ list: clientIdeas, isAdminMode: false, isPreview: isAdminPreview, activeClient: clientRecord, allClients: ds.clients })
+                  : renderClientDeliverablesAndProfile(clientRecord, clientDeliverables, isAdminPreview)
         }
       </div>
     </main>
@@ -3391,12 +3461,14 @@ function getClientMetrics(client, ds) {
   const deletedIdeas = ds.ideas.filter((i) => Boolean(i.deleted) && matchClient(i));
   const deliverables = ds.deliverables.filter(matchClient);
   const calendarTasks = ds.calendarTasks.filter(matchClient);
+  const videoOrders = (ds.videoOrders || []).filter(matchClient);
 
   const pendingBriefings = briefings.filter((b) => b.status === 'recebido').length;
   const newClientIdeas = activeIdeas.filter((i) => i.authorRole === 'cliente' && i.status === 'ideia').length;
   const revisionDeliverables = deliverables.filter((d) => d.status === 'ajustes').length;
+  const attentionVideos = videoOrders.filter((v) => v.status === 'enviado' || v.status === 'pagamento_em_analise').length;
   const monthTasks = calendarTasks.filter((t) => (t.date || '').startsWith(state.calendarMonth)).length;
-  const totalAttention = pendingBriefings + newClientIdeas + revisionDeliverables;
+  const totalAttention = pendingBriefings + newClientIdeas + revisionDeliverables + attentionVideos;
 
   return {
     briefings,
@@ -3404,9 +3476,11 @@ function getClientMetrics(client, ds) {
     deletedIdeas,
     deliverables,
     calendarTasks,
+    videoOrders,
     pendingBriefings,
     newClientIdeas,
     revisionDeliverables,
+    attentionVideos,
     monthTasks,
     totalAttention,
   };
@@ -3423,6 +3497,41 @@ function renderAdminDashboard() {
   }
 
   const pendingRequests = ds.accessRequests.filter((r) => r.status === 'pendente').length;
+  const allVideos = ds.videoOrders || [];
+  const videosNeedAttention = allVideos.filter((v) => v.status === 'enviado' || v.status === 'pagamento_em_analise').length;
+  const totalPaidVideosCents = allVideos
+    .filter((v) => v.paymentStatus === 'pago')
+    .reduce((sum, v) => sum + Number(v.priceCents || 0), 0);
+
+  if (state.adminShowVideoHub) {
+    return `
+      ${renderTopBar()}
+      <main class="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-8 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" data-action="toggle-admin-video-hub"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] text-xs sm:text-sm font-bold text-[#0F172A] shadow-xs cursor-pointer">
+              ← Voltar para Seus Clientes (${ds.clients.length})
+            </button>
+          </div>
+          ${renderVideoStudioSection({
+            orders: allVideos,
+            isAdminMode: true,
+            isPreview: false,
+            activeClient: null,
+            allClients: ds.clients,
+            billingSettings: state.billingSettings,
+            filterStatus: state.videoFilterStatus,
+            escapeHtml,
+            formatDateBr,
+            whatsappBase: WHATSAPP_BASE,
+            scopedToClient: false,
+          })}
+        </div>
+      </main>
+    `;
+  }
+
   const q = state.searchQuery.trim().toLowerCase();
   const filteredClients = ds.clients.filter(
     (c) =>
@@ -3457,12 +3566,21 @@ function renderAdminDashboard() {
                 Seus Clientes <span class="text-[#FF7314]">(${ds.clients.length})</span>
               </h1>
               <p class="text-xs sm:text-sm text-[#475569] mt-1">
-                Escolha um cliente abaixo para abrir e editar o calendário, briefings, ideias e entregas dele.
+                Escolha um cliente para editar calendário, vídeos, briefings e entregas, ou abra a Central de Vídeos &amp; Pagamentos.
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               ${!isOpenPreviewMode() && ds.clients.length === 0 ? `<button id="btn-seed-clients" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Importar 3 perfis base</button>` : ''}
+              <button type="button" data-action="toggle-admin-video-hub"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#FFD7BA] bg-[#FFF5EE] text-[#C2410C] hover:bg-[#FF7314] hover:text-white transition-colors cursor-pointer flex items-center gap-2 shadow-xs">
+                <span>🎬 Estúdio de Vídeos (${allVideos.length})</span>
+                ${videosNeedAttention > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FF7314] text-white">${videosNeedAttention}</span>` : ''}
+              </button>
+              <button type="button" data-action="open-billing-settings"
+                class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
+                ⚙ Pix
+              </button>
               <button type="button" data-action="toggle-admin-requests"
                 class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer flex items-center gap-2 ${
                   state.adminShowRequests
@@ -3486,6 +3604,9 @@ function renderAdminDashboard() {
               placeholder="Buscar cliente por nome, segmento ou plano..."
               class="w-full sm:max-w-sm px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none" />
             <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-xl border font-bold ${totalPaidVideosCents > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
+                Vídeos pagos: ${escapeHtml(formatBrl(totalPaidVideosCents))}
+              </span>
               <span class="px-3 py-1.5 rounded-xl border font-bold ${totalPendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA] text-[#C2410C]' : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'}">
                 ${totalPendingBriefings} ${totalPendingBriefings === 1 ? 'briefing p/ analisar' : 'briefings p/ analisar'}
               </span>
@@ -3545,6 +3666,10 @@ function renderAdminDashboard() {
                           </div>
 
                           <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="px-3 py-2 rounded-2xl border ${m.attentionVideos > 0 ? 'bg-[#FFF5EE] border-[#FF7314]' : 'bg-[#FFF5EE]/50 border-[#FFD7BA]'} flex items-center justify-between col-span-2">
+                              <span class="${m.attentionVideos > 0 ? 'text-[#C2410C] font-extrabold' : 'text-[#9A3412] font-bold'}">🎬 Estúdio de Vídeos</span>
+                              <strong class="font-display text-sm font-extrabold text-[#FF7314]">${m.videoOrders.length}${m.attentionVideos > 0 ? ` (${m.attentionVideos} pendente${m.attentionVideos > 1 ? 's' : ''})` : ''}</strong>
+                            </div>
                             <div class="px-3 py-2 rounded-2xl border ${m.pendingBriefings > 0 ? 'bg-[#FFF5EE] border-[#FFD7BA]' : 'bg-[#F8FAFC] border-[#E2E8F0]'} flex items-center justify-between">
                               <span class="${m.pendingBriefings > 0 ? 'text-[#C2410C] font-bold' : 'text-[#475569] font-medium'}">Briefings</span>
                               <strong class="font-display text-sm font-extrabold ${m.pendingBriefings > 0 ? 'text-[#FF7314]' : 'text-[#0F172A]'}">${m.briefings.length}${m.pendingBriefings > 0 ? ` (${m.pendingBriefings})` : ''}</strong>
@@ -3695,6 +3820,7 @@ function renderAdminClientWorkspace(clientRecord, ds) {
         <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
           ${[
             ['calendar', 'Calendário', 0],
+            ['videos', `Vídeos (${m.videoOrders.length})`, m.attentionVideos],
             ['briefings', `Briefings (${m.briefings.length})`, m.pendingBriefings],
             ['ideas', `Ideias (${m.activeIdeas.length})`, m.newClientIdeas],
             ['deliverables', `Entregas (${m.deliverables.length})`, m.revisionDeliverables],
@@ -3727,27 +3853,41 @@ function renderAdminClientWorkspace(clientRecord, ds) {
                 isPreview: false,
                 scopedToClient: true,
               })
-            : state.adminClientTab === 'briefings'
-              ? renderBriefingsSection({
-                  list: filteredBriefings,
+            : state.adminClientTab === 'videos'
+              ? renderVideoStudioSection({
+                  orders: m.videoOrders,
                   isAdminMode: true,
                   isPreview: false,
                   activeClient: clientRecord,
                   allClients: ds.clients,
+                  billingSettings: state.billingSettings,
+                  filterStatus: state.videoFilterStatus,
+                  escapeHtml,
+                  formatDateBr,
+                  whatsappBase: WHATSAPP_BASE,
                   scopedToClient: true,
                 })
-              : state.adminClientTab === 'ideas'
-                ? renderIdeasSection({
-                    list: filteredIdeas,
+              : state.adminClientTab === 'briefings'
+                ? renderBriefingsSection({
+                    list: filteredBriefings,
                     isAdminMode: true,
                     isPreview: false,
                     activeClient: clientRecord,
                     allClients: ds.clients,
-                    activeCount: m.activeIdeas.length,
-                    deletedCount: m.deletedIdeas.length,
                     scopedToClient: true,
                   })
-                : renderAdminClientDeliverablesTab(clientRecord, filteredDeliverables)
+                : state.adminClientTab === 'ideas'
+                  ? renderIdeasSection({
+                      list: filteredIdeas,
+                      isAdminMode: true,
+                      isPreview: false,
+                      activeClient: clientRecord,
+                      allClients: ds.clients,
+                      activeCount: m.activeIdeas.length,
+                      deletedCount: m.deletedIdeas.length,
+                      scopedToClient: true,
+                    })
+                  : renderAdminClientDeliverablesTab(clientRecord, filteredDeliverables)
         }
       </div>
     </main>
@@ -5225,6 +5365,14 @@ function wireSharedPortalEvents() {
       render();
     });
   });
+
+  videoStudio.wireVideoStudioEvents({
+    setVideoFilter: (val) => {
+      state.videoFilterStatus = val;
+      render();
+    },
+    getActiveOrders: () => ds.videoOrders || [],
+  });
 }
 
 function wireClientTabEvents() {
@@ -5248,12 +5396,14 @@ function wireAdminEvents() {
       if (!nextId) return;
       if (state.adminSelectedClientId !== nextId) {
         state.adminSelectedClientId = nextId;
+        state.adminShowVideoHub = false;
         state.adminClientTab = 'calendar';
         state.ideaShowDeleted = false;
         state.briefingFilterStatus = 'all';
         state.ideaFilterStatus = 'all';
         state.ideaFilterAuthor = 'all';
         state.deliverableFilterStatus = 'all';
+        state.videoFilterStatus = 'all';
         state.editingCalTaskId = null;
       }
       render();
@@ -5262,7 +5412,16 @@ function wireAdminEvents() {
   document.querySelectorAll('[data-action="back-admin-clients"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.adminSelectedClientId = null;
+      state.adminShowVideoHub = false;
       state.editingCalTaskId = null;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-action="toggle-admin-video-hub"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminShowVideoHub = !state.adminShowVideoHub;
+      state.adminShowRequests = false;
+      state.videoFilterStatus = 'all';
       render();
     });
   });

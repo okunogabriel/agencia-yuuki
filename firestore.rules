@@ -600,6 +600,34 @@ service cloud.firestore {
         );
     }
 
+    // Platform billing configuration (Pix key, default price, payment instructions) — server-only via Admin SDK
+    match /platformSettings/{docId} {
+      allow read, write: if false;
+    }
+
+    // Video production & payment-gated delivery orders:
+    // Real-time read via Firestore (scoped strictly to Admin or matching verified client);
+    // ALL mutations and binary/final-link storage are enforced server-side via Firebase Admin SDK.
+    match /videoOrders/{orderId} {
+      allow get: if isAdmin()
+        || (
+          isClientEmail(resource.data.clientEmail)
+          && matchesParentClient(resource.data.clientId, resource.data.clientEmail)
+        );
+      allow list: if isAdmin() || isClientEmail(resource.data.clientEmail);
+      allow create, update, delete: if false;
+
+      // Server-only protected media chunks & paywalled final links (never readable directly by browsers)
+      match /{subcollection}/{subDoc} {
+        allow read, write: if false;
+      }
+    }
+
+    // Server-only internal secrets (e.g., HMAC media stream signing key)
+    match /_serverSecrets/{secretId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

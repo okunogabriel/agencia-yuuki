@@ -557,7 +557,7 @@ function renderNewOrderForm() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label for="st-org" class="block text-xs font-bold text-[#0F172A] mb-1">Instituição / Empresa *</label>
-              <input id="st-org" name="organizationName" type="text" maxlength="120" value="${escapeHtml(d.organizationName)}" placeholder="Ex: Colégio Horizonte / Clínica Vida"
+              <input id="st-org" name="organizationName" type="text" maxlength="120" value="${escapeHtml(d.organizationName)}" placeholder="Ex: Colégio Canadá / Clínica Vida"
                 class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${fieldBorderClass('organizationName')}" />
             </div>
             <div>

@@ -1,4 +1,5 @@
 // Public "Estúdio de Edições" Storefront (Freelance Video Editing + Paywalled HD Delivery + Monthly Contract CTA)
+import { IS_GH_PAGES, SITE_HOME, STUDIO_URL, LOGIN_URL, LOGO_URL, apiUrl, buildStudioUrl } from './runtime-config.js';
 
 const WHATSAPP_BASE = 'https://wa.me/5511989594217';
 const CHUNK_SIZE_BYTES = 550 * 1024;
@@ -277,7 +278,7 @@ function getAuthHeaders() {
 }
 
 async function apiJson(url, options = {}) {
-  const resp = await fetch(url, {
+  const resp = await fetch(apiUrl(url), {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -298,7 +299,7 @@ async function sendSingleChunk({ orderId, kind, file, index, totalChunks }) {
   const buf = await file.slice(start, end).arrayBuffer();
 
   const resp = await fetch(
-    `/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=${encodeURIComponent(kind)}&index=${index}&total=${totalChunks}`,
+    apiUrl(`/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=${encodeURIComponent(kind)}&index=${index}&total=${totalChunks}`),
     {
       method: 'POST',
       headers: {
@@ -420,21 +421,21 @@ function renderHeader() {
   return `
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="Yuuki — Página inicial">
-          <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain" />
+        <a href="${SITE_HOME}" class="flex items-center gap-2.5 shrink-0" aria-label="Yuuki — Página inicial">
+          <img src="${LOGO_URL}" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain" />
         </a>
 
         <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-[#475569]">
-          <a href="/#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
-          <a href="/#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
-          <a href="/#simulador" class="hover:text-[#FF7314] transition-colors">Simulador</a>
-          <a href="/estudio" class="text-[#FF7314] font-extrabold relative after:content-[''] after:absolute after:-bottom-1 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF7314] after:rounded-full">
+          <a href="${SITE_HOME}#servicos" class="hover:text-[#FF7314] transition-colors">Serviços</a>
+          <a href="${SITE_HOME}#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
+          <a href="${SITE_HOME}#simulador" class="hover:text-[#FF7314] transition-colors">Simulador</a>
+          <a href="${STUDIO_URL}" class="text-[#FF7314] font-extrabold relative after:content-[''] after:absolute after:-bottom-1 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF7314] after:rounded-full">
             Estúdio de Edições
           </a>
         </nav>
 
         <div class="flex items-center gap-2">
-          <a href="/login"
+          <a href="${LOGIN_URL}"
              class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors">
             Área do Cliente
           </a>
@@ -452,11 +453,11 @@ function renderHeader() {
       ${
         state.mobileMenuOpen
           ? `<div class="lg:hidden border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-2 text-sm font-semibold">
-               <a href="/" class="block py-2 text-[#475569] hover:text-[#FF7314]">Site Principal</a>
-               <a href="/#vitrine-reels" class="block py-2 text-[#475569] hover:text-[#FF7314]">Vitrine de Reels</a>
-               <a href="/#simulador" class="block py-2 text-[#475569] hover:text-[#FF7314]">Simulador de Payback</a>
-               <a href="/estudio" class="block py-2 text-[#FF7314] font-extrabold">Estúdio de Edições</a>
-               <a href="/login" class="block py-2 text-[#0F172A] border-t border-[#E2E8F0] pt-3">Área do Cliente (Contratos Mensais) →</a>
+               <a href="${SITE_HOME}" class="block py-2 text-[#475569] hover:text-[#FF7314]">Site Principal</a>
+               <a href="${SITE_HOME}#vitrine-reels" class="block py-2 text-[#475569] hover:text-[#FF7314]">Vitrine de Reels</a>
+               <a href="${SITE_HOME}#simulador" class="block py-2 text-[#475569] hover:text-[#FF7314]">Simulador de Payback</a>
+               <a href="${STUDIO_URL}" class="block py-2 text-[#FF7314] font-extrabold">Estúdio de Edições</a>
+               <a href="${LOGIN_URL}" class="block py-2 text-[#0F172A] border-t border-[#E2E8F0] pt-3">Área do Cliente (Contratos Mensais) →</a>
              </div>`
           : ''
       }
@@ -472,7 +473,7 @@ function renderHero() {
     <section class="relative overflow-hidden bg-white border-b border-[#FFD7BA]/70">
       <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
       <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-56 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
-      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="${LOGO_URL}" alt="" aria-hidden="true"
            class="hidden md:block pointer-events-none select-none absolute -right-10 -bottom-10 w-64 opacity-[0.05] rotate-12" />
 
       <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
@@ -501,7 +502,7 @@ function renderHero() {
             <span class="px-3.5 py-2 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] font-bold">
               Urgente / Expressa: <strong class="text-[#0F172A]">${escapeHtml(expPrice)}</strong>
             </span>
-            <span class="text-xs text-[#64748B]">Já é cliente mensal? <a href="/login" class="font-bold text-[#FF7314] hover:underline">Acesse a Área do Cliente →</a></span>
+            <span class="text-xs text-[#64748B]">Já é cliente mensal? <a href="${LOGIN_URL}" class="font-bold text-[#FF7314] hover:underline">Acesse a Área do Cliente →</a></span>
           </div>
         </div>
 
@@ -867,7 +868,7 @@ function renderMonthlyContractUpsellCard(order) {
     <section id="studio-contract-cta" class="relative overflow-hidden rounded-3xl bg-white border-2 border-[#FF7314] shadow-xl shadow-orange-950/10 p-6 sm:p-8 space-y-6">
       <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
       <div class="absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-[#FFF5EE] blur-2xl opacity-90 pointer-events-none"></div>
-      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="${LOGO_URL}" alt="" aria-hidden="true"
            class="hidden md:block pointer-events-none select-none absolute right-6 top-6 w-32 opacity-[0.07] rotate-6" />
 
       <div class="relative z-10 max-w-3xl space-y-2.5">
@@ -910,7 +911,7 @@ function renderMonthlyContractUpsellCard(order) {
            class="btn-shine inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-[#FF7314]/30 transition-all">
           <span>Quero fechar um contrato mensal com a Yuuki →</span>
         </a>
-        <a href="/#simulador"
+        <a href="${SITE_HOME}#simulador"
            class="inline-flex items-center justify-center px-5 py-4 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-[#0F172A] hover:text-[#FF7314] font-bold text-sm transition-colors">
           Simular retorno do plano mensal
         </a>
@@ -994,8 +995,8 @@ function renderActiveOrderDetail(order) {
   const isUnlocked = order.status === 'liberado' && (order.paymentStatus === 'pago' || order.paymentStatus === 'isento');
   const priceLabel = formatBrl(order.priceCents);
   const magicLink = state.activeAccessKey
-    ? `${window.location.origin}/estudio?codigo=${encodeURIComponent(order.trackingCode)}&chave=${encodeURIComponent(state.activeAccessKey)}`
-    : `${window.location.origin}/estudio?codigo=${encodeURIComponent(order.trackingCode)}`;
+    ? buildStudioUrl(`codigo=${encodeURIComponent(order.trackingCode)}&chave=${encodeURIComponent(state.activeAccessKey)}`)
+    : buildStudioUrl(`codigo=${encodeURIComponent(order.trackingCode)}`);
   const sentAtLabel = formatDateTimeBr(order.createdAtMs);
   const releasedAtLabel = formatDateTimeBr(order.releasedAtMs);
   const confirmedAtLabel = formatDateTimeBr(order.deliveryConfirmedAtMs);
@@ -1227,7 +1228,7 @@ async function openVideoPlayer(kind) {
             <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer">✕</button>
           </div>
           <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center select-none" oncontextmenu="return false">
-            <video id="studio-player" src="${escapeHtml(res.url)}" controls ${
+            <video id="studio-player" src="${escapeHtml(apiUrl(res.url))}" controls ${
               isLocked ? 'controlsList="nodownload noplaybackrate" disablePictureInPicture' : ''
             } playsinline class="w-full h-full max-h-[65vh] object-contain"></video>
             ${
@@ -1293,7 +1294,7 @@ async function triggerDownload(kind) {
       return;
     }
     const a = document.createElement('a');
-    a.href = res.url;
+    a.href = apiUrl(res.url);
     a.download = res.fileName || 'video-yuuki-hd.mp4';
     document.body.appendChild(a);
     a.click();
@@ -1485,8 +1486,8 @@ function render() {
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
         <p>&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional &bull; Estúdio de Edições &bull; CNPJ: 65.564.010/0001-03</p>
         <div class="flex items-center gap-4 font-semibold">
-          <a href="/" class="hover:text-[#FF7314]">Site Principal</a>
-          <a href="/login" class="text-[#FF7314] hover:text-[#E55F06]">Área do Cliente (Contratos Mensais)</a>
+          <a href="${SITE_HOME}" class="hover:text-[#FF7314]">Site Principal</a>
+          <a href="${LOGIN_URL}" class="text-[#FF7314] hover:text-[#E55F06]">Área do Cliente (Contratos Mensais)</a>
         </div>
       </div>
     </footer>
@@ -1737,7 +1738,7 @@ function wireEvents() {
         organizationName: finalOrder.organizationName,
       });
 
-      const nextUrl = `/estudio?codigo=${encodeURIComponent(created.trackingCode)}&chave=${encodeURIComponent(created.accessKey)}`;
+      const nextUrl = `${STUDIO_URL}?codigo=${encodeURIComponent(created.trackingCode)}&chave=${encodeURIComponent(created.accessKey)}`;
       window.history.replaceState({}, '', nextUrl);
       showToast(`Vídeo entregue com sucesso! Protocolo: ${created.trackingCode}`);
       state.submitting = false;
@@ -1852,7 +1853,7 @@ function wireEvents() {
 async function init() {
   render();
   try {
-    const cfg = await fetch('/api/studio/public-config').then((r) => r.json());
+    const cfg = await fetch(apiUrl('/api/studio/public-config')).then((r) => r.json());
     if (cfg && cfg.ok) {
       syncDraftFromForm();
       state.publicConfig = { ...state.publicConfig, ...cfg };

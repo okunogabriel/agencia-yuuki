@@ -1,25 +1,25 @@
-var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={enviado:{label:"Recebido pela Yuuki",step:1,cls:"bg-sky-50 text-sky-700 border-sky-200"},em_edicao:{label:"Em edi\xE7\xE3o",step:2,cls:"bg-violet-50 text-violet-800 border-violet-200"},aguardando_pagamento:{label:"Edi\xE7\xE3o pronta \u2014 Aguardando Pix",step:3,cls:"bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]"},pagamento_em_analise:{label:"Comprovante em an\xE1lise",step:3,cls:"bg-amber-50 text-amber-800 border-amber-200"},liberado:{label:"Liberado em HD",step:4,cls:"bg-emerald-50 text-emerald-700 border-emerald-200"},cancelado:{label:"Cancelado",step:0,cls:"bg-slate-100 text-slate-600 border-slate-200"}},U={matriculas:"Capta\xE7\xE3o de Matr\xEDculas",vendas:"Vendas / Capta\xE7\xE3o de Clientes",autoridade:"Autoridade & Posicionamento",evento:"Evento / Feira / Cobertura",institucional:"Institucional / Apresenta\xE7\xE3o",anuncio:"Criativo p/ An\xFAncio (Ads)"},B={reels:"Reels / TikTok / Shorts (9:16)",youtube:"YouTube / Horizontal (16:9)",stories:"Stories (9:16)",ads:"An\xFAncio / Tr\xE1fego Pago"},P={dinamico:"Din\xE2mico c/ legendas",cinematografico:"Cinematogr\xE1fico",direto:"Direto ao ponto",trend:"Trend / Viral"},M=["Escola / Col\xE9gio","Cursinho / Faculdade","Empresa / Neg\xF3cio","Professor / Criador","Outro"];function L(){return{organizationName:"",contactName:"",segment:"Escola / Col\xE9gio",whatsapp:"",email:"",rawExternalUrl:"",title:"",objective:"matriculas",format:"reels",editStyle:"dinamico",briefingNotes:"",musicPreference:"",desiredDate:"",urgency:"normal",captionsRequested:!0}}function N(){let e=Date.now();return{id:"demo-order",isDemo:!0,trackingCode:"YUK-2026DM",organizationName:"Sua Institui\xE7\xE3o ou Empresa",contactName:"Visitante Demonstra\xE7\xE3o",segment:"Escola / Col\xE9gio",title:"Reel Institucional \u2014 Exemplo de Entrega Liberada em HD",objective:"matriculas",format:"reels",editStyle:"dinamico",briefingNotes:"Exemplo real de como seu v\xEDdeo final aparece ap\xF3s a confirma\xE7\xE3o do pagamento no Pix, j\xE1 com download em alta qualidade, confirma\xE7\xE3o de recebimento e condi\xE7\xE3o especial para fechar contrato mensal.",captionsRequested:!0,musicPreference:"Trilha moderna e envolvente",desiredDate:"",urgency:"normal",rawSourceType:"upload",rawFileName:"video_bruto_exemplo.mp4",rawSizeBytes:124e5,rawUploadComplete:!0,rawDurationSec:42,hasFinalVideo:!0,finalSourceType:"upload",finalFileName:"Yuuki_Edicao_Final_HD.mp4",finalSizeBytes:108e5,hasPreviewVideo:!0,adminNotes:"Edi\xE7\xE3o conclu\xEDda com cortes din\xE2micos, tratamento de cor, \xE1udio limpo e legendas no padr\xE3o Yuuki!",status:"liberado",priceCents:18e3,paymentStatus:"pago",paymentLink:"",pixTxId:"YUK2026DM",receiptNote:"Pix confirmado.",hasReceiptFile:!1,createdAtMs:e-3600*1e3*6,finalUploadedAtMs:e-3600*1e3,releasedAtMs:e-600*1e3,deliveryConfirmedAtMs:null,deliveryFeedback:""}}var r={tab:"new",publicConfig:{defaultPriceCents:18e3,expressPriceCents:26e3,maxDirectUploadMb:50,pixEnabled:!0,sandboxInstantPayEnabled:!1,emailNotificationsEnabled:!1},sourceMode:"upload",draft:L(),selectedFile:null,detectedDuration:0,fileError:"",formError:"",invalidField:"",submitting:!1,lookupLoading:!1,lookupError:"",showLookupForm:!1,justSubmitted:!1,lastEmailSent:!1,confirmingDelivery:!1,activeOrder:null,activeSessionToken:"",activeAccessKey:"",savedOrders:V(),mobileMenuOpen:!1};function i(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function h(e){return(Number(e||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}function $(e){let t=Number(e||0);return t?t<1024?`${t} B`:t<1024*1024?`${(t/1024).toFixed(1)} KB`:`${(t/(1024*1024)).toFixed(1)} MB`:""}function q(e){if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e))return"";let[t,o,a]=e.split("-");return`${a}/${o}/${t}`}function w(e){if(!e||!Number.isFinite(Number(e)))return"";try{return new Date(Number(e)).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch{return""}}function T(e){let t=String(e||"").trim();return t?(!/^https?:\/\//i.test(t)&&/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(t)&&(t=`https://${t}`),t):""}function _(e){let t=T(e);if(!t)return!1;try{let o=new URL(t);return o.protocol==="https:"||o.protocol==="http:"}catch{return!1}}function H(e){let t=String(e||"").replace(/\D/g,"").slice(0,11);return t.length<=2?t:t.length<=6?`(${t.slice(0,2)}) ${t.slice(2)}`:t.length<=10?`(${t.slice(0,2)}) ${t.slice(2,6)}-${t.slice(6)}`:`(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`}function V(){try{let e=localStorage.getItem(D),t=JSON.parse(e||"[]");return Array.isArray(t)?t.slice(0,12):[]}catch{return[]}}function O({id:e,trackingCode:t,accessKey:o,title:a,organizationName:s}){let n=[{id:e,trackingCode:t,accessKey:o||"",title:a,organizationName:s,savedAt:Date.now()},...r.savedOrders.filter(c=>c.trackingCode!==t)].slice(0,12);r.savedOrders=n;try{localStorage.setItem(D,JSON.stringify(n))}catch{}}function l(e,t="success"){let o=document.getElementById("toast-root");if(!o)return;let a=document.createElement("div"),s=t==="error"?"bg-red-50 text-red-800 border-red-200":t==="info"?"bg-[#FFF5EE] text-[#0F172A] border-[#FFD7BA]":"bg-[#131316] text-white border-[#27272A]";a.className=`pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium transition-all ${s}`,a.textContent=e,o.appendChild(a),setTimeout(()=>{a.style.opacity="0",a.style.transform="translateY(8px)",setTimeout(()=>a.remove(),250)},4500)}function F(){let e=document.getElementById("modal-root");e&&(e.innerHTML=""),document.body.style.overflow=""}function I(){let e={};return r.activeSessionToken&&(e["x-studio-token"]=r.activeSessionToken),r.activeAccessKey&&(e["x-studio-key"]=r.activeAccessKey),e}async function m(e,t={}){let o=await fetch(e,{...t,headers:{"Content-Type":"application/json",...I(),...t.headers||{}}}),a=await o.json().catch(()=>({}));if(!o.ok)throw new Error(a.error||`Erro na requisi\xE7\xE3o (${o.status}).`);return a}async function C({orderId:e,kind:t,file:o,index:a,totalChunks:s}){let n=a*563200,c=Math.min(o.size,n+563200),u=await o.slice(n,c).arrayBuffer(),x=await fetch(`/api/studio/orders/${encodeURIComponent(e)}/chunk?kind=${encodeURIComponent(t)}&index=${a}&total=${s}`,{method:"POST",headers:{"Content-Type":"application/octet-stream",...I()},body:u}),b=await x.json().catch(()=>({}));if(!x.ok)throw new Error(b.error||`Erro ao enviar parte ${a+1}/${s}.`);return b}async function Y({orderId:e,kind:t,file:o,onProgress:a}){let s=Math.max(1,Math.ceil(o.size/563200)),n=0,c=()=>{n+=1,a&&a(Math.round(n/s*100),n,s)};if(await C({orderId:e,kind:t,file:o,index:0,totalChunks:s}),c(),s>1){let u=1,x=Math.min(3,s-1),b=async()=>{for(;u<s;){let p=u;u+=1,await C({orderId:e,kind:t,file:o,index:p,totalChunks:s}),c()}};await Promise.all(Array.from({length:x},()=>b()))}return m(`/api/studio/orders/${encodeURIComponent(e)}/complete-upload`,{method:"POST",body:JSON.stringify({kind:t,fileName:o.name,mimeType:o.type||(t==="receipt"?"image/png":"video/mp4")})})}async function E(e,t){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(e);else{let o=document.createElement("textarea");o.value=e,o.style.position="fixed",o.style.opacity="0",document.body.appendChild(o),o.select(),document.execCommand("copy"),o.remove()}l(t)}catch{l("N\xE3o foi poss\xEDvel copiar automaticamente.","error")}}function K(){return`
+var W="https://agencia-yuuki-166693765891.us-east1.run.app",h=typeof window<"u"&&window.location.hostname.endsWith("github.io"),T=h?W:"",m=h?"./":"/",A=h?"./estudio.html":"/estudio",k=h?"./login.html":"/login",C="./logo-yuuki.png";function y(e){let t=String(e||"");return t?/^https?:\/\//i.test(t)?t:`${T}${t.startsWith("/")?t:`/${t}`}`:T}function J(){if(typeof window>"u")return"https://okunogabriel.github.io/agencia-yuuki";if(h){let e=window.location.pathname.replace(/\/[^/]*$/,"");return`${window.location.origin}${e}`}return window.location.origin}function L(e=""){return`${J()}${h?"/estudio.html":"/estudio"}${e?e.startsWith("?")?e:`?${e}`:""}`}var $="https://wa.me/5511989594217",N=550*1024,ye=50*1024*1024,Q=5*1024*1024,R="yuuki_studio_saved_orders_v1",B={enviado:{label:"Recebido pela Yuuki",step:1,cls:"bg-sky-50 text-sky-700 border-sky-200"},em_edicao:{label:"Em edi\xE7\xE3o",step:2,cls:"bg-violet-50 text-violet-800 border-violet-200"},aguardando_pagamento:{label:"Edi\xE7\xE3o pronta \u2014 Aguardando Pix",step:3,cls:"bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]"},pagamento_em_analise:{label:"Comprovante em an\xE1lise",step:3,cls:"bg-amber-50 text-amber-800 border-amber-200"},liberado:{label:"Liberado em HD",step:4,cls:"bg-emerald-50 text-emerald-700 border-emerald-200"},cancelado:{label:"Cancelado",step:0,cls:"bg-slate-100 text-slate-600 border-slate-200"}},Z={matriculas:"Capta\xE7\xE3o de Matr\xEDculas",vendas:"Vendas / Capta\xE7\xE3o de Clientes",autoridade:"Autoridade & Posicionamento",evento:"Evento / Feira / Cobertura",institucional:"Institucional / Apresenta\xE7\xE3o",anuncio:"Criativo p/ An\xFAncio (Ads)"},U={reels:"Reels / TikTok / Shorts (9:16)",youtube:"YouTube / Horizontal (16:9)",stories:"Stories (9:16)",ads:"An\xFAncio / Tr\xE1fego Pago"},z={dinamico:"Din\xE2mico c/ legendas",cinematografico:"Cinematogr\xE1fico",direto:"Direto ao ponto",trend:"Trend / Viral"},X=["Escola / Col\xE9gio","Cursinho / Faculdade","Empresa / Neg\xF3cio","Professor / Criador","Outro"];function M(){return{organizationName:"",contactName:"",segment:"Escola / Col\xE9gio",whatsapp:"",email:"",rawExternalUrl:"",title:"",objective:"matriculas",format:"reels",editStyle:"dinamico",briefingNotes:"",musicPreference:"",desiredDate:"",urgency:"normal",captionsRequested:!0}}function q(){let e=Date.now();return{id:"demo-order",isDemo:!0,trackingCode:"YUK-2026DM",organizationName:"Sua Institui\xE7\xE3o ou Empresa",contactName:"Visitante Demonstra\xE7\xE3o",segment:"Escola / Col\xE9gio",title:"Reel Institucional \u2014 Exemplo de Entrega Liberada em HD",objective:"matriculas",format:"reels",editStyle:"dinamico",briefingNotes:"Exemplo real de como seu v\xEDdeo final aparece ap\xF3s a confirma\xE7\xE3o do pagamento no Pix, j\xE1 com download em alta qualidade, confirma\xE7\xE3o de recebimento e condi\xE7\xE3o especial para fechar contrato mensal.",captionsRequested:!0,musicPreference:"Trilha moderna e envolvente",desiredDate:"",urgency:"normal",rawSourceType:"upload",rawFileName:"video_bruto_exemplo.mp4",rawSizeBytes:124e5,rawUploadComplete:!0,rawDurationSec:42,hasFinalVideo:!0,finalSourceType:"upload",finalFileName:"Yuuki_Edicao_Final_HD.mp4",finalSizeBytes:108e5,hasPreviewVideo:!0,adminNotes:"Edi\xE7\xE3o conclu\xEDda com cortes din\xE2micos, tratamento de cor, \xE1udio limpo e legendas no padr\xE3o Yuuki!",status:"liberado",priceCents:18e3,paymentStatus:"pago",paymentLink:"",pixTxId:"YUK2026DM",receiptNote:"Pix confirmado.",hasReceiptFile:!1,createdAtMs:e-3600*1e3*6,finalUploadedAtMs:e-3600*1e3,releasedAtMs:e-600*1e3,deliveryConfirmedAtMs:null,deliveryFeedback:""}}var r={tab:"new",publicConfig:{defaultPriceCents:18e3,expressPriceCents:26e3,maxDirectUploadMb:50,pixEnabled:!0,sandboxInstantPayEnabled:!1,emailNotificationsEnabled:!1},sourceMode:"upload",draft:M(),selectedFile:null,detectedDuration:0,fileError:"",formError:"",invalidField:"",submitting:!1,lookupLoading:!1,lookupError:"",showLookupForm:!1,justSubmitted:!1,lastEmailSent:!1,confirmingDelivery:!1,activeOrder:null,activeSessionToken:"",activeAccessKey:"",savedOrders:re(),mobileMenuOpen:!1};function i(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function E(e){return(Number(e||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}function P(e){let t=Number(e||0);return t?t<1024?`${t} B`:t<1024*1024?`${(t/1024).toFixed(1)} KB`:`${(t/(1024*1024)).toFixed(1)} MB`:""}function ee(e){if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e))return"";let[t,o,a]=e.split("-");return`${a}/${o}/${t}`}function S(e){if(!e||!Number.isFinite(Number(e)))return"";try{return new Date(Number(e)).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch{return""}}function _(e){let t=String(e||"").trim();return t?(!/^https?:\/\//i.test(t)&&/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(t)&&(t=`https://${t}`),t):""}function te(e){let t=_(e);if(!t)return!1;try{let o=new URL(t);return o.protocol==="https:"||o.protocol==="http:"}catch{return!1}}function oe(e){let t=String(e||"").replace(/\D/g,"").slice(0,11);return t.length<=2?t:t.length<=6?`(${t.slice(0,2)}) ${t.slice(2)}`:t.length<=10?`(${t.slice(0,2)}) ${t.slice(2,6)}-${t.slice(6)}`:`(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`}function re(){try{let e=localStorage.getItem(R),t=JSON.parse(e||"[]");return Array.isArray(t)?t.slice(0,12):[]}catch{return[]}}function H({id:e,trackingCode:t,accessKey:o,title:a,organizationName:s}){let n=[{id:e,trackingCode:t,accessKey:o||"",title:a,organizationName:s,savedAt:Date.now()},...r.savedOrders.filter(c=>c.trackingCode!==t)].slice(0,12);r.savedOrders=n;try{localStorage.setItem(R,JSON.stringify(n))}catch{}}function l(e,t="success"){let o=document.getElementById("toast-root");if(!o)return;let a=document.createElement("div"),s=t==="error"?"bg-red-50 text-red-800 border-red-200":t==="info"?"bg-[#FFF5EE] text-[#0F172A] border-[#FFD7BA]":"bg-[#131316] text-white border-[#27272A]";a.className=`pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium transition-all ${s}`,a.textContent=e,o.appendChild(a),setTimeout(()=>{a.style.opacity="0",a.style.transform="translateY(8px)",setTimeout(()=>a.remove(),250)},4500)}function w(){let e=document.getElementById("modal-root");e&&(e.innerHTML=""),document.body.style.overflow=""}function V(){let e={};return r.activeSessionToken&&(e["x-studio-token"]=r.activeSessionToken),r.activeAccessKey&&(e["x-studio-key"]=r.activeAccessKey),e}async function x(e,t={}){let o=await fetch(y(e),{...t,headers:{"Content-Type":"application/json",...V(),...t.headers||{}}}),a=await o.json().catch(()=>({}));if(!o.ok)throw new Error(a.error||`Erro na requisi\xE7\xE3o (${o.status}).`);return a}async function I({orderId:e,kind:t,file:o,index:a,totalChunks:s}){let n=a*N,c=Math.min(o.size,n+N),u=await o.slice(n,c).arrayBuffer(),b=await fetch(y(`/api/studio/orders/${encodeURIComponent(e)}/chunk?kind=${encodeURIComponent(t)}&index=${a}&total=${s}`),{method:"POST",headers:{"Content-Type":"application/octet-stream",...V()},body:u}),f=await b.json().catch(()=>({}));if(!b.ok)throw new Error(f.error||`Erro ao enviar parte ${a+1}/${s}.`);return f}async function ae({orderId:e,kind:t,file:o,onProgress:a}){let s=Math.max(1,Math.ceil(o.size/N)),n=0,c=()=>{n+=1,a&&a(Math.round(n/s*100),n,s)};if(await I({orderId:e,kind:t,file:o,index:0,totalChunks:s}),c(),s>1){let u=1,b=Math.min(3,s-1),f=async()=>{for(;u<s;){let p=u;u+=1,await I({orderId:e,kind:t,file:o,index:p,totalChunks:s}),c()}};await Promise.all(Array.from({length:b},()=>f()))}return x(`/api/studio/orders/${encodeURIComponent(e)}/complete-upload`,{method:"POST",body:JSON.stringify({kind:t,fileName:o.name,mimeType:o.type||(t==="receipt"?"image/png":"video/mp4")})})}async function D(e,t){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(e);else{let o=document.createElement("textarea");o.value=e,o.style.position="fixed",o.style.opacity="0",document.body.appendChild(o),o.select(),document.execCommand("copy"),o.remove()}l(t)}catch{l("N\xE3o foi poss\xEDvel copiar automaticamente.","error")}}function se(){let e=`${$}?text=${encodeURIComponent("Ol\xE1 Gabriel! Vim pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki e gostaria de tirar uma d\xFAvida.")}`;return`
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="Yuuki \u2014 P\xE1gina inicial">
-          <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain" />
+        <a href="${m}" class="flex items-center gap-2.5 shrink-0" aria-label="Yuuki \u2014 P\xE1gina inicial">
+          <img src="${C}" alt="Logo Yuuki" class="h-10 sm:h-11 w-auto object-contain" />
         </a>
 
         <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-[#475569]">
-          <a href="/#servicos" class="hover:text-[#FF7314] transition-colors">Servi\xE7os</a>
-          <a href="/#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
-          <a href="/#simulador" class="hover:text-[#FF7314] transition-colors">Simulador</a>
-          <a href="/estudio" class="text-[#FF7314] font-extrabold relative after:content-[''] after:absolute after:-bottom-1 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF7314] after:rounded-full">
+          <a href="${m}#servicos" class="hover:text-[#FF7314] transition-colors">Servi\xE7os</a>
+          <a href="${m}#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
+          <a href="${m}#simulador" class="hover:text-[#FF7314] transition-colors">Simulador</a>
+          <a href="${A}" class="text-[#FF7314] font-extrabold relative after:content-[''] after:absolute after:-bottom-1 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF7314] after:rounded-full">
             Est\xFAdio de Edi\xE7\xF5es
           </a>
         </nav>
 
         <div class="flex items-center gap-2">
-          <a href="/login"
+          <a href="${k}"
              class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors">
             \xC1rea do Cliente
           </a>
-          <a href="${`${y}?text=${encodeURIComponent("Ol\xE1 Gabriel! Vim pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki e gostaria de tirar uma d\xFAvida.")}`}" target="_blank" rel="noopener noreferrer"
+          <a href="${e}" target="_blank" rel="noopener noreferrer"
              class="btn-shine inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FF7314] hover:bg-[#E55F06] shadow-sm shadow-[#FF7314]/25">
             <span>WhatsApp</span>
           </a>
@@ -31,18 +31,18 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
       </div>
 
       ${r.mobileMenuOpen?`<div class="lg:hidden border-t border-[#E2E8F0] bg-white px-4 py-3 space-y-2 text-sm font-semibold">
-               <a href="/" class="block py-2 text-[#475569] hover:text-[#FF7314]">Site Principal</a>
-               <a href="/#vitrine-reels" class="block py-2 text-[#475569] hover:text-[#FF7314]">Vitrine de Reels</a>
-               <a href="/#simulador" class="block py-2 text-[#475569] hover:text-[#FF7314]">Simulador de Payback</a>
-               <a href="/estudio" class="block py-2 text-[#FF7314] font-extrabold">Est\xFAdio de Edi\xE7\xF5es</a>
-               <a href="/login" class="block py-2 text-[#0F172A] border-t border-[#E2E8F0] pt-3">\xC1rea do Cliente (Contratos Mensais) \u2192</a>
+               <a href="${m}" class="block py-2 text-[#475569] hover:text-[#FF7314]">Site Principal</a>
+               <a href="${m}#vitrine-reels" class="block py-2 text-[#475569] hover:text-[#FF7314]">Vitrine de Reels</a>
+               <a href="${m}#simulador" class="block py-2 text-[#475569] hover:text-[#FF7314]">Simulador de Payback</a>
+               <a href="${A}" class="block py-2 text-[#FF7314] font-extrabold">Est\xFAdio de Edi\xE7\xF5es</a>
+               <a href="${k}" class="block py-2 text-[#0F172A] border-t border-[#E2E8F0] pt-3">\xC1rea do Cliente (Contratos Mensais) \u2192</a>
              </div>`:""}
     </header>
-  `}function G(){let e=h(r.publicConfig.defaultPriceCents),t=h(r.publicConfig.expressPriceCents);return`
+  `}function ie(){let e=E(r.publicConfig.defaultPriceCents),t=E(r.publicConfig.expressPriceCents);return`
     <section class="relative overflow-hidden bg-white border-b border-[#FFD7BA]/70">
       <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
       <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[680px] h-56 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
-      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="${C}" alt="" aria-hidden="true"
            class="hidden md:block pointer-events-none select-none absolute -right-10 -bottom-10 w-64 opacity-[0.05] rotate-12" />
 
       <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
@@ -71,7 +71,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             <span class="px-3.5 py-2 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] font-bold">
               Urgente / Expressa: <strong class="text-[#0F172A]">${i(t)}</strong>
             </span>
-            <span class="text-xs text-[#64748B]">J\xE1 \xE9 cliente mensal? <a href="/login" class="font-bold text-[#FF7314] hover:underline">Acesse a \xC1rea do Cliente \u2192</a></span>
+            <span class="text-xs text-[#64748B]">J\xE1 \xE9 cliente mensal? <a href="${k}" class="font-bold text-[#FF7314] hover:underline">Acesse a \xC1rea do Cliente \u2192</a></span>
           </div>
         </div>
 
@@ -100,7 +100,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
         </div>
       </div>
     </section>
-  `}function g(e){return r.invalidField===e?"border-red-500 ring-2 ring-red-200 bg-red-50/30":"border-[#E2E8F0] bg-[#F8FAFC]"}function J(){let e=h(r.publicConfig.defaultPriceCents),t=h(r.publicConfig.expressPriceCents),o=r.draft;return`
+  `}function v(e){return r.invalidField===e?"border-red-500 ring-2 ring-red-200 bg-red-50/30":"border-[#E2E8F0] bg-[#F8FAFC]"}function ne(){let e=E(r.publicConfig.defaultPriceCents),t=E(r.publicConfig.expressPriceCents),o=r.draft;return`
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <form id="form-studio-order" novalidate class="lg:col-span-8 bg-white rounded-3xl border border-[#FFD7BA] shadow-sm p-5 sm:p-8 space-y-6">
         <div class="pb-4 border-b border-[#E2E8F0]">
@@ -114,28 +114,28 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             <div>
               <label for="st-org" class="block text-xs font-bold text-[#0F172A] mb-1">Institui\xE7\xE3o / Empresa *</label>
               <input id="st-org" name="organizationName" type="text" maxlength="120" value="${i(o.organizationName)}" placeholder="Ex: Col\xE9gio Canad\xE1 / Cl\xEDnica Vida"
-                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("organizationName")}" />
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("organizationName")}" />
             </div>
             <div>
               <label for="st-contact" class="block text-xs font-bold text-[#0F172A] mb-1">Seu Nome *</label>
               <input id="st-contact" name="contactName" type="text" maxlength="100" value="${i(o.contactName)}" placeholder="Ex: Mariana Silva"
-                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("contactName")}" />
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("contactName")}" />
             </div>
             <div>
               <label for="st-segment" class="block text-xs font-bold text-[#0F172A] mb-1">Segmento</label>
               <select id="st-segment" name="segment" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none">
-                ${M.map(a=>`<option value="${i(a)}" ${o.segment===a?"selected":""}>${i(a)}</option>`).join("")}
+                ${X.map(a=>`<option value="${i(a)}" ${o.segment===a?"selected":""}>${i(a)}</option>`).join("")}
               </select>
             </div>
             <div>
               <label for="st-wa" class="block text-xs font-bold text-[#0F172A] mb-1">WhatsApp com DDD *</label>
               <input id="st-wa" name="whatsapp" type="tel" maxlength="30" value="${i(o.whatsapp)}" placeholder="(11) 99999-9999"
-                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("whatsapp")}" />
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("whatsapp")}" />
             </div>
             <div class="sm:col-span-2">
               <label for="st-email" class="block text-xs font-bold text-[#0F172A] mb-1">E-mail para acompanhamento *</label>
               <input id="st-email" name="email" type="email" maxlength="160" value="${i(o.email)}" placeholder="contato@suaempresa.com.br"
-                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("email")}" />
+                class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("email")}" />
             </div>
           </div>
         </div>
@@ -153,7 +153,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
               Cole o link da pasta ou arquivo bruto (Google Drive, WeTransfer, Dropbox, OneDrive ou iCloud) *
             </label>
             <input id="st-raw-url" name="rawExternalUrl" type="text" value="${i(o.rawExternalUrl)}" placeholder="https://drive.google.com/drive/folders/..."
-              class="w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("rawExternalUrl")}" />
+              class="w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("rawExternalUrl")}" />
             <p class="text-[11px] text-[#475569] leading-relaxed">
               Recebemos apenas por link para preservar <strong>100% da qualidade original</strong> da sua grava\xE7\xE3o, sem compress\xE3o. No Google Drive, lembre de liberar como <em>"Qualquer pessoa com o link pode visualizar"</em>.
             </p>
@@ -165,26 +165,26 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
           <div>
             <label for="st-title" class="block text-xs font-bold text-[#0F172A] mb-1">T\xEDtulo do v\xEDdeo *</label>
             <input id="st-title" name="title" type="text" maxlength="140" value="${i(o.title)}" placeholder="Ex: Reel apresentando o novo espa\xE7o da escola"
-              class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("title")}" />
+              class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("title")}" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label for="st-obj" class="block text-xs font-bold text-[#0F172A] mb-1">Objetivo</label>
               <select id="st-obj" name="objective" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
-                ${Object.entries(U).map(([a,s])=>`<option value="${a}" ${o.objective===a?"selected":""}>${s}</option>`).join("")}
+                ${Object.entries(Z).map(([a,s])=>`<option value="${a}" ${o.objective===a?"selected":""}>${s}</option>`).join("")}
               </select>
             </div>
             <div>
               <label for="st-fmt" class="block text-xs font-bold text-[#0F172A] mb-1">Formato</label>
               <select id="st-fmt" name="format" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
-                ${Object.entries(B).map(([a,s])=>`<option value="${a}" ${o.format===a?"selected":""}>${s}</option>`).join("")}
+                ${Object.entries(U).map(([a,s])=>`<option value="${a}" ${o.format===a?"selected":""}>${s}</option>`).join("")}
               </select>
             </div>
             <div>
               <label for="st-style" class="block text-xs font-bold text-[#0F172A] mb-1">Estilo de edi\xE7\xE3o</label>
               <select id="st-style" name="editStyle" class="w-full px-3 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm">
-                ${Object.entries(P).map(([a,s])=>`<option value="${a}" ${o.editStyle===a?"selected":""}>${s}</option>`).join("")}
+                ${Object.entries(z).map(([a,s])=>`<option value="${a}" ${o.editStyle===a?"selected":""}>${s}</option>`).join("")}
               </select>
             </div>
           </div>
@@ -193,7 +193,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             <label for="st-notes" class="block text-xs font-bold text-[#0F172A] mb-1">Sobre o que \xE9 o v\xEDdeo e o que voc\xEA quer na edi\xE7\xE3o? *</label>
             <textarea id="st-notes" name="briefingNotes" rows="3" maxlength="1500"
               placeholder="Ex: Quero cortes din\xE2micos tirando pausas, legenda chamativa com as cores da minha marca e chamada final convidando para o WhatsApp."
-              class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${g("briefingNotes")}">${i(o.briefingNotes)}</textarea>
+              class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${v("briefingNotes")}">${i(o.briefingNotes)}</textarea>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -265,7 +265,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
           <p class="text-xs text-[#475569] leading-relaxed">
             Escolas e empresas com contrato mensal t\xEAm pacote fechado de Reels, calend\xE1rio editorial, Portal Exclusivo e prioridade na entrega.
           </p>
-          <a href="${y}?text=${encodeURIComponent("Ol\xE1 Gabriel! Vim pelo Est\xFAdio de Edi\xE7\xF5es e gostaria de saber sobre os planos mensais da Yuuki.")}"
+          <a href="${$}?text=${encodeURIComponent("Ol\xE1 Gabriel! Vim pelo Est\xFAdio de Edi\xE7\xF5es e gostaria de saber sobre os planos mensais da Yuuki.")}"
              target="_blank" rel="noopener noreferrer"
              class="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold">
             Consultar contrato mensal no WhatsApp \u2192
@@ -273,7 +273,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
         </div>
       </aside>
     </div>
-  `}function S(e=!1){return`
+  `}function j(e=!1){return`
     <div class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
@@ -318,11 +318,11 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                </div>
              </div>`:""}
     </div>
-  `}function W(){return r.activeOrder?`
+  `}function de(){return r.activeOrder?`
     <div class="space-y-6">
-      ${ee(r.activeOrder)}
+      ${ue(r.activeOrder)}
 
-      ${r.showLookupForm?S(!0):`<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#E2E8F0]">
+      ${r.showLookupForm?j(!0):`<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#E2E8F0]">
                <div class="flex flex-wrap items-center gap-2">
                  <span class="text-xs font-semibold text-[#64748B]">Quer consultar outro pedido ou enviar um novo v\xEDdeo?</span>
                  ${r.savedOrders.length>1?r.savedOrders.filter(e=>e.trackingCode!==r.activeOrder?.trackingCode).slice(0,3).map(e=>`
@@ -342,7 +342,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                </div>
              </div>`}
     </div>
-  `:`<div class="space-y-6">${S(!1)}</div>`}function Q(e){let t=(k[e]||k.enviado).step;return`
+  `:`<div class="space-y-6">${j(!1)}</div>`}function le(e){let t=(B[e]||B.enviado).step;return`
     <div class="grid grid-cols-4 gap-2">
       ${["1. Recebido","2. Em edi\xE7\xE3o","3. Pr\xE9via & Pix","4. Liberado em HD"].map((a,s)=>{let n=t>=s+1,c=t===s+1;return`
             <div class="space-y-1.5">
@@ -351,11 +351,11 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             </div>
           `}).join("")}
     </div>
-  `}function Z(e){let t=`${y}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de receber a edi\xE7\xE3o do v\xEDdeo "${e.title}" (${e.trackingCode}) pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki, curti muito o resultado e quero conhecer os planos de contrato mensal para ${e.organizationName}!`)}`;return`
+  `}function ce(e){let t=`${$}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de receber a edi\xE7\xE3o do v\xEDdeo "${e.title}" (${e.trackingCode}) pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki, curti muito o resultado e quero conhecer os planos de contrato mensal para ${e.organizationName}!`)}`;return`
     <section id="studio-contract-cta" class="relative overflow-hidden rounded-3xl bg-white border-2 border-[#FF7314] shadow-xl shadow-orange-950/10 p-6 sm:p-8 space-y-6">
       <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
       <div class="absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-[#FFF5EE] blur-2xl opacity-90 pointer-events-none"></div>
-      <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+      <img src="${C}" alt="" aria-hidden="true"
            class="hidden md:block pointer-events-none select-none absolute right-6 top-6 w-32 opacity-[0.07] rotate-6" />
 
       <div class="relative z-10 max-w-3xl space-y-2.5">
@@ -398,13 +398,13 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
            class="btn-shine inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-[#FF7314] hover:bg-[#E55F06] text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-[#FF7314]/30 transition-all">
           <span>Quero fechar um contrato mensal com a Yuuki \u2192</span>
         </a>
-        <a href="/#simulador"
+        <a href="${m}#simulador"
            class="inline-flex items-center justify-center px-5 py-4 rounded-2xl bg-white hover:bg-[#FFF5EE] border border-[#E2E8F0] hover:border-[#FFD7BA] text-[#0F172A] hover:text-[#FF7314] font-bold text-sm transition-colors">
           Simular retorno do plano mensal
         </a>
       </div>
     </section>
-  `}function X(e,t){let o=w(e.createdAtMs||Date.now()),a=e.rawSourceType==="link"?"Link externo (Drive / WeTransfer) recebido":`${e.rawFileName||"video-bruto.mp4"}${e.rawSizeBytes?` (${$(e.rawSizeBytes)})`:""}`,s=`${y}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de enviar o v\xEDdeo "${e.title}" pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki. C\xF3digo do pedido: ${e.trackingCode}.`)}`;return`
+  `}function pe(e,t){let o=S(e.createdAtMs||Date.now()),a=e.rawSourceType==="link"?"Link externo (Drive / WeTransfer) recebido":`${e.rawFileName||"video-bruto.mp4"}${e.rawSizeBytes?` (${P(e.rawSizeBytes)})`:""}`,s=`${$}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de enviar o v\xEDdeo "${e.title}" pelo Est\xFAdio de Edi\xE7\xF5es da Yuuki. C\xF3digo do pedido: ${e.trackingCode}.`)}`;return`
     <section id="studio-upload-confirmed" role="status" class="relative overflow-hidden rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-900/15 p-6 sm:p-8 space-y-5">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-start gap-4">
@@ -457,9 +457,9 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
         </a>
       </div>
     </section>
-  `}function ee(e){let t=k[e.status]||k.enviado,o=e.status==="liberado"&&(e.paymentStatus==="pago"||e.paymentStatus==="isento"),a=h(e.priceCents),s=r.activeAccessKey?`${window.location.origin}/estudio?codigo=${encodeURIComponent(e.trackingCode)}&chave=${encodeURIComponent(r.activeAccessKey)}`:`${window.location.origin}/estudio?codigo=${encodeURIComponent(e.trackingCode)}`,n=w(e.createdAtMs),c=w(e.releasedAtMs),u=w(e.deliveryConfirmedAtMs);return`
+  `}function ue(e){let t=B[e.status]||B.enviado,o=e.status==="liberado"&&(e.paymentStatus==="pago"||e.paymentStatus==="isento"),a=E(e.priceCents),s=r.activeAccessKey?L(`codigo=${encodeURIComponent(e.trackingCode)}&chave=${encodeURIComponent(r.activeAccessKey)}`):L(`codigo=${encodeURIComponent(e.trackingCode)}`),n=S(e.createdAtMs),c=S(e.releasedAtMs),u=S(e.deliveryConfirmedAtMs);return`
     <div class="space-y-6">
-      ${r.justSubmitted&&!e.isDemo?X(e,s):""}
+      ${r.justSubmitted&&!e.isDemo?pe(e,s):""}
 
       ${e.isDemo?`<div class="p-4 rounded-2xl bg-[#131316] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
                <div class="flex items-center gap-2">
@@ -477,13 +477,13 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-3 py-1 rounded-full bg-[#0F172A] text-white text-xs font-mono font-extrabold">${i(e.trackingCode)}</span>
               <span class="px-3 py-1 rounded-full text-xs font-bold border ${t.cls}">${t.label}</span>
-              <span class="px-2.5 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#475569]">${i(B[e.format]||e.format)}</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#475569]">${i(U[e.format]||e.format)}</span>
             </div>
             <h2 class="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A] leading-snug break-words">${i(e.title)}</h2>
             <p class="text-xs sm:text-sm text-[#64748B]">
               <strong>${i(e.organizationName)}</strong> &bull; Respons\xE1vel: ${i(e.contactName)}
               ${n?` &bull; Enviado em <strong>${i(n)}</strong>`:""}
-              ${e.desiredDate?` &bull; Prazo: <strong>${i(q(e.desiredDate))}</strong>`:""}
+              ${e.desiredDate?` &bull; Prazo: <strong>${i(ee(e.desiredDate))}</strong>`:""}
             </p>
           </div>
 
@@ -499,7 +499,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
           </div>
         </div>
 
-        ${Q(e.status)}
+        ${le(e.status)}
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-6 space-y-3">
@@ -507,7 +507,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
               <div class="min-w-0">
                 <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">\u2713 Material bruto entregue \xE0 Yuuki</p>
                 <p class="text-xs font-bold text-emerald-950 mt-0.5 break-all">
-                  ${e.rawSourceType==="link"?"Link externo recebido e vinculado ao pedido":`${i(e.rawFileName||"video-bruto.mp4")}${e.rawSizeBytes?` \u2022 ${$(e.rawSizeBytes)}`:""}`}
+                  ${e.rawSourceType==="link"?"Link externo recebido e vinculado ao pedido":`${i(e.rawFileName||"video-bruto.mp4")}${e.rawSizeBytes?` \u2022 ${P(e.rawSizeBytes)}`:""}`}
                 </p>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">Recebido</span>
@@ -517,7 +517,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
               <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">Mini-briefing enviado</p>
               <p class="text-xs sm:text-sm text-[#0F172A] leading-relaxed whitespace-pre-line">${i(e.briefingNotes)}</p>
               <p class="text-[11px] text-[#64748B] pt-1">
-                Estilo: <strong>${i(P[e.editStyle]||e.editStyle)}</strong>
+                Estilo: <strong>${i(z[e.editStyle]||e.editStyle)}</strong>
                 ${e.captionsRequested?" \u2022 Com legendas":""}
                 ${e.musicPreference?` \u2022 M\xFAsica/Ref: ${i(e.musicPreference)}`:""}
               </p>
@@ -536,7 +536,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                        <p class="text-xs sm:text-sm text-emerald-900">
                          Assista abaixo ou baixe o arquivo final em alta qualidade sem marca d'\xE1gua.${c?` Liberado em <strong>${i(c)}</strong>.`:""}
                        </p>
-                       ${e.finalFileName?`<p class="text-xs font-bold text-emerald-950 pt-1 break-all">${i(e.finalFileName)}${e.finalSizeBytes?` \u2022 ${$(e.finalSizeBytes)}`:""}</p>`:""}
+                       ${e.finalFileName?`<p class="text-xs font-bold text-emerald-950 pt-1 break-all">${i(e.finalFileName)}${e.finalSizeBytes?` \u2022 ${P(e.finalSizeBytes)}`:""}</p>`:""}
                      </div>
 
                      <div class="space-y-2">
@@ -568,7 +568,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                        </div>
                        <div class="space-y-2">
                          ${e.hasPreviewVideo?`<button type="button" data-studio-play="preview" class="w-full py-2.5 px-4 rounded-xl bg-white border border-amber-300 text-xs sm:text-sm font-bold text-[#0F172A] cursor-pointer">\u25B6 Assistir pr\xE9via com marca d'\xE1gua</button>`:""}
-                         <a href="${y}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de enviar o comprovante do pedido ${e.trackingCode} (${e.title}) no Est\xFAdio de Edi\xE7\xF5es.`)}" target="_blank" rel="noopener noreferrer"
+                         <a href="${$}?text=${encodeURIComponent(`Ol\xE1 Gabriel! Acabei de enviar o comprovante do pedido ${e.trackingCode} (${e.title}) no Est\xFAdio de Edi\xE7\xF5es.`)}" target="_blank" rel="noopener noreferrer"
                            class="block w-full text-center py-2.5 px-4 rounded-xl bg-white border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-50">
                            Avisar no WhatsApp da Yuuki \u2192
                          </a>
@@ -604,9 +604,9 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
         </div>
       </article>
 
-      ${o?Z(e):""}
+      ${o?ce(e):""}
     </div>
-  `}async function te(e){let t=r.activeOrder;if(!(!t||t.isDemo))try{let o=await m(`/api/studio/orders/${encodeURIComponent(t.id)}/access-token`,{method:"POST",body:JSON.stringify({kind:e,download:!1})});if(o.sourceType==="link"&&o.externalUrl){window.open(o.externalUrl,"_blank","noopener,noreferrer");return}let a=document.getElementById("modal-root");if(!a)return;document.body.style.overflow="hidden";let s=e==="preview";if(a.innerHTML=`
+  `}async function me(e){let t=r.activeOrder;if(!(!t||t.isDemo))try{let o=await x(`/api/studio/orders/${encodeURIComponent(t.id)}/access-token`,{method:"POST",body:JSON.stringify({kind:e,download:!1})});if(o.sourceType==="link"&&o.externalUrl){window.open(o.externalUrl,"_blank","noopener,noreferrer");return}let a=document.getElementById("modal-root");if(!a)return;document.body.style.overflow="hidden";let s=e==="preview";if(a.innerHTML=`
       <div class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" data-modal-backdrop>
         <div class="bg-white rounded-3xl border border-[#FFD7BA] shadow-2xl w-full max-w-3xl p-4 sm:p-6 my-auto space-y-4">
           <div class="flex items-start justify-between gap-3">
@@ -617,7 +617,7 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
             <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer">\u2715</button>
           </div>
           <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center select-none" oncontextmenu="return false">
-            <video id="studio-player" src="${i(o.url)}" controls ${s?'controlsList="nodownload noplaybackrate" disablePictureInPicture':""} playsinline class="w-full h-full max-h-[65vh] object-contain"></video>
+            <video id="studio-player" src="${i(y(o.url))}" controls ${s?'controlsList="nodownload noplaybackrate" disablePictureInPicture':""} playsinline class="w-full h-full max-h-[65vh] object-contain"></video>
             ${s?`<div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center overflow-hidden">
                      <div class="rotate-[-22deg] text-center space-y-3 opacity-50">
                        <p class="font-display text-xl sm:text-3xl font-extrabold tracking-widest text-white">PR\xC9VIA YUUKI</p>
@@ -633,21 +633,21 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                  </div>`}
         </div>
       </div>
-    `,a.querySelector("[data-modal-backdrop]")?.addEventListener("click",n=>{(n.target===n.currentTarget||n.target.closest("[data-close-modal]"))&&F()}),s){let n=a.querySelector("#studio-player");n?.addEventListener("timeupdate",()=>{n.duration>18&&n.currentTime>15&&(n.pause(),n.currentTime=0,l("Pr\xE9via limitada a 15s. Pague via Pix para liberar o v\xEDdeo completo em HD!","info"))}),a.querySelector("#btn-player-pay")?.addEventListener("click",()=>{F(),R()})}else a.querySelector("#btn-player-dl")?.addEventListener("click",()=>j(e))}catch(o){l(o?.message||"Erro ao abrir player.","error")}}async function j(e){let t=r.activeOrder;if(!(!t||t.isDemo))try{let o=await m(`/api/studio/orders/${encodeURIComponent(t.id)}/access-token`,{method:"POST",body:JSON.stringify({kind:e,download:!0})});if(o.sourceType==="link"&&o.externalUrl){window.open(o.externalUrl,"_blank","noopener,noreferrer");return}let a=document.createElement("a");a.href=o.url,a.download=o.fileName||"video-yuuki-hd.mp4",document.body.appendChild(a),a.click(),a.remove(),l("Download em HD iniciado!")}catch(o){l(o?.message||"N\xE3o foi poss\xEDvel baixar agora.","error")}}async function R(){let e=r.activeOrder;if(!e||e.isDemo)return;let t=document.getElementById("modal-root");if(t){document.body.style.overflow="hidden",t.innerHTML=`
+    `,a.querySelector("[data-modal-backdrop]")?.addEventListener("click",n=>{(n.target===n.currentTarget||n.target.closest("[data-close-modal]"))&&w()}),s){let n=a.querySelector("#studio-player");n?.addEventListener("timeupdate",()=>{n.duration>18&&n.currentTime>15&&(n.pause(),n.currentTime=0,l("Pr\xE9via limitada a 15s. Pague via Pix para liberar o v\xEDdeo completo em HD!","info"))}),a.querySelector("#btn-player-pay")?.addEventListener("click",()=>{w(),G()})}else a.querySelector("#btn-player-dl")?.addEventListener("click",()=>Y(e))}catch(o){l(o?.message||"Erro ao abrir player.","error")}}async function Y(e){let t=r.activeOrder;if(!(!t||t.isDemo))try{let o=await x(`/api/studio/orders/${encodeURIComponent(t.id)}/access-token`,{method:"POST",body:JSON.stringify({kind:e,download:!0})});if(o.sourceType==="link"&&o.externalUrl){window.open(o.externalUrl,"_blank","noopener,noreferrer");return}let a=document.createElement("a");a.href=y(o.url),a.download=o.fileName||"video-yuuki-hd.mp4",document.body.appendChild(a),a.click(),a.remove(),l("Download em HD iniciado!")}catch(o){l(o?.message||"N\xE3o foi poss\xEDvel baixar agora.","error")}}async function G(){let e=r.activeOrder;if(!e||e.isDemo)return;let t=document.getElementById("modal-root");if(t){document.body.style.overflow="hidden",t.innerHTML=`
     <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop>
       <div class="bg-white rounded-3xl border border-[#FFD7BA] p-8 text-center space-y-3 max-w-sm w-full">
         <div class="w-8 h-8 mx-auto rounded-full border-2 border-[#FF7314] border-t-transparent animate-spin"></div>
         <p class="text-sm font-bold text-[#0F172A]">Gerando QR Code Pix...</p>
       </div>
     </div>
-  `;try{let o=await m(`/api/studio/orders/${encodeURIComponent(e.id)}/payment-info`,{method:"GET"}),a=null;t.innerHTML=`
+  `;try{let o=await x(`/api/studio/orders/${encodeURIComponent(e.id)}/payment-info`,{method:"GET"}),a=null;t.innerHTML=`
       <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" data-modal-backdrop>
         <div class="bg-white rounded-3xl border border-[#FFD7BA] shadow-2xl w-full max-w-lg p-5 sm:p-7 my-auto space-y-4 max-h-[calc(100dvh-1.5rem)] overflow-y-auto">
           <div class="flex items-start justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
             <div>
               <span class="inline-flex px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[10px] font-extrabold uppercase tracking-wider">Pagamento Pix \u2014 Libera\xE7\xE3o em HD</span>
               <h2 class="mt-1.5 font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">${i(e.title)}</h2>
-              <p class="text-xs text-[#64748B] mt-0.5">Valor: <strong class="text-[#FF7314] text-sm">${i(h(o.priceCents))}</strong> &bull; Pedido <span class="font-mono">${i(e.trackingCode)}</span></p>
+              <p class="text-xs text-[#64748B] mt-0.5">Valor: <strong class="text-[#FF7314] text-sm">${i(E(o.priceCents))}</strong> &bull; Pedido <span class="font-mono">${i(e.trackingCode)}</span></p>
             </div>
             <button type="button" data-close-modal class="p-2 rounded-xl text-[#475569] hover:bg-slate-100 cursor-pointer shrink-0">\u2715</button>
           </div>
@@ -688,9 +688,9 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
                  </div>`:""}
         </div>
       </div>
-    `,t.querySelector("[data-modal-backdrop]")?.addEventListener("click",s=>{(s.target===s.currentTarget||s.target.closest("[data-close-modal]"))&&F()}),t.querySelector("#btn-copy-pix")?.addEventListener("click",()=>E(o.pixPayload,"C\xF3digo Pix copiado!")),t.querySelector("#input-studio-receipt")?.addEventListener("change",s=>{let n=s.target.files?.[0];if(n){if(n.size>5242880){l("Comprovante deve ter at\xE9 5 MB.","error");return}a=n,t.querySelector("#studio-receipt-label").textContent=`\u2713 ${n.name} (${$(n.size)})`}}),t.querySelector("#form-studio-proof")?.addEventListener("submit",async s=>{s.preventDefault();let n=new FormData(s.currentTarget),c=t.querySelector("#btn-submit-proof");c.disabled=!0,c.textContent="Enviando comprovante...";try{a&&await Y({orderId:e.id,kind:"receipt",file:a});let u=await m(`/api/studio/orders/${encodeURIComponent(e.id)}/submit-payment-proof`,{method:"POST",body:JSON.stringify({receiptNote:String(n.get("receiptNote")||"").trim()})});r.activeOrder=u.order,l("Comprovante enviado! Assim que o Gabriel confirmar, seu v\xEDdeo libera em HD."),F(),d()}catch(u){l(u?.message||"Erro ao enviar comprovante.","error"),c.disabled=!1,c.textContent="\u2713 J\xE1 fiz o pagamento \u2014 Enviar p/ Libera\xE7\xE3o"}}),t.querySelector("#btn-studio-sandbox-pay")?.addEventListener("click",async()=>{try{let s=await m(`/api/studio/orders/${encodeURIComponent(e.id)}/sandbox-pay`,{method:"POST",body:JSON.stringify({})});r.activeOrder=s.order,l("Pagamento de teste confirmado! V\xEDdeo final em HD liberado agora!"),F(),d()}catch(s){l(s?.message||"Erro no pagamento de teste.","error")}})}catch(o){l(o?.message||"Erro ao abrir pagamento.","error"),F()}}}function d(){let e=document.getElementById("studio-root");e&&(e.innerHTML=`
-    ${K()}
-    ${G()}
+    `,t.querySelector("[data-modal-backdrop]")?.addEventListener("click",s=>{(s.target===s.currentTarget||s.target.closest("[data-close-modal]"))&&w()}),t.querySelector("#btn-copy-pix")?.addEventListener("click",()=>D(o.pixPayload,"C\xF3digo Pix copiado!")),t.querySelector("#input-studio-receipt")?.addEventListener("change",s=>{let n=s.target.files?.[0];if(n){if(n.size>Q){l("Comprovante deve ter at\xE9 5 MB.","error");return}a=n,t.querySelector("#studio-receipt-label").textContent=`\u2713 ${n.name} (${P(n.size)})`}}),t.querySelector("#form-studio-proof")?.addEventListener("submit",async s=>{s.preventDefault();let n=new FormData(s.currentTarget),c=t.querySelector("#btn-submit-proof");c.disabled=!0,c.textContent="Enviando comprovante...";try{a&&await ae({orderId:e.id,kind:"receipt",file:a});let u=await x(`/api/studio/orders/${encodeURIComponent(e.id)}/submit-payment-proof`,{method:"POST",body:JSON.stringify({receiptNote:String(n.get("receiptNote")||"").trim()})});r.activeOrder=u.order,l("Comprovante enviado! Assim que o Gabriel confirmar, seu v\xEDdeo libera em HD."),w(),d()}catch(u){l(u?.message||"Erro ao enviar comprovante.","error"),c.disabled=!1,c.textContent="\u2713 J\xE1 fiz o pagamento \u2014 Enviar p/ Libera\xE7\xE3o"}}),t.querySelector("#btn-studio-sandbox-pay")?.addEventListener("click",async()=>{try{let s=await x(`/api/studio/orders/${encodeURIComponent(e.id)}/sandbox-pay`,{method:"POST",body:JSON.stringify({})});r.activeOrder=s.order,l("Pagamento de teste confirmado! V\xEDdeo final em HD liberado agora!"),w(),d()}catch(s){l(s?.message||"Erro no pagamento de teste.","error")}})}catch(o){l(o?.message||"Erro ao abrir pagamento.","error"),w()}}}function d(){let e=document.getElementById("studio-root");e&&(e.innerHTML=`
+    ${se()}
+    ${ie()}
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       <div class="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-3">
         <button type="button" data-studio-tab="new"
@@ -704,16 +704,16 @@ var y="https://wa.me/5511989594217";var D="yuuki_studio_saved_orders_v1",k={envi
         </button>
       </div>
 
-      ${r.tab==="new"?J():W()}
+      ${r.tab==="new"?ne():de()}
     </main>
 
     <footer class="border-t border-[#E2E8F0] bg-white mt-12">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
         <p>&copy; ${new Date().getFullYear()} Yuuki | Marketing Educacional &bull; Est\xFAdio de Edi\xE7\xF5es &bull; CNPJ: 65.564.010/0001-03</p>
         <div class="flex items-center gap-4 font-semibold">
-          <a href="/" class="hover:text-[#FF7314]">Site Principal</a>
-          <a href="/login" class="text-[#FF7314] hover:text-[#E55F06]">\xC1rea do Cliente (Contratos Mensais)</a>
+          <a href="${m}" class="hover:text-[#FF7314]">Site Principal</a>
+          <a href="${k}" class="text-[#FF7314] hover:text-[#E55F06]">\xC1rea do Cliente (Contratos Mensais)</a>
         </div>
       </div>
     </footer>
-  `,ae())}async function A({trackingCode:e,accessKey:t="",contactVerify:o=""}){r.lookupLoading=!0,r.lookupError="",d();try{let a=await m("/api/studio/lookup",{method:"POST",body:JSON.stringify({trackingCode:e,accessKey:t,contactVerify:o})});r.activeOrder=a.order,r.activeSessionToken=a.sessionToken||"",t&&(r.activeAccessKey=t),r.tab="track",r.justSubmitted=!1,r.showLookupForm=!1,O({id:a.order.id,trackingCode:a.order.trackingCode,accessKey:t||r.activeAccessKey,title:a.order.title,organizationName:a.order.organizationName})}catch(a){r.lookupError=a?.message||"Pedido n\xE3o encontrado."}finally{r.lookupLoading=!1,d()}}async function oe(){if(!(!r.activeOrder||r.activeOrder.isDemo))try{let e=await m(`/api/studio/orders/${encodeURIComponent(r.activeOrder.id)}`,{method:"GET"});r.activeOrder=e.order,l("Status atualizado!"),d()}catch(e){l(e?.message||"N\xE3o foi poss\xEDvel atualizar agora.","error")}}function v(){let e=document.getElementById("form-studio-order");if(!e)return;let t=new FormData(e);r.draft={organizationName:String(t.get("organizationName")||""),contactName:String(t.get("contactName")||""),segment:String(t.get("segment")||"Escola / Col\xE9gio"),whatsapp:String(t.get("whatsapp")||""),email:String(t.get("email")||""),rawExternalUrl:String(t.get("rawExternalUrl")||""),title:String(t.get("title")||""),objective:String(t.get("objective")||"matriculas"),format:String(t.get("format")||"reels"),editStyle:String(t.get("editStyle")||"dinamico"),briefingNotes:String(t.get("briefingNotes")||""),musicPreference:String(t.get("musicPreference")||""),desiredDate:String(t.get("desiredDate")||""),urgency:String(t.get("urgency")||"normal"),captionsRequested:e.querySelector('input[name="captionsRequested"]')?.checked!==!1}}function re(e){let t={organizationName:"st-org",contactName:"st-contact",whatsapp:"st-wa",email:"st-email",video:"studio-dropzone",rawExternalUrl:"st-raw-url",title:"st-title",briefingNotes:"st-notes"},o=document.getElementById(t[e]||"studio-form-error");o&&(o.scrollIntoView({behavior:"smooth",block:"center"}),typeof o.focus=="function"&&o.tagName!=="LABEL"&&o.focus({preventScroll:!0}))}function ae(){document.getElementById("btn-mobile-menu")?.addEventListener("click",()=>{v(),r.mobileMenuOpen=!r.mobileMenuOpen,d()}),document.querySelectorAll("[data-studio-tab]").forEach(t=>{t.addEventListener("click",()=>{v(),r.tab=t.dataset.studioTab,r.lookupError="",r.tab==="new"&&(r.justSubmitted=!1),d()})}),document.querySelectorAll('[data-action="open-demo-delivery"]').forEach(t=>{t.addEventListener("click",()=>{v(),r.activeOrder=N(),r.tab="track",r.justSubmitted=!1,r.showLookupForm=!1,r.lookupError="",d(),document.getElementById("studio-delivery-confirmation-box")?.scrollIntoView({behavior:"smooth",block:"center"})})});let e=document.getElementById("form-studio-order");e?.addEventListener("input",t=>{t.target&&t.target.id==="st-wa"&&(t.target.value=H(t.target.value)),v(),r.invalidField&&t.target?.name===r.invalidField&&(r.invalidField="",r.formError="",t.target.classList.remove("border-red-500","ring-2","ring-red-200","bg-red-50/30"),t.target.classList.add("border-[#E2E8F0]","bg-[#F8FAFC]"),document.getElementById("studio-form-error")?.classList.add("hidden"))}),e?.addEventListener("change",()=>v()),e?.addEventListener("submit",async t=>{t.preventDefault(),v();let o=r.draft,a=(p,f)=>{r.invalidField=p,r.formError=f,l(f,"error"),d(),re(p)};if(!o.organizationName.trim())return a("organizationName","Preencha o nome da escola, institui\xE7\xE3o ou empresa.");if(!o.contactName.trim())return a("contactName","Preencha o seu nome (respons\xE1vel pelo pedido).");if(o.whatsapp.replace(/\D/g,"").length<10)return a("whatsapp","Informe um WhatsApp v\xE1lido com DDD (ex: (11) 99999-9999).");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return a("email","Informe um e-mail v\xE1lido para acompanhamento do pedido.");let s=T(o.rawExternalUrl);if(!_(s))return a("rawExternalUrl","Cole um link v\xE1lido do Google Drive, WeTransfer, Dropbox, OneDrive ou iCloud.");if(r.draft.rawExternalUrl=s,!o.title.trim())return a("title","Informe um t\xEDtulo para o v\xEDdeo.");if(!o.briefingNotes.trim())return a("briefingNotes","Escreva um breve mini-briefing explicando o que voc\xEA deseja na edi\xE7\xE3o.");r.formError="",r.invalidField="",r.submitting=!0;let n=document.getElementById("btn-submit-studio"),c=document.getElementById("studio-progress-box"),u=document.getElementById("studio-progress-label"),x=document.getElementById("studio-progress-pct"),b=document.getElementById("studio-progress-bar");n&&(n.disabled=!0,n.textContent="Enviando pedido..."),c&&(c.classList.remove("hidden"),u&&(u.textContent="Registrando seu pedido no Est\xFAdio Yuuki..."),x&&(x.textContent="45%"),b&&(b.style.width="45%"));try{let p=await m("/api/studio/orders",{method:"POST",body:JSON.stringify({organizationName:o.organizationName.trim(),contactName:o.contactName.trim(),segment:o.segment||"Escola / Col\xE9gio",whatsapp:o.whatsapp.trim(),email:o.email.trim(),title:o.title.trim(),objective:o.objective||"autoridade",format:o.format||"reels",editStyle:o.editStyle||"dinamico",briefingNotes:o.briefingNotes.trim(),musicPreference:o.musicPreference.trim(),desiredDate:o.desiredDate.trim(),urgency:o.urgency||"normal",captionsRequested:!!o.captionsRequested,rawSourceType:"link",rawExternalUrl:s})});r.activeSessionToken=p.sessionToken||"",r.activeAccessKey=p.accessKey||"";let f=p.order;b&&x&&u&&(u.textContent="Pedido confirmado!",x.textContent="100%",b.style.width="100%"),r.activeOrder=f,r.formError="",r.invalidField="",r.draft=L(),r.tab="track",r.justSubmitted=!0,r.lastEmailSent=!!p.emailSent,r.showLookupForm=!1,O({id:p.id,trackingCode:p.trackingCode,accessKey:p.accessKey,title:f.title,organizationName:f.organizationName});let z=`/estudio?codigo=${encodeURIComponent(p.trackingCode)}&chave=${encodeURIComponent(p.accessKey)}`;window.history.replaceState({},"",z),l(`V\xEDdeo entregue com sucesso! Protocolo: ${p.trackingCode}`),r.submitting=!1,d(),window.scrollTo({top:0,behavior:"smooth"});return}catch(p){let f=p?.message||"Erro ao enviar v\xEDdeo. Verifique sua conex\xE3o e tente novamente.";r.formError=f,l(f,"error"),r.submitting=!1,d(),document.getElementById("studio-form-error")?.scrollIntoView({behavior:"smooth",block:"center"})}}),document.getElementById("form-studio-lookup")?.addEventListener("submit",async t=>{t.preventDefault();let o=new FormData(t.currentTarget);await A({trackingCode:String(o.get("trackingCode")||"").trim(),contactVerify:String(o.get("contactVerify")||"").trim()})}),document.getElementById("btn-toggle-lookup")?.addEventListener("click",()=>{r.showLookupForm=!r.showLookupForm,r.lookupError="",d()}),document.querySelectorAll("[data-open-saved]").forEach(t=>{t.addEventListener("click",async()=>{let o=t.dataset.openSaved,a=r.savedOrders.find(s=>s.trackingCode===o);if(a?.accessKey)await A({trackingCode:a.trackingCode,accessKey:a.accessKey});else{r.showLookupForm=!0,d();let s=document.getElementById("lk-code");s&&(s.value=o,s.focus())}})}),document.querySelectorAll("[data-copy-code]").forEach(t=>{t.addEventListener("click",()=>{E(t.dataset.copyCode,`C\xF3digo ${t.dataset.copyCode} copiado!`)})}),document.getElementById("btn-copy-confirm-link")?.addEventListener("click",t=>{E(t.currentTarget.dataset.link||window.location.href,"Link de acompanhamento copiado!")}),document.getElementById("btn-refresh-order")?.addEventListener("click",oe),document.getElementById("btn-copy-order-link")?.addEventListener("click",t=>{E(t.currentTarget.dataset.link||window.location.href,"Link de acompanhamento copiado!")}),document.getElementById("btn-open-checkout")?.addEventListener("click",R),document.querySelectorAll("[data-studio-play]").forEach(t=>{t.addEventListener("click",()=>te(t.dataset.studioPlay))}),document.querySelectorAll("[data-studio-download]").forEach(t=>{t.addEventListener("click",()=>j(t.dataset.studioDownload))}),document.getElementById("form-confirm-delivery")?.addEventListener("submit",async t=>{t.preventDefault();let o=r.activeOrder;if(!o)return;let a=new FormData(t.currentTarget),s=String(a.get("deliveryFeedback")||"").trim();if(o.isDemo){r.activeOrder={...o,deliveryConfirmedAtMs:Date.now(),deliveryFeedback:s||"Recebimento confirmado! Edi\xE7\xE3o ficou excelente."},l("Entrega confirmada! (Exemplo interativo)"),d();return}r.confirmingDelivery=!0,d();try{let n=await m(`/api/studio/orders/${encodeURIComponent(o.id)}/confirm-delivery`,{method:"POST",body:JSON.stringify({feedback:s})});r.activeOrder=n.order,l("Recebimento da entrega confirmado com sucesso!")}catch(n){l(n?.message||"Erro ao confirmar entrega.","error")}finally{r.confirmingDelivery=!1,d()}})}async function se(){d();try{let a=await fetch("/api/studio/public-config").then(s=>s.json());a&&a.ok&&(v(),r.publicConfig={...r.publicConfig,...a},d())}catch{}let e=new URLSearchParams(window.location.search),t=e.get("codigo")||e.get("pedido")||"",o=e.get("chave")||"";if(e.get("demo")==="1"){r.activeOrder=N(),r.tab="track",r.showLookupForm=!1,d();return}if(t&&o)await A({trackingCode:t,accessKey:o});else if(t){r.tab="track",r.showLookupForm=!0,d();let a=document.getElementById("lk-code");a&&(a.value=t)}}se();
+  `,fe())}async function O({trackingCode:e,accessKey:t="",contactVerify:o=""}){r.lookupLoading=!0,r.lookupError="",d();try{let a=await x("/api/studio/lookup",{method:"POST",body:JSON.stringify({trackingCode:e,accessKey:t,contactVerify:o})});r.activeOrder=a.order,r.activeSessionToken=a.sessionToken||"",t&&(r.activeAccessKey=t),r.tab="track",r.justSubmitted=!1,r.showLookupForm=!1,H({id:a.order.id,trackingCode:a.order.trackingCode,accessKey:t||r.activeAccessKey,title:a.order.title,organizationName:a.order.organizationName})}catch(a){r.lookupError=a?.message||"Pedido n\xE3o encontrado."}finally{r.lookupLoading=!1,d()}}async function xe(){if(!(!r.activeOrder||r.activeOrder.isDemo))try{let e=await x(`/api/studio/orders/${encodeURIComponent(r.activeOrder.id)}`,{method:"GET"});r.activeOrder=e.order,l("Status atualizado!"),d()}catch(e){l(e?.message||"N\xE3o foi poss\xEDvel atualizar agora.","error")}}function F(){let e=document.getElementById("form-studio-order");if(!e)return;let t=new FormData(e);r.draft={organizationName:String(t.get("organizationName")||""),contactName:String(t.get("contactName")||""),segment:String(t.get("segment")||"Escola / Col\xE9gio"),whatsapp:String(t.get("whatsapp")||""),email:String(t.get("email")||""),rawExternalUrl:String(t.get("rawExternalUrl")||""),title:String(t.get("title")||""),objective:String(t.get("objective")||"matriculas"),format:String(t.get("format")||"reels"),editStyle:String(t.get("editStyle")||"dinamico"),briefingNotes:String(t.get("briefingNotes")||""),musicPreference:String(t.get("musicPreference")||""),desiredDate:String(t.get("desiredDate")||""),urgency:String(t.get("urgency")||"normal"),captionsRequested:e.querySelector('input[name="captionsRequested"]')?.checked!==!1}}function be(e){let t={organizationName:"st-org",contactName:"st-contact",whatsapp:"st-wa",email:"st-email",video:"studio-dropzone",rawExternalUrl:"st-raw-url",title:"st-title",briefingNotes:"st-notes"},o=document.getElementById(t[e]||"studio-form-error");o&&(o.scrollIntoView({behavior:"smooth",block:"center"}),typeof o.focus=="function"&&o.tagName!=="LABEL"&&o.focus({preventScroll:!0}))}function fe(){document.getElementById("btn-mobile-menu")?.addEventListener("click",()=>{F(),r.mobileMenuOpen=!r.mobileMenuOpen,d()}),document.querySelectorAll("[data-studio-tab]").forEach(t=>{t.addEventListener("click",()=>{F(),r.tab=t.dataset.studioTab,r.lookupError="",r.tab==="new"&&(r.justSubmitted=!1),d()})}),document.querySelectorAll('[data-action="open-demo-delivery"]').forEach(t=>{t.addEventListener("click",()=>{F(),r.activeOrder=q(),r.tab="track",r.justSubmitted=!1,r.showLookupForm=!1,r.lookupError="",d(),document.getElementById("studio-delivery-confirmation-box")?.scrollIntoView({behavior:"smooth",block:"center"})})});let e=document.getElementById("form-studio-order");e?.addEventListener("input",t=>{t.target&&t.target.id==="st-wa"&&(t.target.value=oe(t.target.value)),F(),r.invalidField&&t.target?.name===r.invalidField&&(r.invalidField="",r.formError="",t.target.classList.remove("border-red-500","ring-2","ring-red-200","bg-red-50/30"),t.target.classList.add("border-[#E2E8F0]","bg-[#F8FAFC]"),document.getElementById("studio-form-error")?.classList.add("hidden"))}),e?.addEventListener("change",()=>F()),e?.addEventListener("submit",async t=>{t.preventDefault(),F();let o=r.draft,a=(p,g)=>{r.invalidField=p,r.formError=g,l(g,"error"),d(),be(p)};if(!o.organizationName.trim())return a("organizationName","Preencha o nome da escola, institui\xE7\xE3o ou empresa.");if(!o.contactName.trim())return a("contactName","Preencha o seu nome (respons\xE1vel pelo pedido).");if(o.whatsapp.replace(/\D/g,"").length<10)return a("whatsapp","Informe um WhatsApp v\xE1lido com DDD (ex: (11) 99999-9999).");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return a("email","Informe um e-mail v\xE1lido para acompanhamento do pedido.");let s=_(o.rawExternalUrl);if(!te(s))return a("rawExternalUrl","Cole um link v\xE1lido do Google Drive, WeTransfer, Dropbox, OneDrive ou iCloud.");if(r.draft.rawExternalUrl=s,!o.title.trim())return a("title","Informe um t\xEDtulo para o v\xEDdeo.");if(!o.briefingNotes.trim())return a("briefingNotes","Escreva um breve mini-briefing explicando o que voc\xEA deseja na edi\xE7\xE3o.");r.formError="",r.invalidField="",r.submitting=!0;let n=document.getElementById("btn-submit-studio"),c=document.getElementById("studio-progress-box"),u=document.getElementById("studio-progress-label"),b=document.getElementById("studio-progress-pct"),f=document.getElementById("studio-progress-bar");n&&(n.disabled=!0,n.textContent="Enviando pedido..."),c&&(c.classList.remove("hidden"),u&&(u.textContent="Registrando seu pedido no Est\xFAdio Yuuki..."),b&&(b.textContent="45%"),f&&(f.style.width="45%"));try{let p=await x("/api/studio/orders",{method:"POST",body:JSON.stringify({organizationName:o.organizationName.trim(),contactName:o.contactName.trim(),segment:o.segment||"Escola / Col\xE9gio",whatsapp:o.whatsapp.trim(),email:o.email.trim(),title:o.title.trim(),objective:o.objective||"autoridade",format:o.format||"reels",editStyle:o.editStyle||"dinamico",briefingNotes:o.briefingNotes.trim(),musicPreference:o.musicPreference.trim(),desiredDate:o.desiredDate.trim(),urgency:o.urgency||"normal",captionsRequested:!!o.captionsRequested,rawSourceType:"link",rawExternalUrl:s})});r.activeSessionToken=p.sessionToken||"",r.activeAccessKey=p.accessKey||"";let g=p.order;f&&b&&u&&(u.textContent="Pedido confirmado!",b.textContent="100%",f.style.width="100%"),r.activeOrder=g,r.formError="",r.invalidField="",r.draft=M(),r.tab="track",r.justSubmitted=!0,r.lastEmailSent=!!p.emailSent,r.showLookupForm=!1,H({id:p.id,trackingCode:p.trackingCode,accessKey:p.accessKey,title:g.title,organizationName:g.organizationName});let K=`${A}?codigo=${encodeURIComponent(p.trackingCode)}&chave=${encodeURIComponent(p.accessKey)}`;window.history.replaceState({},"",K),l(`V\xEDdeo entregue com sucesso! Protocolo: ${p.trackingCode}`),r.submitting=!1,d(),window.scrollTo({top:0,behavior:"smooth"});return}catch(p){let g=p?.message||"Erro ao enviar v\xEDdeo. Verifique sua conex\xE3o e tente novamente.";r.formError=g,l(g,"error"),r.submitting=!1,d(),document.getElementById("studio-form-error")?.scrollIntoView({behavior:"smooth",block:"center"})}}),document.getElementById("form-studio-lookup")?.addEventListener("submit",async t=>{t.preventDefault();let o=new FormData(t.currentTarget);await O({trackingCode:String(o.get("trackingCode")||"").trim(),contactVerify:String(o.get("contactVerify")||"").trim()})}),document.getElementById("btn-toggle-lookup")?.addEventListener("click",()=>{r.showLookupForm=!r.showLookupForm,r.lookupError="",d()}),document.querySelectorAll("[data-open-saved]").forEach(t=>{t.addEventListener("click",async()=>{let o=t.dataset.openSaved,a=r.savedOrders.find(s=>s.trackingCode===o);if(a?.accessKey)await O({trackingCode:a.trackingCode,accessKey:a.accessKey});else{r.showLookupForm=!0,d();let s=document.getElementById("lk-code");s&&(s.value=o,s.focus())}})}),document.querySelectorAll("[data-copy-code]").forEach(t=>{t.addEventListener("click",()=>{D(t.dataset.copyCode,`C\xF3digo ${t.dataset.copyCode} copiado!`)})}),document.getElementById("btn-copy-confirm-link")?.addEventListener("click",t=>{D(t.currentTarget.dataset.link||window.location.href,"Link de acompanhamento copiado!")}),document.getElementById("btn-refresh-order")?.addEventListener("click",xe),document.getElementById("btn-copy-order-link")?.addEventListener("click",t=>{D(t.currentTarget.dataset.link||window.location.href,"Link de acompanhamento copiado!")}),document.getElementById("btn-open-checkout")?.addEventListener("click",G),document.querySelectorAll("[data-studio-play]").forEach(t=>{t.addEventListener("click",()=>me(t.dataset.studioPlay))}),document.querySelectorAll("[data-studio-download]").forEach(t=>{t.addEventListener("click",()=>Y(t.dataset.studioDownload))}),document.getElementById("form-confirm-delivery")?.addEventListener("submit",async t=>{t.preventDefault();let o=r.activeOrder;if(!o)return;let a=new FormData(t.currentTarget),s=String(a.get("deliveryFeedback")||"").trim();if(o.isDemo){r.activeOrder={...o,deliveryConfirmedAtMs:Date.now(),deliveryFeedback:s||"Recebimento confirmado! Edi\xE7\xE3o ficou excelente."},l("Entrega confirmada! (Exemplo interativo)"),d();return}r.confirmingDelivery=!0,d();try{let n=await x(`/api/studio/orders/${encodeURIComponent(o.id)}/confirm-delivery`,{method:"POST",body:JSON.stringify({feedback:s})});r.activeOrder=n.order,l("Recebimento da entrega confirmado com sucesso!")}catch(n){l(n?.message||"Erro ao confirmar entrega.","error")}finally{r.confirmingDelivery=!1,d()}})}async function ge(){d();try{let a=await fetch(y("/api/studio/public-config")).then(s=>s.json());a&&a.ok&&(F(),r.publicConfig={...r.publicConfig,...a},d())}catch{}let e=new URLSearchParams(window.location.search),t=e.get("codigo")||e.get("pedido")||"",o=e.get("chave")||"";if(e.get("demo")==="1"){r.activeOrder=q(),r.tab="track",r.showLookupForm=!1,d();return}if(t&&o)await O({trackingCode:t,accessKey:o});else if(t){r.tab="track",r.showLookupForm=!0,d();let a=document.getElementById("lk-code");a&&(a.value=t)}}ge();

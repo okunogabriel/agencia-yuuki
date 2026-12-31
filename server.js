@@ -85,9 +85,28 @@ app.use((req, res, next) => {
   next();
 });
 
-// Block search indexing on all API routes and enforce global API rate limit
+const ALLOWED_CORS_ORIGINS = new Set([
+  'https://okunogabriel.github.io',
+  'https://agencia-yuuki-166693765891.us-east1.run.app',
+  'https://agencia-yuuki-wdzim5dona-ue.a.run.app',
+  'https://plataforma-teste-166693765891.us-east1.run.app',
+  'https://plataforma-teste-wdzim5dona-ue.a.run.app',
+]);
+
+// Block search indexing on all API routes, enforce strict CORS allowlist, and apply rate limit
 app.use('/api', (req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  const origin = String(req.headers.origin || '').trim();
+  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-studio-token,x-studio-key');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
   if (req.path === '/health') return next();
   return globalApiLimit(req, res, next);
 });

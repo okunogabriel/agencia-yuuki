@@ -22,6 +22,7 @@ import {
   createAdminStudioController,
   formatBrl,
 } from './admin-studio.js';
+import { IS_GH_PAGES, SITE_HOME, STUDIO_URL, LOGO_URL, apiUrl } from './runtime-config.js';
 
 const ADMIN_EMAIL = 'gabriel.yuuki.okuno@gmail.com';
 const CLIENT_LOGIN_DOMAIN = 'clientes.yuukimarketing.com';
@@ -806,7 +807,7 @@ async function handleUnifiedPasswordSignIn(loginInput, password) {
     state.previewClientId = null;
     state.adminSelectedClientId = null;
     state.clientTab = 'calendar';
-    window.history.replaceState({}, '', state.isAdmin ? '/admin' : '/portal');
+    if (!IS_GH_PAGES) window.history.replaceState({}, '', state.isAdmin ? '/admin' : '/portal');
     attachListeners(cred.user);
   } catch (err) {
     state.authError = mapAuthErrorMessage(err);
@@ -822,7 +823,7 @@ async function provisionClientAuthPassword(email, password, displayName) {
     throw new Error('Faça login como administrador primeiro.');
   }
   const idToken = await state.user.getIdToken();
-  const resp = await fetch('/api/admin/provision-client-auth', {
+  const resp = await fetch(apiUrl('/api/admin/provision-client-auth'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -1892,7 +1893,7 @@ function renderUnifiedLoginScreen() {
     <div class="min-h-screen flex flex-col lg:flex-row bg-white">
       <div class="w-full lg:w-1/2 flex flex-col justify-between px-5 sm:px-10 lg:px-14 py-6 sm:py-8">
         <div class="flex items-center justify-between gap-2">
-          <a href="/" class="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">
+          <a href="${SITE_HOME}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#FF7314] transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             <span>Voltar para o site</span>
           </a>
@@ -1900,7 +1901,7 @@ function renderUnifiedLoginScreen() {
 
         <div class="w-full max-w-md mx-auto my-10 lg:my-auto">
           <div class="flex items-center justify-between gap-3 mb-5">
-            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-10 w-auto object-contain lg:hidden" />
+            <img src="${LOGO_URL}" alt="Logo Yuuki" class="h-10 w-auto object-contain lg:hidden" />
             <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-xs font-bold uppercase tracking-wider">
               <span class="w-1.5 h-1.5 rounded-full bg-[#FF7314]"></span>
               Portal Yuuki
@@ -1974,11 +1975,11 @@ function renderUnifiedLoginScreen() {
 
       <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#FFF5EE] via-white to-[#FFF5EE] border-l border-[#FFD7BA] flex-col justify-between p-12 xl:p-16">
         <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
-        <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+        <img src="${LOGO_URL}" alt="" aria-hidden="true"
              class="pointer-events-none select-none absolute -right-12 -bottom-12 w-80 opacity-[0.06] rotate-12" />
 
         <div class="relative z-10 flex items-center justify-between">
-          <img src="/logo-yuuki.png" alt="Yuuki" class="h-10 w-auto object-contain" />
+          <img src="${LOGO_URL}" alt="Yuuki" class="h-10 w-auto object-contain" />
           <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#FFD7BA] text-xs font-bold text-[#FF7314] shadow-xs">
             <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse"></span>
             Portal Exclusivo
@@ -2047,8 +2048,8 @@ function renderTopBar() {
         </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
-              <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-10 w-auto object-contain" />
+            <a href="${SITE_HOME}" class="shrink-0" aria-label="Yuuki — Site principal">
+              <img src="${LOGO_URL}" alt="Logo Yuuki" class="h-9 sm:h-10 w-auto object-contain" />
             </a>
             <div class="inline-flex items-center p-1 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA]">
               <button type="button" data-nav-view="open-client:/portal?preview=1"
@@ -2070,7 +2071,7 @@ function renderTopBar() {
           </div>
 
           <div class="flex items-center gap-2">
-            <a href="/" class="hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
+            <a href="${SITE_HOME}" class="hidden sm:inline-flex items-center px-3 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
               Site Principal
             </a>
           </div>
@@ -2089,8 +2090,8 @@ function renderTopBar() {
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <a href="/" class="shrink-0" aria-label="Yuuki — Site principal">
-            <img src="/logo-yuuki.png" alt="Logo Yuuki" class="h-9 sm:h-11 w-auto object-contain" />
+          <a href="${SITE_HOME}" class="shrink-0" aria-label="Yuuki — Site principal">
+            <img src="${LOGO_URL}" alt="Logo Yuuki" class="h-9 sm:h-11 w-auto object-contain" />
           </a>
           ${(() => {
             if (!state.isAdmin) {
@@ -2114,7 +2115,7 @@ function renderTopBar() {
         </div>
 
         <div class="flex items-center gap-2.5 sm:gap-3">
-          <a href="/" class="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
+          <a href="${SITE_HOME}" class="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE]">
             Site Principal
           </a>
           <div class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
@@ -2733,7 +2734,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
       <div class="relative overflow-hidden rounded-3xl bg-white border border-[#FFD7BA] shadow-sm p-5 sm:p-6 space-y-5">
         <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
         <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-[560px] h-48 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
-        <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+        <img src="${LOGO_URL}" alt="" aria-hidden="true"
              class="hidden md:block pointer-events-none select-none absolute -right-6 -top-4 w-48 opacity-[0.06] rotate-12" />
 
         <div class="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
@@ -3532,7 +3533,7 @@ function renderAdminDashboard() {
         <section class="relative overflow-hidden rounded-3xl bg-white border border-[#FFD7BA] shadow-sm p-6 sm:p-7">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
           <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-48 rounded-full bg-[#FFF5EE] blur-3xl opacity-90 pointer-events-none"></div>
-          <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+          <img src="${LOGO_URL}" alt="" aria-hidden="true"
                class="hidden md:block pointer-events-none select-none absolute -right-4 -top-2 w-44 opacity-[0.06] rotate-12" />
 
           <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -3545,7 +3546,7 @@ function renderAdminDashboard() {
                 Seus Clientes <span class="text-[#FF7314]">(${ds.clients.length})</span>
               </h1>
               <p class="text-xs sm:text-sm text-[#475569] mt-1">
-                Clientes de contrato mensal abaixo. Para pedidos avulsos do site (<a href="/estudio" target="_blank" class="font-bold text-[#FF7314] hover:underline">/estudio</a>), abra o Estúdio de Edições.
+                Clientes de contrato mensal abaixo. Para pedidos avulsos do site (<a href="${STUDIO_URL}" target="_blank" class="font-bold text-[#FF7314] hover:underline">/estudio</a>), abra o Estúdio de Edições.
               </p>
             </div>
 
@@ -4946,7 +4947,7 @@ function render() {
     if (state.isAdmin) {
       document.title = 'Painel Admin — Yuuki | Marketing Educacional';
       if (currentPath !== '/admin') {
-        window.history.replaceState({}, '', '/admin');
+        if (!IS_GH_PAGES) window.history.replaceState({}, '', '/admin');
       }
       if (state.previewClientId) {
         const target = state.clients.find((c) => c.id === state.previewClientId);
@@ -4966,7 +4967,7 @@ function render() {
 
     document.title = 'Área do Cliente — Yuuki | Marketing Educacional';
     if (currentPath !== '/portal') {
-      window.history.replaceState({}, '', '/portal');
+      if (!IS_GH_PAGES) window.history.replaceState({}, '', '/portal');
     }
     const matchedClient = state.clients[0] || null;
     if (matchedClient) {
@@ -5397,7 +5398,7 @@ function wireAdminEvents() {
       btn.textContent = 'Gerando...';
       try {
         const token = await state.user.getIdToken();
-        const resp = await fetch('/api/admin/backup-export', {
+        const resp = await fetch(apiUrl('/api/admin/backup-export'), {
           method: 'GET',
           headers: { Authorization: `Bearer ${token}` },
         });

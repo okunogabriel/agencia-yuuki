@@ -1,4 +1,5 @@
 // Admin Hub for Public Freelance "Estúdio de Edições" Orders (studioOrders)
+import { IS_GH_PAGES, STUDIO_URL, LOGO_URL, apiUrl, getAppOriginBase } from './runtime-config.js';
 
 const CHUNK_SIZE_BYTES = 550 * 1024;
 const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
@@ -177,7 +178,7 @@ export function renderAdminStudioHub({
     <section class="space-y-5">
       <div class="relative overflow-hidden rounded-3xl bg-white border border-[#FFD7BA] shadow-sm p-5 sm:p-6 space-y-5">
         <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
-        <img src="/logo-yuuki.png" alt="" aria-hidden="true"
+        <img src="${LOGO_URL}" alt="" aria-hidden="true"
              class="hidden md:block pointer-events-none select-none absolute -right-8 -top-6 w-48 opacity-[0.06] rotate-12" />
 
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -190,7 +191,7 @@ export function renderAdminStudioHub({
               Pedidos Avulsos &amp; Recebimentos
             </h1>
             <p class="mt-1 text-xs sm:text-sm text-[#475569] max-w-2xl">
-              Pedidos enviados pela aba pública <a href="/estudio" target="_blank" class="font-bold text-[#FF7314] hover:underline">/estudio</a>. Baixe o vídeo bruto, envie a edição final, confirme o Pix para liberar o download em HD e converta clientes avulsos em contrato mensal.
+              Pedidos enviados pela aba pública <a href="${STUDIO_URL}" target="_blank" class="font-bold text-[#FF7314] hover:underline">/estudio</a>. Baixe o vídeo bruto, envie a edição final, confirme o Pix para liberar o download em HD e converta clientes avulsos em contrato mensal.
             </p>
           </div>
 
@@ -199,7 +200,7 @@ export function renderAdminStudioHub({
               class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
               ↻ Atualizar pedidos
             </button>
-            <a href="/estudio" target="_blank" rel="noopener noreferrer"
+            <a href="${STUDIO_URL}" target="_blank" rel="noopener noreferrer"
               class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors">
               Abrir página /estudio ↗
             </a>
@@ -499,7 +500,7 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
 async function adminApiJson(user, url, options = {}) {
   if (!user) throw new Error('Faça login como administrador.');
   const token = await user.getIdToken();
-  const resp = await fetch(url, {
+  const resp = await fetch(apiUrl(url), {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -517,7 +518,7 @@ async function sendAdminChunk({ token, orderId, file, index, totalChunks }) {
   const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
   const buf = await file.slice(start, end).arrayBuffer();
   const resp = await fetch(
-    `/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=final&index=${index}&total=${totalChunks}`,
+    apiUrl(`/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=final&index=${index}&total=${totalChunks}`),
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
@@ -897,7 +898,7 @@ export function createAdminStudioController({
             return;
           }
           const a = document.createElement('a');
-          a.href = res.url;
+          a.href = apiUrl(res.url);
           a.download = res.fileName || 'video.mp4';
           document.body.appendChild(a);
           a.click();
@@ -918,7 +919,7 @@ export function createAdminStudioController({
             `/api/studio/orders/${encodeURIComponent(btn.dataset.studioAdminReceipt)}/access-token`,
             { method: 'POST', body: JSON.stringify({ kind: 'receipt', download: false }) }
           );
-          window.open(res.url, '_blank', 'noopener,noreferrer');
+          window.open(apiUrl(res.url), '_blank', 'noopener,noreferrer');
         } catch (err) {
           showToast(err?.message || 'Comprovante indisponível.', 'error');
         }
@@ -934,7 +935,8 @@ export function createAdminStudioController({
             `/api/studio/admin/orders/${encodeURIComponent(btn.dataset.studioAdminMagic)}/magic-link`,
             { method: 'GET' }
           );
-          const fullUrl = `${window.location.origin}${res.path}`;
+          const relPath = IS_GH_PAGES ? res.path.replace(/^\/estudio/, '/estudio.html') : res.path;
+          const fullUrl = `${getAppOriginBase()}${relPath}`;
           await navigator.clipboard.writeText(fullUrl);
           showToast('Link direto do cliente copiado!');
         } catch (err) {
@@ -954,7 +956,8 @@ export function createAdminStudioController({
             `/api/studio/admin/orders/${encodeURIComponent(order.id)}/magic-link`,
             { method: 'GET' }
           );
-          const fullUrl = `${window.location.origin}${res.path}`;
+          const relPath = IS_GH_PAGES ? res.path.replace(/^\/estudio/, '/estudio.html') : res.path;
+          const fullUrl = `${getAppOriginBase()}${relPath}`;
           const digits = String(order.whatsapp || '').replace(/\D/g, '');
           const phone = digits.startsWith('55') ? digits : `55${digits}`;
           const stLabel = (STUDIO_ORDER_STATUS[order.status] || STUDIO_ORDER_STATUS.enviado).label;

@@ -336,12 +336,12 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
           </div>
 
           <div class="p-3.5 rounded-2xl bg-white border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2.5">
-            <div class="min-w-0">
-              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">Vídeo bruto recebido</p>
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">Link do vídeo bruto recebido</p>
               <p class="text-xs font-bold text-[#0F172A] mt-0.5 break-all">
                 ${
                   order.rawSourceType === 'link'
-                    ? 'Link externo (Drive / WeTransfer)'
+                    ? escapeHtml(order.rawExternalUrl || 'Link externo (Drive / WeTransfer)')
                     : `${escapeHtml(order.rawFileName || 'video-bruto.mp4')}${order.rawSizeBytes ? ` • ${formatBytes(order.rawSizeBytes)}` : ''}`
                 }
               </p>
@@ -350,7 +350,7 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
               ${
                 order.rawSourceType === 'link'
                   ? `<a href="${escapeHtml(order.rawExternalUrl)}" target="_blank" rel="noopener noreferrer"
-                       class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314]">
+                       class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white transition-colors">
                        Abrir link bruto ↗
                      </a>`
                   : `<button type="button" data-studio-admin-dl="${escapeHtml(order.id)}" data-kind="raw"

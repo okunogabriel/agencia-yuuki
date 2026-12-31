@@ -486,10 +486,10 @@ function renderHero() {
           </div>
 
           <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight leading-[1.12]">
-            Suba seu vídeo bruto. Nós editamos no padrão <span class="text-[#FF7314]">Yuuki</span> e você paga só na liberação.
+            Envie o link do seu vídeo bruto. Nós editamos no padrão <span class="text-[#FF7314]">Yuuki</span> e você paga só na liberação.
           </h1>
           <p class="text-sm sm:text-base text-[#475569] leading-relaxed">
-            Precisa de uma <strong>edição avulsa (freelance)</strong> rápida e profissional para Reels, campanha ou vídeo institucional? Envie o arquivo com um mini-briefing, assista à prévia editada e libere o download final em HD via Pix.
+            Precisa de uma <strong>edição avulsa (freelance)</strong> rápida e profissional para Reels, campanha ou vídeo institucional? Envie o link do material bruto (qualidade original, sem compressão) com um mini-briefing, assista à prévia editada e libere o download final em HD via Pix.
           </p>
 
           <div class="flex flex-wrap items-center gap-2.5 pt-1 text-xs sm:text-sm">
@@ -507,8 +507,8 @@ function renderHero() {
           <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-start gap-3">
             <div class="w-9 h-9 rounded-xl bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] font-display font-extrabold flex items-center justify-center shrink-0">1</div>
             <div>
-              <h2 class="font-display font-bold text-sm text-[#0F172A]">Envie o vídeo + mini-briefing</h2>
-              <p class="text-xs text-[#64748B] mt-0.5 leading-relaxed">Suba direto aqui (até ${escapeHtml(String(state.publicConfig.maxDirectUploadMb || 50))} MB) ou cole o link do Drive/WeTransfer e conte o objetivo.</p>
+              <h2 class="font-display font-bold text-sm text-[#0F172A]">Envie o link + mini-briefing</h2>
+              <p class="text-xs text-[#64748B] mt-0.5 leading-relaxed">Cole o link do Google Drive, WeTransfer ou Dropbox para manter 100% da qualidade original.</p>
             </div>
           </div>
           <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-start gap-3">
@@ -540,7 +540,6 @@ function fieldBorderClass(fieldName) {
 function renderNewOrderForm() {
   const stdPrice = formatBrl(state.publicConfig.defaultPriceCents);
   const expPrice = formatBrl(state.publicConfig.expressPriceCents);
-  const maxMb = Number(state.publicConfig.maxDirectUploadMb || 50);
   const d = state.draft;
 
   return `
@@ -548,7 +547,7 @@ function renderNewOrderForm() {
       <form id="form-studio-order" novalidate class="lg:col-span-8 bg-white rounded-3xl border border-[#FFD7BA] shadow-sm p-5 sm:p-8 space-y-6">
         <div class="pb-4 border-b border-[#E2E8F0]">
           <h2 class="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A]">Enviar vídeo avulso para edição</h2>
-          <p class="text-xs sm:text-sm text-[#64748B] mt-1">Preencha seus dados, suba o material bruto e conte como deseja a edição. Você receberá na hora a confirmação de recebimento e seu código de acompanhamento.</p>
+          <p class="text-xs sm:text-sm text-[#64748B] mt-1">Preencha seus dados, cole o link do material bruto (qualidade original) e conte como deseja a edição. Você receberá na hora a confirmação e seu protocolo.</p>
         </div>
 
         <div class="space-y-4">
@@ -583,70 +582,23 @@ function renderNewOrderForm() {
           </div>
         </div>
 
-        <div class="pt-4 border-t border-[#E2E8F0] space-y-3.5">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-[#FF7314]">2. Envie seu vídeo bruto</p>
-          <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
-            <button type="button" data-source-mode="upload"
-              class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                state.sourceMode === 'upload' ? 'bg-[#FF7314] text-white shadow-xs' : 'text-[#475569] hover:text-[#FF7314]'
-              }">
-              ↑ Subir arquivo (até ${maxMb} MB)
-            </button>
-            <button type="button" data-source-mode="link"
-              class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                state.sourceMode === 'link' ? 'bg-[#FF7314] text-white shadow-xs' : 'text-[#475569] hover:text-[#FF7314]'
-              }">
-              🔗 Link Drive / WeTransfer (4K+)
-            </button>
+        <div class="pt-4 border-t border-[#E2E8F0] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-[#FF7314]">2. Link do vídeo bruto (sem perda de qualidade)</p>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] text-[10px] font-bold">
+              Qualidade original 4K / Sem limite de tamanho
+            </span>
           </div>
 
-          <div id="studio-upload-box" class="${state.sourceMode === 'upload' ? 'space-y-3' : 'hidden'}">
-            <label id="studio-dropzone" class="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed ${
-              state.invalidField === 'video' || state.fileError
-                ? 'border-red-400 bg-red-50/40'
-                : state.selectedFile
-                  ? 'border-emerald-400 bg-emerald-50/50'
-                  : 'border-[#FFD7BA] bg-[#FFF5EE]/50 hover:bg-[#FFF5EE]'
-            } transition-colors cursor-pointer text-center">
-              <input id="input-studio-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
-              <span class="w-11 h-11 rounded-2xl bg-white border ${
-                state.selectedFile ? 'border-emerald-300 text-emerald-600' : 'border-[#FFD7BA] text-[#FF7314]'
-              } flex items-center justify-center font-extrabold text-xl">${state.selectedFile ? '✓' : '↑'}</span>
-              <div>
-                <p class="text-sm font-bold text-[#0F172A]">
-                  ${state.selectedFile ? 'Arquivo pronto para envio! Clique para trocar' : 'Clique para selecionar seu vídeo ou arraste aqui'}
-                </p>
-                <p class="text-xs text-[#64748B] mt-0.5">MP4, MOV ou WEBM até ${maxMb} MB (para vídeos maiores em 4K, use a aba Link)</p>
-              </div>
-              <p id="studio-file-meta" class="text-xs font-extrabold text-emerald-700 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 ${state.selectedFile ? '' : 'hidden'}">
-                ${
-                  state.selectedFile
-                    ? `✓ ${escapeHtml(state.selectedFile.name)} (${formatBytes(state.selectedFile.size)}${
-                        state.detectedDuration ? ` • ${formatDuration(state.detectedDuration)}` : ''
-                      })`
-                    : ''
-                }
-              </p>
+          <div id="studio-link-box" class="p-4 rounded-2xl bg-[#FFF5EE]/45 border border-[#FFD7BA] space-y-2.5">
+            <label for="st-raw-url" class="block text-xs font-bold text-[#0F172A]">
+              Cole o link da pasta ou arquivo bruto (Google Drive, WeTransfer, Dropbox, OneDrive ou iCloud) *
             </label>
-
-            ${
-              state.fileError
-                ? `<div role="alert" class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm space-y-2.5">
-                     <p class="font-bold">⚠️ ${escapeHtml(state.fileError)}</p>
-                     <button type="button" data-source-mode="link"
-                       class="px-3.5 py-2 rounded-xl bg-[#FF7314] hover:bg-[#E55F06] text-white text-xs font-extrabold cursor-pointer">
-                       Trocar para Link Drive / WeTransfer (mantendo meus dados) →
-                     </button>
-                   </div>`
-                : ''
-            }
-          </div>
-
-          <div id="studio-link-box" class="${state.sourceMode === 'link' ? 'space-y-1.5' : 'hidden'}">
-            <label for="st-raw-url" class="block text-xs font-bold text-[#0F172A] mb-1">Link da pasta ou arquivo bruto (Google Drive, WeTransfer, Dropbox) *</label>
-            <input id="st-raw-url" name="rawExternalUrl" type="text" value="${escapeHtml(d.rawExternalUrl)}" placeholder="https://drive.google.com/..."
-              class="w-full px-3.5 py-2.5 rounded-xl border text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${fieldBorderClass('rawExternalUrl')}" />
-            <p class="text-[11px] text-[#64748B]">Dica: no Google Drive, deixe o link como "Qualquer pessoa com o link pode visualizar".</p>
+            <input id="st-raw-url" name="rawExternalUrl" type="text" value="${escapeHtml(d.rawExternalUrl)}" placeholder="https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm focus:bg-white focus:border-[#FF7314] focus:outline-none ${fieldBorderClass('rawExternalUrl')}" />
+            <p class="text-[11px] text-[#475569] leading-relaxed">
+              Recebemos apenas por link para preservar <strong>100% da qualidade original</strong> da sua gravação, sem compressão. No Google Drive, lembre de liberar como <em>"Qualquer pessoa com o link pode visualizar"</em>.
+            </p>
           </div>
         </div>
 
@@ -1651,22 +1603,6 @@ function wireEvents() {
     });
   });
 
-  document.querySelectorAll('[data-source-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      syncDraftFromForm();
-      state.sourceMode = btn.dataset.sourceMode;
-      state.fileError = '';
-      if (state.invalidField === 'video' || state.invalidField === 'rawExternalUrl') {
-        state.invalidField = '';
-        state.formError = '';
-      }
-      render();
-      if (state.sourceMode === 'link') {
-        document.getElementById('st-raw-url')?.focus();
-      }
-    });
-  });
-
   const orderForm = document.getElementById('form-studio-order');
   orderForm?.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'st-wa') {
@@ -1682,55 +1618,6 @@ function wireEvents() {
     }
   });
   orderForm?.addEventListener('change', () => syncDraftFromForm());
-
-  const fileInput = document.getElementById('input-studio-file');
-  const maxBytes = Number(state.publicConfig.maxDirectUploadMb || 50) * 1024 * 1024;
-  const onFilePicked = async (file) => {
-    if (!file) return;
-    syncDraftFromForm();
-    if (file.size > maxBytes) {
-      const maxMb = Math.round(maxBytes / (1024 * 1024));
-      state.selectedFile = null;
-      state.detectedDuration = 0;
-      state.fileError = `O arquivo "${file.name}" tem ${formatBytes(file.size)}, acima do limite de ${maxMb} MB para envio direto. Suba no Google Drive ou WeTransfer e cole o link abaixo!`;
-      state.formError = state.fileError;
-      state.invalidField = 'video';
-      showToast(`Arquivo de ${formatBytes(file.size)} passa de ${maxMb} MB — use a aba Link Drive / WeTransfer!`, 'error');
-      render();
-      return;
-    }
-    state.selectedFile = file;
-    state.fileError = '';
-    if (state.invalidField === 'video') {
-      state.invalidField = '';
-      state.formError = '';
-    }
-    state.detectedDuration = 0;
-    render();
-    // Detect video duration in background (never blocks UI)
-    const dur = await detectVideoDuration(file);
-    if (state.selectedFile === file && dur > 0) {
-      state.detectedDuration = dur;
-      const metaEl = document.getElementById('studio-file-meta');
-      if (metaEl) {
-        metaEl.textContent = `✓ ${file.name} (${formatBytes(file.size)} • ${formatDuration(dur)})`;
-        metaEl.classList.remove('hidden');
-      }
-    }
-  };
-  fileInput?.addEventListener('change', (e) => onFilePicked(e.target.files?.[0]));
-
-  const dropzone = document.getElementById('studio-dropzone');
-  dropzone?.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropzone.classList.add('border-[#FF7314]');
-  });
-  dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('border-[#FF7314]'));
-  dropzone?.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropzone.classList.remove('border-[#FF7314]');
-    onFilePicked(e.dataTransfer?.files?.[0]);
-  });
 
   orderForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1758,22 +1645,11 @@ function wireEvents() {
       return failValidation('email', 'Informe um e-mail válido para acompanhamento do pedido.');
     }
 
-    let normalizedLink = '';
-    if (state.sourceMode === 'upload') {
-      if (!state.selectedFile) {
-        return failValidation('video', 'Selecione um arquivo de vídeo bruto para enviar (ou troque para a aba "Link Drive / WeTransfer").');
-      }
-      if (state.selectedFile.size > maxBytes) {
-        const maxMb = Math.round(maxBytes / (1024 * 1024));
-        return failValidation('video', `Esse arquivo passa de ${maxMb} MB. Clique em "Link Drive / WeTransfer" para enviar vídeos maiores.`);
-      }
-    } else {
-      normalizedLink = normalizeHttpUrl(d.rawExternalUrl);
-      if (!isValidUrlClient(normalizedLink)) {
-        return failValidation('rawExternalUrl', 'Cole um link válido do Google Drive, WeTransfer ou Dropbox.');
-      }
-      state.draft.rawExternalUrl = normalizedLink;
+    const normalizedLink = normalizeHttpUrl(d.rawExternalUrl);
+    if (!isValidUrlClient(normalizedLink)) {
+      return failValidation('rawExternalUrl', 'Cole um link válido do Google Drive, WeTransfer, Dropbox, OneDrive ou iCloud.');
     }
+    state.draft.rawExternalUrl = normalizedLink;
 
     if (!d.title.trim()) {
       return failValidation('title', 'Informe um título para o vídeo.');
@@ -1793,13 +1669,13 @@ function wireEvents() {
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Criando pedido...';
+      submitBtn.textContent = 'Enviando pedido...';
     }
     if (progBox) {
       progBox.classList.remove('hidden');
       if (progLabel) progLabel.textContent = 'Registrando seu pedido no Estúdio Yuuki...';
-      if (progPct) progPct.textContent = '5%';
-      if (progBar) progBar.style.width = '5%';
+      if (progPct) progPct.textContent = '45%';
+      if (progBar) progBar.style.width = '45%';
     }
 
     try {
@@ -1820,42 +1696,22 @@ function wireEvents() {
           desiredDate: d.desiredDate.trim(),
           urgency: d.urgency || 'normal',
           captionsRequested: Boolean(d.captionsRequested),
-          rawSourceType: state.sourceMode,
-          rawExternalUrl: state.sourceMode === 'link' ? normalizedLink : '',
-          rawFileName: state.selectedFile ? state.selectedFile.name : '',
-          rawMimeType: state.selectedFile ? state.selectedFile.type || 'video/mp4' : '',
-          rawSizeBytes: state.selectedFile ? state.selectedFile.size : 0,
-          rawDurationSec: state.detectedDuration,
+          rawSourceType: 'link',
+          rawExternalUrl: normalizedLink,
         }),
       });
 
       state.activeSessionToken = created.sessionToken || '';
       state.activeAccessKey = created.accessKey || '';
-      let finalOrder = created.order;
+      const finalOrder = created.order;
 
-      if (state.sourceMode === 'upload' && state.selectedFile) {
-        if (submitBtn) submitBtn.textContent = 'Enviando vídeo bruto...';
-        const completed = await uploadChunks({
-          orderId: created.id,
-          kind: 'raw',
-          file: state.selectedFile,
-          onProgress: (pct, cur, total) => {
-            if (progLabel) progLabel.textContent = `Subindo vídeo bruto (${cur}/${total} partes)...`;
-            if (progPct) progPct.textContent = `${pct}%`;
-            if (progBar) progBar.style.width = `${pct}%`;
-          },
-        });
-        if (completed.order) finalOrder = completed.order;
-      } else if (progBar && progPct && progLabel) {
+      if (progBar && progPct && progLabel) {
         progLabel.textContent = 'Pedido confirmado!';
         progPct.textContent = '100%';
         progBar.style.width = '100%';
       }
 
       state.activeOrder = finalOrder;
-      state.selectedFile = null;
-      state.detectedDuration = 0;
-      state.fileError = '';
       state.formError = '';
       state.invalidField = '';
       state.draft = createEmptyDraft();

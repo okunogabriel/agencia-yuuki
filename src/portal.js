@@ -847,6 +847,10 @@ const adminStudio = createAdminStudioController({
     state.billingSettings = settings;
     render();
   },
+  onOrdersLoaded: (orders) => {
+    state.studioOrders = orders;
+    render();
+  },
   onConvertToMonthlyClient: (order) => {
     openClientModal(null, {
       name: order.organizationName || '',
@@ -1019,6 +1023,7 @@ function attachListeners(user) {
       (err) => handleListenerErr(err, 'studioOrders')
     );
     adminStudio.loadBillingSettings();
+    adminStudio.loadStudioOrders(false);
   }
 }
 
@@ -5369,6 +5374,9 @@ function wireAdminEvents() {
       state.adminShowRequests = false;
       state.studioFilterStatus = 'all';
       render();
+      if (state.adminShowStudioHub && state.isAdmin && !isOpenPreviewMode()) {
+        adminStudio.loadStudioOrders(false);
+      }
     });
   });
   document.querySelectorAll('[data-action="toggle-admin-requests"]').forEach((btn) => {

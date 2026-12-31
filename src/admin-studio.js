@@ -1,7 +1,7 @@
 // Admin Hub for Public Freelance "Estúdio de Edições" Orders (studioOrders)
 
 const CHUNK_SIZE_BYTES = 550 * 1024;
-const MAX_VIDEO_SIZE_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 
 export const STUDIO_ORDER_STATUS = {
   enviado: { label: 'Novo (Bruto enviado)', step: 1, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
@@ -129,6 +129,31 @@ function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function extractTsMs(ts, fallbackMs) {
+  if (typeof fallbackMs === 'number' && Number.isFinite(fallbackMs) && fallbackMs > 0) return fallbackMs;
+  if (!ts) return 0;
+  if (typeof ts === 'number' && Number.isFinite(ts)) return ts;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (typeof ts._seconds === 'number') return ts._seconds * 1000;
+  return 0;
+}
+
+function formatDateTimeBr(ms) {
+  if (!ms) return '';
+  try {
+    return new Date(ms).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
+
 export function renderAdminStudioHub({
   orders,
   billingSettings,
@@ -170,6 +195,10 @@ export function renderAdminStudioHub({
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" data-action="refresh-studio-orders"
+              class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors cursor-pointer">
+              ↻ Atualizar pedidos
+            </button>
             <a href="/estudio" target="_blank" rel="noopener noreferrer"
               class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] bg-white border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] transition-colors">
               Abrir página /estudio ↗
@@ -254,6 +283,9 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
   const paySt = PAYMENT_STATUS[order.paymentStatus] || PAYMENT_STATUS.pendente;
   const isUnlocked = order.status === 'liberado' && (order.paymentStatus === 'pago' || order.paymentStatus === 'isento');
   const priceInputVal = (Number(order.priceCents || 0) / 100).toFixed(2).replace('.', ',');
+  const receivedAtLabel = formatDateTimeBr(extractTsMs(order.createdAt, order.createdAtMs));
+  const finalUploadedLabel = formatDateTimeBr(extractTsMs(order.finalUploadedAt, order.finalUploadedAtMs));
+  const clientConfirmedLabel = formatDateTimeBr(extractTsMs(order.deliveryConfirmedAt, order.deliveryConfirmedAtMs));
 
   return `
     <article class="bg-white rounded-3xl border ${
@@ -270,6 +302,11 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.cls}">${st.label}</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${paySt.cls}">${paySt.label}</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(order.segment || 'Avulso')}</span>
+            ${
+              clientConfirmedLabel
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white">✅ Entrega confirmada pelo cliente</span>`
+                : ''
+            }
           </div>
           <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] leading-snug break-words">${escapeHtml(order.title)}</h2>
           <p class="text-xs text-[#475569]">
@@ -279,6 +316,7 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
           <p class="text-[11px] text-[#64748B]">
             ${escapeHtml(OBJECTIVES[order.objective] || order.objective)} &bull; ${escapeHtml(FORMATS[order.format] || order.format)} &bull; ${escapeHtml(STYLES[order.editStyle] || order.editStyle)}
             ${order.captionsRequested ? ' • Com legendas' : ''}
+            ${receivedAtLabel ? ` • Recebido: <strong>${escapeHtml(receivedAtLabel)}</strong>` : ''}
             ${order.desiredDate ? ` • Prazo: <strong>${escapeHtml(formatDateBr(order.desiredDate))}</strong>` : ''}
           </p>
         </div>
@@ -323,6 +361,15 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
             </div>
           </div>
 
+          ${
+            clientConfirmedLabel
+              ? `<div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 space-y-1">
+                   <p class="text-xs font-extrabold text-emerald-800">✅ Recebimento confirmado pelo cliente em ${escapeHtml(clientConfirmedLabel)}</p>
+                   ${order.deliveryFeedback ? `<p class="text-xs text-emerald-950 italic">"${escapeHtml(order.deliveryFeedback)}"</p>` : ''}
+                 </div>`
+              : ''
+          }
+
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <button type="button" data-studio-admin-magic="${escapeHtml(order.id)}"
               class="px-3 py-2 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">
@@ -345,10 +392,19 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
               <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#FF7314]">Entrega &amp; Liberação</p>
               ${
                 order.hasFinalVideo
-                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">✓ Final anexado</span>`
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">✓ Final entregue</span>`
                   : `<span class="px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 text-[10px] font-bold">Sem final</span>`
               }
             </div>
+
+            ${
+              order.hasFinalVideo
+                ? `<div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-950 space-y-0.5">
+                     <p class="font-extrabold text-emerald-800">✓ Vídeo final anexado${finalUploadedLabel ? ` em ${escapeHtml(finalUploadedLabel)}` : ''}</p>
+                     ${order.finalFileName ? `<p class="break-all">${escapeHtml(order.finalFileName)}${order.finalSizeBytes ? ` • ${formatBytes(order.finalSizeBytes)}` : ''}</p>` : ''}
+                   </div>`
+                : ''
+            }
 
             ${
               order.receiptNote || order.hasReceiptFile
@@ -386,7 +442,7 @@ function renderAdminStudioOrderCard(order, { escapeHtml, formatDateBr }) {
 
               <div>
                 <label class="block text-[10px] font-bold text-[#64748B] mb-0.5">Link de pagamento opcional (Cartão / Checkout)</label>
-                <input name="paymentLink" type="url" value="${escapeHtml(order.paymentLink || '')}" placeholder="https://... (opcional além do Pix)"
+                <input name="paymentLink" type="text" value="${escapeHtml(order.paymentLink || '')}" placeholder="https://... (opcional além do Pix)"
                   class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#0F172A] focus:border-[#FF7314] focus:outline-none" />
               </div>
 
@@ -456,25 +512,49 @@ async function adminApiJson(user, url, options = {}) {
   return body;
 }
 
+async function sendAdminChunk({ token, orderId, file, index, totalChunks }) {
+  const start = index * CHUNK_SIZE_BYTES;
+  const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
+  const buf = await file.slice(start, end).arrayBuffer();
+  const resp = await fetch(
+    `/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=final&index=${index}&total=${totalChunks}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
+      body: buf,
+    }
+  );
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(body.error || `Falha no bloco ${index + 1}/${totalChunks}.`);
+  return body;
+}
+
 async function adminUploadFinalChunks({ user, orderId, file, onProgress }) {
   const token = await user.getIdToken();
-  const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
-  for (let index = 0; index < totalChunks; index += 1) {
-    const start = index * CHUNK_SIZE_BYTES;
-    const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
-    const buf = await file.slice(start, end).arrayBuffer();
-    const resp = await fetch(
-      `/api/studio/orders/${encodeURIComponent(orderId)}/chunk?kind=final&index=${index}&total=${totalChunks}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
-        body: buf,
+  const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE_BYTES));
+  let done = 0;
+  const report = () => {
+    done += 1;
+    if (onProgress) onProgress(Math.round((done / totalChunks) * 100), done, totalChunks);
+  };
+
+  await sendAdminChunk({ token, orderId, file, index: 0, totalChunks });
+  report();
+
+  if (totalChunks > 1) {
+    let nextIndex = 1;
+    const concurrency = Math.min(3, totalChunks - 1);
+    const worker = async () => {
+      while (nextIndex < totalChunks) {
+        const current = nextIndex;
+        nextIndex += 1;
+        await sendAdminChunk({ token, orderId, file, index: current, totalChunks });
+        report();
       }
-    );
-    const body = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error(body.error || `Falha no bloco ${index + 1}/${totalChunks}.`);
-    if (onProgress) onProgress(Math.round(((index + 1) / totalChunks) * 100), index + 1, totalChunks);
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
   }
+
   return adminApiJson(user, `/api/studio/orders/${encodeURIComponent(orderId)}/complete-upload`, {
     method: 'POST',
     body: JSON.stringify({ kind: 'final', fileName: file.name, mimeType: file.type || 'video/mp4' }),
@@ -488,6 +568,7 @@ export function createAdminStudioController({
   closeModal,
   escapeHtml,
   onBillingUpdated,
+  onOrdersLoaded,
   onConvertToMonthlyClient,
 }) {
   async function loadBillingSettings() {
@@ -498,6 +579,24 @@ export function createAdminStudioController({
       if (res.settings && onBillingUpdated) onBillingUpdated(res.settings);
       return res.settings;
     } catch {
+      return null;
+    }
+  }
+
+  async function loadStudioOrders(manual = false) {
+    const state = getState();
+    if (!state.user || !state.isAdmin) return null;
+    try {
+      const res = await adminApiJson(state.user, '/api/studio/admin/orders', { method: 'GET' });
+      if (Array.isArray(res.orders) && onOrdersLoaded) {
+        onOrdersLoaded(res.orders);
+      }
+      if (manual) {
+        showToast(`${res.orders?.length || 0} pedido(s) carregado(s) do Estúdio!`);
+      }
+      return res.orders || [];
+    } catch (err) {
+      if (manual) showToast(err?.message || 'Erro ao atualizar pedidos.', 'error');
       return null;
     }
   }
@@ -573,7 +672,7 @@ export function createAdminStudioController({
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Link de pagamento padrão (opcional — Mercado Pago / Stripe)</label>
-              <input name="defaultPaymentLink" type="url" value="${escapeHtml(cur.defaultPaymentLink || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
+              <input name="defaultPaymentLink" type="text" value="${escapeHtml(cur.defaultPaymentLink || '')}" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">Instruções na tela do Pix</label>
@@ -647,7 +746,7 @@ export function createAdminStudioController({
 
           <form id="modal-studio-final-form" class="mt-5 space-y-4">
             <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
-              <button type="button" data-fm="upload" class="py-2 px-3 rounded-xl text-xs font-bold bg-[#FF7314] text-white cursor-pointer">↑ Subir vídeo final (25 MB)</button>
+              <button type="button" data-fm="upload" class="py-2 px-3 rounded-xl text-xs font-bold bg-[#FF7314] text-white cursor-pointer">↑ Subir vídeo final (50 MB)</button>
               <button type="button" data-fm="link" class="py-2 px-3 rounded-xl text-xs font-bold text-[#475569] cursor-pointer">🔒 Link HD protegido</button>
             </div>
 
@@ -655,16 +754,16 @@ export function createAdminStudioController({
               <label class="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-[#FFD7BA] bg-[#FFF5EE]/50 hover:bg-[#FFF5EE] cursor-pointer text-center">
                 <input id="sf-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
                 <span class="w-10 h-10 rounded-xl bg-white border border-[#FFD7BA] text-[#FF7314] flex items-center justify-center font-extrabold text-lg">↑</span>
-                <p class="text-sm font-bold text-[#0F172A]">Escolher vídeo final editado</p>
+                <p class="text-sm font-bold text-[#0F172A]">Escolher vídeo final editado (até 50 MB)</p>
                 <p class="text-xs text-[#64748B]">Libera prévia com marca d'água e download HD somente após o Pix.</p>
-                <p id="sf-meta" class="text-xs font-bold text-[#FF7314] hidden"></p>
+                <p id="sf-meta" class="text-xs font-bold text-emerald-700 hidden"></p>
               </label>
             </div>
 
             <div id="sf-link-box" class="hidden space-y-3">
               <div>
                 <label class="block text-xs font-bold mb-1">Link HD protegido (só libera ao cliente após pago) *</label>
-                <input name="finalExternalUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
+                <input name="finalExternalUrl" type="text" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold mb-1">Nome do arquivo exibido</label>
@@ -713,7 +812,7 @@ export function createAdminStudioController({
       const f = e.target.files?.[0];
       if (!f) return;
       if (f.size > MAX_VIDEO_SIZE_BYTES) {
-        showToast('Arquivo acima de 25 MB. Use a aba "Link HD protegido"!', 'error');
+        showToast('Arquivo acima de 50 MB. Use a aba "Link HD protegido"!', 'error');
         return;
       }
       selectedFile = f;
@@ -751,8 +850,9 @@ export function createAdminStudioController({
             body: JSON.stringify({ finalExternalUrl: extUrl, finalFileName }),
           });
         }
-        showToast('Vídeo final salvo! Agora você pode enviar o link no WhatsApp do cliente para pagamento.');
+        showToast('Vídeo final salvo e entregue ao sistema! Agora você pode enviar o link no WhatsApp do cliente.');
         closeModal();
+        loadStudioOrders(false);
       } catch (err) {
         showToast(err?.message || 'Erro ao enviar arquivo final.', 'error');
         btn.disabled = false;
@@ -766,6 +866,10 @@ export function createAdminStudioController({
 
     document.querySelectorAll('[data-studio-admin-filter]').forEach((btn) => {
       btn.addEventListener('click', () => setFilter(btn.dataset.studioAdminFilter || 'all'));
+    });
+
+    document.querySelectorAll('[data-action="refresh-studio-orders"]').forEach((btn) => {
+      btn.addEventListener('click', () => loadStudioOrders(true));
     });
 
     document.querySelectorAll('[data-action="open-studio-billing"]').forEach((btn) => {
@@ -885,6 +989,7 @@ export function createAdminStudioController({
             }),
           });
           showToast('Pedido avulso atualizado!');
+          loadStudioOrders(false);
         } catch (err) {
           showToast(err?.message || 'Erro ao salvar.', 'error');
         }
@@ -902,6 +1007,7 @@ export function createAdminStudioController({
             { method: 'POST', body: JSON.stringify({ waive: false }) }
           );
           showToast('Pago! Download em HD liberado para o cliente.');
+          loadStudioOrders(false);
         } catch (err) {
           showToast(err?.message || 'Erro ao confirmar.', 'error');
         }
@@ -919,6 +1025,7 @@ export function createAdminStudioController({
             { method: 'POST', body: JSON.stringify({ waive: true }) }
           );
           showToast('Vídeo liberado como cortesia!');
+          loadStudioOrders(false);
         } catch (err) {
           showToast(err?.message || 'Erro ao liberar.', 'error');
         }
@@ -936,6 +1043,7 @@ export function createAdminStudioController({
             { method: 'POST', body: JSON.stringify({}) }
           );
           showToast('Download bloqueado novamente.');
+          loadStudioOrders(false);
         } catch (err) {
           showToast(err?.message || 'Erro ao bloquear.', 'error');
         }
@@ -953,6 +1061,7 @@ export function createAdminStudioController({
             { method: 'DELETE' }
           );
           showToast('Pedido excluído.');
+          loadStudioOrders(false);
         } catch (err) {
           showToast(err?.message || 'Erro ao excluir.', 'error');
         }
@@ -960,5 +1069,5 @@ export function createAdminStudioController({
     });
   }
 
-  return { loadBillingSettings, openBillingModal, wireEvents };
+  return { loadBillingSettings, loadStudioOrders, openBillingModal, wireEvents };
 }

@@ -30,20 +30,66 @@ const port = Number(process.env.PORT) || 8080;
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '64kb' }));
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://placehold.co https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://*.googleusercontent.com",
+  "media-src 'self' blob:",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms",
+  "frame-src 'self' https://www.instagram.com https://*.firebaseapp.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+function createApiRateLimiter(maxHits, windowMs) {
+  const buckets = new Map();
+  return (req, res, next) => {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const now = Date.now();
+    const recent = (buckets.get(ip) || []).filter((t) => now - t < windowMs);
+    if (recent.length >= maxHits) {
+      return res.status(429).json({ error: 'Muitas requisições em sequência. Aguarde um instante e tente novamente.' });
+    }
+    recent.push(now);
+    buckets.set(ip, recent);
+    if (buckets.size > 3000) {
+      for (const [k, v] of buckets.entries()) {
+        if (!v.some((t) => now - t < windowMs)) buckets.delete(k);
+      }
+    }
+    return next();
+  };
+}
+
+const globalApiLimit = createApiRateLimiter(120, 60 * 1000);
+const adminProvisionLimit = createApiRateLimiter(20, 10 * 60 * 1000);
 
 // Security headers
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
 
-// Block search indexing on all API routes
-app.use('/api', (_req, res, next) => {
+// Block search indexing on all API routes and enforce global API rate limit
+app.use('/api', (req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  next();
+  if (req.path === '/health') return next();
+  return globalApiLimit(req, res, next);
 });
 
 // Health endpoint
@@ -55,7 +101,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api', createStudioRouter({ adminAuth, adminDb, adminEmail: ADMIN_EMAIL }));
 
 // Admin-only endpoint to provision or update a client's Firebase Auth login (verified by Admin SDK)
-app.post('/api/admin/provision-client-auth', async (req, res) => {
+app.post('/api/admin/provision-client-auth', adminProvisionLimit, async (req, res) => {
   try {
     const authHeader = String(req.headers.authorization || '');
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
@@ -215,6 +261,19 @@ app.use((_req, res) => {
   </main>
 </body>
 </html>`);
+});
+
+// Global Express error handler (never leaks stack traces to clients)
+app.use((err, _req, res, _next) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Formato JSON inválido na requisição.' });
+  }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Tamanho dos dados enviados excedeu o limite permitido.' });
+  }
+  console.error('Unhandled Express error:', err?.message || err);
+  if (res.headersSent) return undefined;
+  return res.status(500).json({ error: 'Erro interno inesperado. Tente novamente em instantes.' });
 });
 
 app.listen(port, host, () => {

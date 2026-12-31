@@ -98,7 +98,7 @@ function createDemoOrder() {
     hasPreviewVideo: true,
     adminNotes: 'Edição concluída com cortes dinâmicos, tratamento de cor, áudio limpo e legendas no padrão Yuuki!',
     status: 'liberado',
-    priceCents: 18000,
+    priceCents: 12000,
     paymentStatus: 'pago',
     paymentLink: '',
     pixTxId: 'YUK2026DM',
@@ -115,8 +115,8 @@ function createDemoOrder() {
 const state = {
   tab: 'new', // 'new' | 'track'
   publicConfig: {
-    defaultPriceCents: 18000,
-    expressPriceCents: 26000,
+    defaultPriceCents: 12000,
+    expressPriceCents: 18000,
     maxDirectUploadMb: 50,
     pixEnabled: true,
     sandboxInstantPayEnabled: false,

@@ -8,7 +8,9 @@ export const API_BASE = IS_GH_PAGES ? PROD_API_ORIGIN : '';
 export const SITE_HOME = IS_GH_PAGES ? './' : '/';
 export const STUDIO_URL = IS_GH_PAGES ? './estudio.html' : '/estudio';
 export const LOGIN_URL = IS_GH_PAGES ? './login.html' : '/login';
-export const LOGO_URL = './logo-yuuki.png';
+export const LOGO_URL = IS_GH_PAGES
+  ? 'https://okunogabriel.github.io/agencia-yuuki/logo-yuuki.png'
+  : './logo-yuuki.png';
 
 export function apiUrl(path) {
   const s = String(path || '');

@@ -201,7 +201,7 @@ service cloud.firestore {
         && isValidOptionalUrl(data.referenceUrl, 500)
         && isValidDueDate(data.desiredDate)
         && data.urgency is string && data.urgency in ['normal', 'alta', 'campanha_critica']
-        && data.status is string && data.status in ['recebido', 'em_analise', 'precisa_info', 'aprovado_producao', 'arquivado']
+        && data.status is string && data.status in ['recebido', 'em_analise', 'precisa_info', 'aprovado_producao', 'concluido', 'arquivado']
         && data.agencyVerdict is string && data.agencyVerdict in ['pendente', 'viavel', 'ajustar_escopo', 'aguardar_calendario']
         && data.agencyAnalysis is string && data.agencyAnalysis.size() <= 1200
         && data.linkedDeliverableId is string && data.linkedDeliverableId.size() <= 120

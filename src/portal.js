@@ -691,7 +691,8 @@ const BRIEFING_STATUS = {
   recebido: { label: 'Recebido', step: 1, cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   em_analise: { label: 'Em análise', step: 2, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
   precisa_info: { label: 'Precisa de info', step: 2, cls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]' },
-  aprovado_producao: { label: 'Aprovado p/ produção', step: 4, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  aprovado_producao: { label: 'Aprovado p/ produção', step: 4, cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  concluido: { label: '✓ Feito / Concluído', step: 5, cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
   arquivado: { label: 'Arquivado', step: 0, cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
@@ -2240,14 +2241,16 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
                   const refLink = safeExternalUrl(b.referenceUrl);
                   const canClientEdit = !isAdminMode && !isPreview && (b.status === 'recebido' || b.status === 'precisa_info');
                   const canClientDelete = !isAdminMode && !isPreview && b.status === 'recebido' && (!state.user || b.createdByUid === state.user.uid);
-                  const progressPct = st.step === 4 ? 100 : st.step === 2 ? 55 : st.step === 1 ? 25 : 0;
+                  const progressPct = st.step >= 5 ? 100 : st.step === 4 ? 80 : st.step === 2 ? 50 : st.step === 1 ? 25 : 0;
+                  const isBriefingDone = b.status === 'concluido';
 
                   if (isAdminMode) {
                     return `
-                      <article class="bg-white rounded-3xl border border-[#E2E8F0] shadow-sm p-5 space-y-4 hover:border-[#FFD7BA] transition-colors">
+                      <article class="bg-white rounded-3xl border ${isBriefingDone ? 'border-emerald-300 bg-emerald-50/30' : 'border-[#E2E8F0]'} shadow-sm p-5 space-y-4 hover:border-[#FFD7BA] transition-colors">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                           <div class="space-y-1.5 min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
+                              ${isBriefingDone ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">✓ Feito</span>` : ''}
                               <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${urg.cls}">${urg.label}</span>
                               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">${escapeHtml(BRIEFING_FORMATS[b.format] || b.format)}</span>
                               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C]">${escapeHtml(BRIEFING_OBJECTIVES[b.objective] || b.objective)}</span>
@@ -2257,6 +2260,16 @@ function renderBriefingsSection({ list, isAdminMode, isPreview, activeClient, al
                           </div>
 
                           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            ${
+                              !isPreview
+                                ? `<button type="button" data-action="toggle-briefing-done" data-id="${escapeHtml(b.id)}"
+                                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                       isBriefingDone
+                                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                         : 'bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200'
+                                     }">${isBriefingDone ? '✓ Feito' : '✓ Marcar feito'}</button>`
+                                : ''
+                            }
                             ${refLink ? `<a href="${escapeHtml(refLink)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314]">Ref ↗</a>` : ''}
                             ${!b.linkedDeliverableId && b.status !== 'arquivado' ? `<button type="button" data-action="promote-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#FF7314] bg-[#FFF5EE] border border-[#FFD7BA] hover:bg-[#FF7314] hover:text-white cursor-pointer">Virar Entrega</button>` : ''}
                             <button type="button" data-action="analyze-briefing" data-id="${escapeHtml(b.id)}" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-slate-200 hover:border-[#FFD7BA] cursor-pointer">Editar tudo</button>
@@ -2654,6 +2667,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
         type: 'briefing',
         id: b.id,
         title: b.title,
+        done: b.status === 'concluido',
         sub: `${BRIEFING_FORMATS[b.format] || b.format} • ${(BRIEFING_STATUS[b.status] || {}).label || b.status}`,
         clientName: b.clientName,
         raw: b,
@@ -2667,6 +2681,7 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
         type: 'deliverable',
         id: d.id,
         title: d.title,
+        done: d.status === 'aprovado',
         sub: `${CATEGORY_LABELS[d.category] || d.category} • ${(DELIVERABLE_STATUS[d.status] || {}).label || d.status}`,
         clientName: d.clientName,
         raw: d,
@@ -2896,13 +2911,15 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                 cell.items.slice(0, 3).forEach((item) => {
                   const dotCls =
                     item.type === 'briefing'
-                      ? 'bg-[#FF7314]'
+                      ? item.done
+                        ? 'bg-emerald-500'
+                        : 'bg-[#FF7314]'
                       : item.type === 'deliverable'
                         ? 'bg-emerald-500'
                         : item.done
-                          ? 'bg-slate-300'
+                          ? 'bg-emerald-500'
                           : 'bg-[#00B4DF]';
-                  mobileDots.push({ cls: dotCls, label: item.title });
+                  mobileDots.push({ cls: dotCls, label: `${item.done ? '✓ Feito: ' : ''}${item.title}` });
                 });
                 const mobileTotal = cell.holidays.length + cell.items.length;
 
@@ -2953,25 +2970,29 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                       ${visibleItems
                         .map((item) => {
                           if (item.type === 'briefing') {
-                            return `<button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" title="Briefing: ${escapeHtml(item.title)}"
-                              class="w-full text-left px-1.5 py-0.5 rounded-md bg-[#FFF5EE] border border-[#FFD7BA] text-[#C2410C] text-[10px] sm:text-[11px] font-bold truncate block hover:bg-[#FF7314] hover:text-white cursor-pointer">
-                              ${escapeHtml(item.title)}
+                            return `<button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" title="Briefing${item.done ? ' (Feito)' : ''}: ${escapeHtml(item.title)}"
+                              class="w-full text-left px-1.5 py-0.5 rounded-md border text-[10px] sm:text-[11px] font-bold truncate block cursor-pointer ${
+                                item.done
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-600 hover:text-white'
+                                  : 'bg-[#FFF5EE] border-[#FFD7BA] text-[#C2410C] hover:bg-[#FF7314] hover:text-white'
+                              }">
+                              ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
                             </button>`;
                           }
                           if (item.type === 'deliverable') {
                             if (isAdminMode) {
                               return `<button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" title="Editar entrega: ${escapeHtml(item.title)}"
                                 class="w-full text-left px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-600 hover:text-white text-[10px] sm:text-[11px] font-bold truncate block cursor-pointer">
-                                ${escapeHtml(item.title)}
+                                ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
                               </button>`;
                             }
                             return `<div title="Entrega: ${escapeHtml(item.title)}"
                               class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
-                              ${escapeHtml(item.title)}
+                              ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
                             </div>`;
                           }
-                          return `<div title="Tarefa: ${escapeHtml(item.title)}"
-                            class="px-1.5 py-0.5 rounded-md ${item.done ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-cyan-50 border-cyan-200 text-cyan-900'} border text-[10px] sm:text-[11px] font-semibold truncate">
+                          return `<div title="Tarefa${item.done ? ' (Feita)' : ''}: ${escapeHtml(item.title)}"
+                            class="px-1.5 py-0.5 rounded-md ${item.done ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-bold' : 'bg-cyan-50 border-cyan-200 text-cyan-900 font-semibold'} border text-[10px] sm:text-[11px] truncate">
                             ${item.done ? '✓ ' : ''}${escapeHtml(item.title)}
                           </div>`;
                         })
@@ -3079,44 +3100,94 @@ function renderCalendarSection({ deliverables, briefings, calendarTasks, activeC
                             `;
                           }
                           return `
-                            <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-2.5">
-                              <div class="flex items-center gap-2.5 min-w-0">
-                                <button type="button" ${isPreview ? 'disabled' : ''} data-action="toggle-cal-task" data-id="${escapeHtml(item.id)}"
-                                  class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-xs transition-colors ${isPreview ? 'opacity-60' : 'cursor-pointer'} ${
-                                    item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 hover:border-[#FF7314]'
-                                  }">${item.done ? '✓' : ''}</button>
-                                <div class="min-w-0">
-                                  <p class="text-xs sm:text-sm font-bold truncate ${item.done ? 'line-through text-[#94A3B8]' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
-                                  ${isAdminMode && !scopedToClient ? `<p class="text-[11px] font-semibold text-[#FF7314] truncate">${escapeHtml(item.clientName)}</p>` : ''}
+                            <div class="p-3 rounded-2xl border transition-colors space-y-2 ${
+                              item.done
+                                ? 'bg-emerald-50/80 border-emerald-300'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                            }">
+                              <div class="flex items-start justify-between gap-2.5">
+                                <div class="flex items-start gap-2.5 min-w-0">
+                                  <button type="button" ${isPreview ? 'disabled' : ''} data-action="toggle-cal-task" data-id="${escapeHtml(item.id)}"
+                                    title="${item.done ? 'Desmarcar como feito' : 'Marcar tarefa como feita'}"
+                                    class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-xs font-extrabold transition-colors ${isPreview ? 'opacity-60' : 'cursor-pointer'} ${
+                                      item.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 hover:border-[#FF7314]'
+                                    }">${item.done ? '✓' : ''}</button>
+                                  <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                        item.done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                                      }">${item.done ? '✓ Tarefa feita' : 'Pendente'}</span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm font-bold break-words ${item.done ? 'text-emerald-950' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
+                                    ${isAdminMode && !scopedToClient ? `<p class="text-[11px] font-semibold text-[#FF7314] truncate">${escapeHtml(item.clientName)}</p>` : ''}
+                                  </div>
                                 </div>
+                                ${
+                                  !isPreview
+                                    ? `<div class="flex items-center gap-1 shrink-0">
+                                         <button type="button" data-action="start-edit-cal-task" data-id="${escapeHtml(item.id)}" title="Editar tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#475569] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">✎</button>
+                                         <button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" title="Excluir tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">✕</button>
+                                       </div>`
+                                    : ''
+                                }
                               </div>
-                              ${
-                                !isPreview
-                                  ? `<div class="flex items-center gap-1 shrink-0">
-                                       <button type="button" data-action="start-edit-cal-task" data-id="${escapeHtml(item.id)}" title="Editar tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#475569] bg-white border border-slate-200 hover:border-[#FFD7BA] hover:text-[#FF7314] cursor-pointer">✎</button>
-                                       <button type="button" data-action="delete-cal-task" data-id="${escapeHtml(item.id)}" title="Excluir tarefa" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 cursor-pointer">✕</button>
-                                     </div>`
-                                  : ''
-                              }
                             </div>
                           `;
                         }
                         if (item.type === 'briefing') {
                           return `
-                            <div class="p-3 rounded-2xl bg-[#FFF5EE]/70 border border-[#FFD7BA] space-y-1.5">
+                            <div class="p-3 rounded-2xl border space-y-2 transition-colors ${
+                              item.done
+                                ? 'bg-emerald-50/85 border-emerald-300'
+                                : 'bg-[#FFF5EE]/70 border-[#FFD7BA]'
+                            }">
                               <div class="flex items-center justify-between gap-2">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF7314] text-white">Briefing</span>
-                                <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-[#FF7314] hover:underline cursor-pointer">${isAdminMode ? 'Editar →' : 'Abrir →'}</button>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.done ? 'bg-emerald-600 text-white' : 'bg-[#FF7314] text-white'}">Briefing</span>
+                                  ${
+                                    item.done
+                                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 border border-emerald-300 text-emerald-800">✓ Feito</span>`
+                                      : ''
+                                  }
+                                </div>
+                                <button type="button" data-action="jump-to-briefing" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold ${item.done ? 'text-emerald-700' : 'text-[#FF7314]'} hover:underline cursor-pointer">${isAdminMode ? 'Editar →' : 'Abrir →'}</button>
                               </div>
-                              <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
-                              <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode && !scopedToClient ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
+                              <div>
+                                <p class="text-xs sm:text-sm font-bold ${item.done ? 'text-emerald-950' : 'text-[#0F172A]'}">${escapeHtml(item.title)}</p>
+                                <p class="text-[11px] text-[#64748B]">${escapeHtml(item.sub)}${isAdminMode && !scopedToClient ? ` • ${escapeHtml(item.clientName)}` : ''}</p>
+                              </div>
+                              ${
+                                isAdminMode && !isPreview
+                                  ? `<div class="pt-1 border-t ${item.done ? 'border-emerald-200' : 'border-[#FFD7BA]/70'} flex items-center justify-between gap-2">
+                                       <span class="text-[10px] font-semibold ${item.done ? 'text-emerald-700' : 'text-[#9A3412]'}">
+                                         ${item.done ? 'Visível ao cliente como concluído' : 'Marcar como concluído p/ cliente'}
+                                       </span>
+                                       <button type="button" data-action="toggle-briefing-done" data-id="${escapeHtml(item.id)}"
+                                         class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
+                                           item.done
+                                             ? 'bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                                             : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                                         }">
+                                         ${item.done ? '✓ Feito (desfazer)' : '✓ Marcar feito'}
+                                       </button>
+                                     </div>`
+                                  : item.done
+                                    ? `<div class="pt-1.5 border-t border-emerald-200 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                                         <span>✓</span>
+                                         <span>Tarefa concluída pela equipe Yuuki</span>
+                                       </div>`
+                                    : ''
+                              }
                             </div>
                           `;
                         }
                         return `
                           <div class="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1">
                             <div class="flex items-center justify-between gap-2">
-                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
+                              <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Entrega</span>
+                                ${item.done ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 border border-emerald-300 text-emerald-800">✓ Feito</span>` : ''}
+                              </div>
                               ${isAdminMode ? `<button type="button" data-action="edit-deliverable" data-id="${escapeHtml(item.id)}" class="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer">Editar →</button>` : ''}
                             </div>
                             <p class="text-xs sm:text-sm font-bold text-[#0F172A]">${escapeHtml(item.title)}</p>
@@ -5044,7 +5115,7 @@ function wireLoginScreenEvents() {
   passField?.addEventListener('input', clearInlineError);
 
   document.querySelector('[data-action="go-back-dashboard"]')?.addEventListener('click', () => {
-    window.history.pushState({}, '', state.isAdmin ? '/admin' : '/portal');
+    if (!IS_GH_PAGES) window.history.pushState({}, '', state.isAdmin ? '/admin' : '/portal');
     state.authError = null;
     render();
   });
@@ -5297,6 +5368,21 @@ function wireSharedPortalEvents() {
     btn.addEventListener('click', () => {
       const task = ds.calendarTasks.find((t) => t.id === btn.dataset.id);
       if (task) toggleCalendarTaskDone(task);
+    });
+  });
+  document.querySelectorAll('[data-action="toggle-briefing-done"]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = ds.briefings.find((x) => x.id === btn.dataset.id);
+      if (!b) return;
+      const nextDone = b.status !== 'concluido';
+      quickUpdateBriefing(
+        b.id,
+        { status: nextDone ? 'concluido' : 'aprovado_producao' },
+        nextDone
+          ? '✓ Tarefa marcada como feita! O cliente já vê como concluída.'
+          : 'Briefing reaberto como "Aprovado p/ produção".'
+      );
     });
   });
   document.querySelectorAll('[data-action="delete-cal-task"]').forEach((btn) => {

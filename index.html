@@ -208,7 +208,7 @@
       document.documentElement.classList.toggle('dark', shouldDark);
     })();
   </script>
-  <link rel="stylesheet" href="./public/tailwind.min.css?v=20261231h" />
+  <link rel="stylesheet" href="./public/tailwind.min.css?v=20270102b" />
 
   <style>
     html, body { overflow-x: clip; max-width: 100%; -webkit-tap-highlight-color: transparent; }
@@ -595,6 +595,34 @@
       background: linear-gradient(180deg, #131316 0%, #171412 55%, #0D0D0F 100%) !important;
       border-color: #24242A !important;
     }
+    #diagnostico {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF5EE 52%, #FFFBF8 100%);
+    }
+    html.dark #diagnostico {
+      background: linear-gradient(180deg, #0D0D0F 0%, #171412 55%, #131316 100%) !important;
+      border-color: #24242A !important;
+    }
+    .quiz-option {
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .quiz-option:hover {
+      border-color: #FF7314 !important;
+      background-color: #FFF5EE !important;
+      transform: translateY(-1px);
+    }
+    html.dark .quiz-option:hover {
+      background-color: rgba(255, 115, 20, 0.12) !important;
+      border-color: #FF7314 !important;
+    }
+    .quiz-option-selected {
+      border-color: #FF7314 !important;
+      background-color: #FFF5EE !important;
+      box-shadow: 0 0 0 2px rgba(255, 115, 20, 0.18);
+    }
+    html.dark .quiz-option-selected {
+      background-color: rgba(255, 115, 20, 0.18) !important;
+      border-color: #FF7314 !important;
+    }
   </style>
 </head>
 <body class="bg-white text-[#0F172A] font-sans antialiased selection:bg-[#FF7314] selection:text-white">
@@ -672,6 +700,7 @@
       <a href="#clientes" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Clientes</a>
       <a href="#vitrine-reels" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Vitrine de Reels</a>
       <a href="#sobre" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Sobre</a>
+      <a href="#diagnostico" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Diagnóstico 60s</a>
       <a href="#simulador" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Simulador de Payback</a>
       <a href="#contato" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0F172A] hover:bg-[#FFF5EE] hover:text-[#FF7314]">Contato</a>
 
@@ -1137,6 +1166,32 @@
       </div>
     </section>
 
+    <!-- DIAGNÓSTICO DIGITAL 60s (QUIZ INTERATIVO) -->
+    <section id="diagnostico" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 border-b border-[#E2E8F0]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="relative overflow-hidden bg-white rounded-3xl border border-[#FFD7BA] shadow-sm p-5 sm:p-10 lg:p-12">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF7314] via-[#FB923C] to-[#FF7314]"></div>
+          <img src="logo-yuuki.png" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hidden sm:block pointer-events-none select-none absolute -bottom-8 -right-8 w-44 opacity-[0.045] -rotate-12" />
+
+          <div class="relative max-w-2xl mx-auto text-center mb-7 sm:mb-9">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[11px] sm:text-xs font-extrabold uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-[#FF7314] animate-pulse shrink-0"></span>
+              <span>Diagnóstico Gratuito • 60 segundos</span>
+            </span>
+            <h2 class="mt-3 font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+              Qual é a nota do marketing da sua <span class="text-[#FF7314]">instituição</span> hoje?
+            </h2>
+            <p class="mt-2.5 text-sm sm:text-base text-[#475569]">
+              Responda 5 perguntas rápidas e receba na hora sua <strong>nota de 0 a 100</strong>, os 3 pontos cegos que mais travam suas matrículas e o plano ideal da Yuuki.
+            </p>
+          </div>
+
+          <div id="quiz-root" class="relative max-w-3xl mx-auto"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- SIMULADOR -->
     <section id="simulador" class="scroll-mt-16 sm:scroll-mt-20 py-14 sm:py-20 bg-[#F8FAFC]">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1397,6 +1452,7 @@
           <a href="#clientes" class="hover:text-[#FF7314] transition-colors">Clientes</a>
           <a href="#vitrine-reels" class="hover:text-[#FF7314] transition-colors">Vitrine de Reels</a>
           <a href="#sobre" class="hover:text-[#FF7314] transition-colors">Sobre</a>
+          <a href="#diagnostico" class="hover:text-[#FF7314] transition-colors">Diagnóstico 60s</a>
           <a href="#simulador" class="hover:text-[#FF7314] transition-colors">Simulador de Payback</a>
           <a href="#contato" class="hover:text-[#FF7314] transition-colors">Contato</a>
           <a href="./login.html" class="hover:text-[#FF7314] transition-colors">Área do Cliente</a>
@@ -2708,6 +2764,509 @@
           }
         });
       }
+    })();
+
+    // ==================== DIAGNÓSTICO DIGITAL 60s (QUIZ INTERATIVO) ====================
+    (function () {
+      const quizRoot = document.getElementById('quiz-root');
+      if (!quizRoot) return;
+
+      const WA_NUMBER = '5511989594217';
+      const trackQuiz = (name, params = {}) => {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', name, params);
+        }
+      };
+
+      const esc = (s) =>
+        String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const QUESTIONS = [
+        {
+          id: 'profile',
+          tag: 'Perfil',
+          title: 'Qual é o perfil da sua instituição ou projeto hoje?',
+          subtitle: 'Personalizamos o diagnóstico e o plano recomendado para a sua realidade.',
+          options: [
+            {
+              value: 'escola',
+              icon: '🏫',
+              label: 'Escola ou Colégio',
+              desc: 'Educação Infantil, Fundamental ou Ensino Médio',
+            },
+            {
+              value: 'cursinho',
+              icon: '🎓',
+              label: 'Cursinho, Faculdade ou Curso Livre',
+              desc: 'Preparatórios, idiomas, técnicos ou profissionalizantes',
+            },
+            {
+              value: 'professor',
+              icon: '👨‍🏫',
+              label: 'Professor(a) ou Especialista',
+              desc: 'Aulas particulares, mentorias ou infoprodutos educacionais',
+            },
+            {
+              value: 'empresa',
+              icon: '🏢',
+              label: 'Empresa ou Negócio Local',
+              desc: 'Marca que quer se destacar com vídeos e presença profissional',
+            },
+          ],
+        },
+        {
+          id: 'audiovisual',
+          tag: 'Pilar 1 • Audiovisual & Reels',
+          title: 'Como estão os vídeos e Reels da sua marca hoje?',
+          subtitle: 'Vídeos curtos são hoje o principal fator de confiança para pais e alunos.',
+          maxPoints: 35,
+          options: [
+            {
+              value: 'baixo',
+              icon: '📉',
+              label: 'Quase não postamos vídeos',
+              desc: 'Dependemos basicamente de artes prontas, comunicados ou fotos soltas.',
+              points: 7,
+              tip: 'Comece com vídeos curtos mostrando a rotina, estrutura e bastidores — eles geram até 4x mais alcance e confiança do que posts estáticos.',
+            },
+            {
+              value: 'medio',
+              icon: '📱',
+              label: 'Gravamos no celular, mas sem edição profissional',
+              desc: 'Postamos às vezes, mas falta ritmo, legenda dinâmica e acabamento de agência.',
+              points: 19,
+              tip: 'Você já venceu a barreira de gravar! Aplicar cortes dinâmicos, tratamento de cor e legendas modernas multiplica a retenção logo nos primeiros 3 segundos.',
+            },
+            {
+              value: 'alto',
+              icon: '🎬',
+              label: 'Já fazemos vídeos com frequência, mas queremos padrão 4K',
+              desc: 'Queremos elevar para nível cinema e aumentar a conversão em visitas/vendas.',
+              points: 33,
+              tip: 'Excelente base audiovisual! O próximo salto é unir captação 4K de eventos/rotina com ganchos comerciais orientados a agendamento.',
+            },
+          ],
+        },
+        {
+          id: 'calendario',
+          tag: 'Pilar 2 • Organização & Constância',
+          title: 'Como funciona o planejamento de conteúdo no mês?',
+          subtitle: 'Consistência e datas estratégicas evitam correrias na época de matrículas.',
+          maxPoints: 30,
+          options: [
+            {
+              value: 'baixo',
+              icon: '⚡',
+              label: 'No improviso, quando sobra tempo',
+              desc: 'Só lembramos de postar em cima de um evento ou quando as vagas caem.',
+              points: 6,
+              tip: 'Um calendário editorial mensal alinhado às datas escolares elimina o improviso e mantém sua marca sempre lembrada pelas famílias.',
+            },
+            {
+              value: 'medio',
+              icon: '💬',
+              label: 'Ideias soltas no WhatsApp, sem processo claro',
+              desc: 'A equipe tem boas ideias, mas os pedidos se perdem em conversas.',
+              points: 17,
+              tip: 'Centralizar calendário, briefings e tarefas em uma Área do Cliente exclusiva poupa horas da coordenação toda semana.',
+            },
+            {
+              value: 'alto',
+              icon: '🗓️',
+              label: 'Seguimos cronograma, mas falta estratégia de conversão',
+              desc: 'Publicamos com regularidade, porém queremos roteiros focados em resultado.',
+              points: 28,
+              tip: 'Com constância já ativa, o segredo é estruturar pautas por funil (atração, autoridade e chamada direta para visita/WhatsApp).',
+            },
+          ],
+        },
+        {
+          id: 'trafego',
+          tag: 'Pilar 3 • Captação & Anúncios',
+          title: 'Como chegam novos alunos ou clientes pelo digital hoje?',
+          subtitle: 'Anúncios segmentados colocam sua estrutura na frente de famílias do bairro certo.',
+          maxPoints: 35,
+          options: [
+            {
+              value: 'baixo',
+              icon: '🌱',
+              label: 'Só indicação (boca a boca) e orgânico',
+              desc: 'Ainda não rodamos campanhas pagas no Instagram, Facebook ou Google.',
+              points: 7,
+              tip: 'Campanhas locais bem segmentadas no Meta Ads e Google Ads trazem famílias da sua região perguntando sobre matrícula toda semana.',
+            },
+            {
+              value: 'medio',
+              icon: '🎯',
+              label: 'Usamos o botão "Impulsionar" de vez em quando',
+              desc: 'Investimos um pouco, mas sem medir custo por conversa ou matrícula.',
+              points: 18,
+              tip: 'Sair do "Impulsionar" para campanhas profissionais focadas em mensagens no WhatsApp reduz desperdício de verba e melhora a qualidade dos leads.',
+            },
+            {
+              value: 'alto',
+              icon: '🚀',
+              label: 'Já fazemos Tráfego Pago estruturado',
+              desc: 'Rodamos anúncios, mas queremos criativos em vídeo mais fortes para escalar.',
+              points: 33,
+              tip: 'Quem já roda tráfego ganha escala renovando criativos em vídeo 4K todo mês e alinhando o script de atendimento da secretaria.',
+            },
+          ],
+        },
+        {
+          id: 'objetivo',
+          tag: 'Prioridade • Próximos 90 dias',
+          title: 'Qual é o seu objetivo nº 1 nos próximos 90 dias?',
+          subtitle: 'Usamos essa resposta para indicar o melhor caminho para começar.',
+          options: [
+            {
+              value: 'matriculas',
+              icon: '🔥',
+              label: 'Aumentar matrículas / vendas com previsibilidade',
+              desc: 'Quero uma operação forte unindo audiovisual, redes sociais e tráfego pago.',
+            },
+            {
+              value: 'avulso_edicao',
+              icon: '✂️',
+              label: 'Começar testando com edições avulsas de vídeo',
+              desc: 'Quero enviar meus vídeos brutos e pagar por edição sem contrato mensal.',
+            },
+            {
+              value: 'evento_4k',
+              icon: '📸',
+              label: 'Fazer uma captação 4K pontual (evento, feira ou campanha)',
+              desc: 'Preciso de fotos e vídeos profissionais para uma data específica (SP/Guarulhos).',
+            },
+            {
+              value: 'presenca',
+              icon: '✨',
+              label: 'Organizar o Instagram e profissionalizar o visual da marca',
+              desc: 'Quero constância semanal com Reels, artes e calendário editorial.',
+            },
+          ],
+        },
+      ];
+
+      const quizState = {
+        step: 0,
+        answers: {},
+        orgName: '',
+        started: false,
+      };
+
+      function getSelectedOption(qId) {
+        const q = QUESTIONS.find((item) => item.id === qId);
+        if (!q) return null;
+        return q.options.find((o) => o.value === quizState.answers[qId]) || null;
+      }
+
+      function computeResult() {
+        const profile = getSelectedOption('profile');
+        const av = getSelectedOption('audiovisual');
+        const cal = getSelectedOption('calendario');
+        const tr = getSelectedOption('trafego');
+        const obj = getSelectedOption('objetivo');
+
+        const avPts = av ? av.points : 0;
+        const calPts = cal ? cal.points : 0;
+        const trPts = tr ? tr.points : 0;
+        const total = Math.max(0, Math.min(100, avPts + calPts + trPts));
+
+        const avPct = Math.round((avPts / 35) * 100);
+        const calPct = Math.round((calPts / 30) * 100);
+        const trPct = Math.round((trPts / 35) * 100);
+
+        let level = {
+          badge: 'Potencial Represado',
+          badgeCls: 'bg-amber-50 text-amber-800 border-amber-200',
+          headline: 'Você tem muito espaço para crescer rápido no digital.',
+          summary:
+            'Sua instituição provavelmente entrega qualidade no dia a dia, mas o digital ainda não mostra essa força. Com vídeos profissionais e processo organizado, o salto de percepção é imediato.',
+        };
+        if (total >= 75) {
+          level = {
+            badge: 'Pronto para Escalar',
+            badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            headline: 'Boa estrutura — agora é hora de escalar no padrão cinema!',
+            summary:
+              'Você já construiu uma base sólida. O próximo nível é elevar o audiovisual para 4K, manter criativos sempre novos e transformar atenção em matrículas previsíveis o ano todo.',
+          };
+        } else if (total >= 46) {
+          level = {
+            badge: 'Em Crescimento',
+            badgeCls: 'bg-[#FFF5EE] text-[#C2410C] border-[#FFD7BA]',
+            headline: 'Base promissora — faltam padrão visual e previsibilidade.',
+            summary:
+              'Você já está em movimento, mas pequenos gargalos em edição, constância ou anúncios estão segurando seus resultados. Ajustando esses 3 pontos, sua conversão acelera muito.',
+          };
+        }
+
+        let recommendation = {
+          tag: 'Recomendação Yuuki',
+          title: 'Plano Crescimento Educacional ou Operação 360°',
+          desc: 'Une audiovisual profissional, calendário editorial na Área do Cliente e Tráfego Pago para gerar visitas e matrículas com previsibilidade.',
+          secondaryLabel: 'Calcular retorno no Simulador ↓',
+          secondaryHref: '#simulador',
+        };
+        if (obj && obj.value === 'avulso_edicao') {
+          recommendation = {
+            tag: 'Melhor porta de entrada',
+            title: 'Estúdio de Edições Avulsas (a partir de R$ 120)',
+            desc: 'Envie o link do seu vídeo bruto sem perda de qualidade, confira a prévia editada no padrão Yuuki e pague via Pix apenas na liberação em HD — sem fidelidade.',
+            secondaryLabel: 'Ir para o Estúdio de Edições →',
+            secondaryHref: './estudio.html',
+          };
+        } else if (obj && obj.value === 'evento_4k') {
+          recommendation = {
+            tag: 'Sob demanda • SP & Guarulhos',
+            title: 'Captação Audiovisual 4K Pontual (Freelance)',
+            desc: 'Cobertura completa de eventos, feiras ou campanhas em 4K com áudio sem fio e fotos tratadas — sem precisar fechar plano mensal.',
+            secondaryLabel: 'Ver detalhes do serviço ↑',
+            secondaryHref: '#servicos',
+          };
+        } else if (obj && obj.value === 'presenca' && profile && (profile.value === 'professor' || profile.value === 'empresa')) {
+          recommendation = {
+            tag: 'Recomendação Yuuki',
+            title: 'Plano Essencial Digital + Área do Cliente',
+            desc: '8 vídeos editados + 8 artes/carrosséis por mês + Calendário Editorial interativo para manter sua marca ativa e profissional todas as semanas.',
+            secondaryLabel: 'Testar 1 vídeo avulso primeiro →',
+            secondaryHref: './estudio.html',
+          };
+        }
+
+        const pillars = [
+          { label: 'Audiovisual & Reels', pct: avPct, tip: av ? av.tip : '' },
+          { label: 'Calendário & Constância', pct: calPct, tip: cal ? cal.tip : '' },
+          { label: 'Captação & Anúncios', pct: trPct, tip: tr ? tr.tip : '' },
+        ];
+        const orderedTips = [...pillars].sort((a, b) => a.pct - b.pct);
+
+        return { profile, av, cal, tr, obj, total, level, recommendation, pillars, orderedTips };
+      }
+
+      function buildWhatsAppLink(res) {
+        const org = quizState.orgName.trim();
+        const lines = [
+          `Olá Gabriel! Fiz o Diagnóstico Digital de 60s no site da Yuuki${org ? ` para *${org}*` : ''}.`,
+          ``,
+          `📊 *Nota geral:* ${res.total}/100 (${res.level.badge})`,
+          `• *Perfil:* ${res.profile ? res.profile.label : '-'}`,
+          `• *Audiovisual & Reels:* ${res.pillars[0].pct}%`,
+          `• *Calendário & Constância:* ${res.pillars[1].pct}%`,
+          `• *Captação & Anúncios:* ${res.pillars[2].pct}%`,
+          `• *Objetivo nº 1:* ${res.obj ? res.obj.label : '-'}`,
+          `• *Caminho sugerido:* ${res.recommendation.title}`,
+          ``,
+          `Quero receber meu plano personalizado!`,
+        ];
+        return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+      }
+
+      function renderQuiz() {
+        const isResult = quizState.step >= QUESTIONS.length;
+
+        if (!isResult) {
+          const q = QUESTIONS[quizState.step];
+          const progressPct = Math.round(((quizState.step + 1) / QUESTIONS.length) * 100);
+          const currentVal = quizState.answers[q.id] || '';
+
+          quizRoot.innerHTML = `
+            <div class="space-y-5">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                  <span class="text-[#FF7314] uppercase tracking-wider">${esc(q.tag)}</span>
+                  <span class="text-[#475569]">Pergunta ${quizState.step + 1} de ${QUESTIONS.length}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-[#FF7314] to-[#FB923C] transition-all duration-300" style="width: ${progressPct}%;"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <h3 class="font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] leading-snug">${esc(q.title)}</h3>
+                <p class="text-xs sm:text-sm text-[#475569]">${esc(q.subtitle)}</p>
+              </div>
+
+              <div class="grid grid-cols-1 ${q.options.length === 4 ? 'sm:grid-cols-2' : ''} gap-3">
+                ${q.options
+                  .map((opt) => {
+                    const selected = currentVal === opt.value;
+                    return `
+                      <button type="button" data-quiz-choice="${esc(opt.value)}"
+                        class="quiz-option text-left p-4 rounded-2xl border bg-[#F8FAFC] border-[#E2E8F0] flex items-start gap-3.5 cursor-pointer ${selected ? 'quiz-option-selected' : ''}">
+                        <span class="w-10 h-10 rounded-xl bg-white border border-[#FFD7BA] flex items-center justify-center text-lg shrink-0 shadow-xs">${opt.icon}</span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block font-display text-sm sm:text-base font-extrabold text-[#0F172A] leading-snug">${esc(opt.label)}</span>
+                          <span class="block mt-0.5 text-xs text-[#475569] leading-relaxed">${esc(opt.desc)}</span>
+                        </span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                ${
+                  quizState.step > 0
+                    ? `<button type="button" id="quiz-prev" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#475569] hover:text-[#FF7314] hover:bg-[#FFF5EE] transition-colors cursor-pointer">← Pergunta anterior</button>`
+                    : `<span class="text-xs text-[#64748B]">Toque em uma opção para avançar automaticamente</span>`
+                }
+                <span class="text-[11px] font-semibold text-[#64748B]">100% gratuito • Sem cadastro</span>
+              </div>
+            </div>
+          `;
+
+          quizRoot.querySelectorAll('[data-quiz-choice]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (!quizState.started) {
+                quizState.started = true;
+                trackQuiz('quiz_start');
+              }
+              quizState.answers[q.id] = btn.dataset.quizChoice;
+              quizState.step += 1;
+              if (quizState.step >= QUESTIONS.length) {
+                const res = computeResult();
+                trackQuiz('quiz_complete', {
+                  score: res.total,
+                  profile: res.profile ? res.profile.value : '',
+                  objective: res.obj ? res.obj.value : '',
+                });
+              }
+              renderQuiz();
+            });
+          });
+
+          const prevBtn = document.getElementById('quiz-prev');
+          if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+              quizState.step = Math.max(0, quizState.step - 1);
+              renderQuiz();
+            });
+          }
+          return;
+        }
+
+        // Result screen
+        const res = computeResult();
+        const waHref = buildWhatsAppLink(res);
+        const scoreBarColor = (pct) => (pct >= 75 ? 'bg-emerald-500' : pct >= 45 ? 'bg-[#FF7314]' : 'bg-amber-500');
+
+        quizRoot.innerHTML = `
+          <div class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center p-5 sm:p-6 rounded-3xl bg-[#FFF5EE] border border-[#FFD7BA]">
+              <div class="md:col-span-4 text-center md:border-r md:border-[#FFD7BA] md:pr-5">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#9A3412]">Nota do seu Marketing</p>
+                <div class="mt-2 inline-flex items-baseline gap-1">
+                  <span class="font-display text-5xl sm:text-6xl font-extrabold text-[#FF7314] tracking-tight">${res.total}</span>
+                  <span class="text-lg font-bold text-[#9A3412]">/100</span>
+                </div>
+                <div class="mt-2">
+                  <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold border ${res.level.badgeCls}">${esc(res.level.badge)}</span>
+                </div>
+              </div>
+
+              <div class="md:col-span-8 space-y-2.5 text-center md:text-left">
+                <h3 class="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] leading-snug">${esc(res.level.headline)}</h3>
+                <p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${esc(res.level.summary)}</p>
+
+                <div class="pt-2 space-y-2.5 text-left">
+                  ${res.pillars
+                    .map(
+                      (p) => `
+                        <div>
+                          <div class="flex items-center justify-between text-xs font-bold mb-1">
+                            <span class="text-[#0F172A]">${esc(p.label)}</span>
+                            <span class="text-[#475569]">${p.pct}%</span>
+                          </div>
+                          <div class="w-full h-2 rounded-full bg-white border border-[#FFD7BA]/60 overflow-hidden">
+                            <div class="h-full rounded-full ${scoreBarColor(p.pct)}" style="width: ${p.pct}%;"></div>
+                          </div>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <h4 class="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">Seus 3 pontos de ação imediata</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${res.orderedTips
+                  .map(
+                    (p, idx) => `
+                      <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#FF7314]">Prioridade ${idx + 1}</span>
+                          <span class="text-[11px] font-extrabold text-[#475569]">${p.pct}%</span>
+                        </div>
+                        <p class="font-display text-xs sm:text-sm font-extrabold text-[#0F172A]">${esc(p.label)}</p>
+                        <p class="text-xs text-[#475569] leading-relaxed">${esc(p.tip)}</p>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 rounded-3xl bg-white border-2 border-[#FF7314] shadow-sm space-y-4">
+              <div class="space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#FFF5EE] border border-[#FFD7BA] text-[#FF7314] text-[10px] font-extrabold uppercase tracking-wider">${esc(res.recommendation.tag)}</span>
+                <h4 class="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">${esc(res.recommendation.title)}</h4>
+                <p class="text-xs sm:text-sm text-[#475569] leading-relaxed">${esc(res.recommendation.desc)}</p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                <input id="quiz-org-input" type="text" maxlength="100" value="${esc(quizState.orgName)}"
+                  placeholder="Nome da sua escola ou empresa (opcional)"
+                  class="flex-1 px-4 py-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] focus:bg-white focus:border-[#FF7314] focus:outline-none" />
+                <a id="quiz-wa-btn" href="${waHref}" target="_blank" rel="noopener noreferrer"
+                  class="btn-shine inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FF7314] hover:bg-[#E55F06] text-white font-display font-bold text-sm shadow-md shadow-[#FF7314]/25 shrink-0">
+                  <span>Receber plano no WhatsApp →</span>
+                </a>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+                <a href="${esc(res.recommendation.secondaryHref)}" class="font-bold text-[#FF7314] hover:underline">
+                  ${esc(res.recommendation.secondaryLabel)}
+                </a>
+                <button type="button" id="quiz-restart" class="font-semibold text-[#475569] hover:text-[#0F172A] underline cursor-pointer">
+                  ↻ Refazer diagnóstico
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const orgInput = document.getElementById('quiz-org-input');
+        const waBtn = document.getElementById('quiz-wa-btn');
+        if (orgInput && waBtn) {
+          orgInput.addEventListener('input', () => {
+            quizState.orgName = orgInput.value;
+            waBtn.href = buildWhatsAppLink(res);
+          });
+          waBtn.addEventListener('click', () => {
+            trackQuiz('quiz_whatsapp_click', { score: res.total });
+          });
+        }
+
+        const restartBtn = document.getElementById('quiz-restart');
+        if (restartBtn) {
+          restartBtn.addEventListener('click', () => {
+            quizState.step = 0;
+            quizState.answers = {};
+            quizState.orgName = '';
+            renderQuiz();
+          });
+        }
+      }
+
+      renderQuiz();
     })();
   </script>
 </body>

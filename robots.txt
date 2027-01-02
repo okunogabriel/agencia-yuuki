@@ -5,5 +5,8 @@ Disallow: /login.html
 Disallow: /portal
 Disallow: /admin
 Disallow: /api/
+Disallow: /agencia-yuuki/login.html
+Disallow: /agencia-yuuki/portal
+Disallow: /agencia-yuuki/admin
 
 Sitemap: https://okunogabriel.github.io/agencia-yuuki/sitemap.xml
